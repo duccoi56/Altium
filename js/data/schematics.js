@@ -613,126 +613,315 @@ export const SCHEMATIC_SHEETS = [
   }
 ];
 
-// 8 Interactive Schematic Bug Hunt Challenges (Bloom Analyze / Evaluate Level!)
+// 8 Interactive Schematic Bug Hunt Challenges — Real Spoiler-Free Circuit Diagrams!
 export const SCH_BUG_HUNTS = [
   {
     id: 'sbug-1',
-    track: 'Track 1–2',
-    title: 'Vụ án #1: Cắm USB-C từ MacBook/Sạc PD bo mạch tắt ngóm (0V)',
-    prompt: 'Bo mạch dùng cổng USB-C cắm cáp USB-A→C thì chạy, nhưng cắm cáp C-to-C lại mất hoàn toàn nguồn 5V. Hãy NHẤP VÀO vị trí gây lỗi trên sơ đồ!',
+    track: 'Cấp 1–2',
+    title: 'Vụ án #1: Cắm cáp USB-C ↔ C vào sạc PD bo mạch tắt ngóm (0V)',
+    prompt: 'Bo mạch dùng cổng USB-C cắm cáp USB-A→C thì chạy bình thường, nhưng cắm cáp C-to-C vào MacBook/sạc PD lại đo VBUS = 0V. Hãy soi kỹ sơ đồ và NHẤP VÀO vùng chứa lỗi!',
     bugTarget: 'bug',
-    diagnosis: 'Chân CC1 và CC2 của cổng USB-C đang bị bỏ trống (Floating)!',
-    consequence: 'Nguồn USB-C PD không phát hiện thiết bị nhận nguồn (Sink) nên chủ động NGẮT VBUS = 0V để bảo vệ.',
-    fix: 'Gắn 2 điện trở 5.1kΩ ĐỘC LẬP từ CC1 → GND và CC2 → GND.',
-    zones: [
-      { id: 'ok1', label: 'Khối LDO U1 (3.3V)', x: 345, y: 76, w: 145, h: 74, sub: '5V → 3.3V OK' },
-      { id: 'bug', label: 'Chân CC1 / CC2 (Bỏ trống!)', x: 112, y: 150, w: 206, h: 64, sub: 'CC1 ──X   CC2 ──X' },
-      { id: 'ok2', label: 'Tụ lọc 10µF C1', x: 145, y: 58, w: 135, h: 52, sub: 'VBUS → GND' }
-    ]
+    diagnosis: 'Hai chân cấu hình CC1 và CC2 của cổng USB-C J1 bị bỏ trống không nối gì!',
+    consequence: 'Bộ nguồn USB-C PD không nhận thấy điện trở Rd = 5.1kΩ của thiết bị nhận nguồn (Sink) nên chủ động khóa VBUS ở 0V.',
+    fix: 'Nối 2 điện trở 5.1kΩ ĐỘC LẬP: CC1 → 5.1kΩ → GND và CC2 → 5.1kΩ → GND.',
+    diagramSvg: `
+      <line x1="125" y1="84" x2="368" y2="84" stroke="#ef4444" stroke-width="2.2" />
+      <line x1="230" y1="84" x2="230" y2="112" stroke="#ef4444" stroke-width="2" />
+      <circle cx="230" cy="84" r="3" fill="#ef4444" />
+      <line x1="230" y1="124" x2="230" y2="196" stroke="#10b981" stroke-width="2" />
+      <line x1="125" y1="176" x2="155" y2="176" stroke="#10b981" stroke-width="2" />
+      <line x1="155" y1="176" x2="155" y2="196" stroke="#10b981" stroke-width="2" />
+      <line x1="428" y1="156" x2="428" y2="196" stroke="#10b981" stroke-width="2" />
+      <line x1="155" y1="196" x2="428" y2="196" stroke="#10b981" stroke-width="2" />
+      <text x="190" y="76" font-family="JetBrains Mono, monospace" font-size="9" fill="#f87171">VBUS 5V</text>
+      <text x="515" y="88" font-family="JetBrains Mono, monospace" font-size="9" fill="#fbbf24">+3V3</text>
+      <line x1="488" y1="96" x2="528" y2="96" stroke="#f59e0b" stroke-width="2.2" />
+      <!-- Zone: J1 USB-C + CC1/CC2 (BUG) -->
+      <g class="bug-zone-g cursor-pointer" data-zone-id="bug">
+        <rect x="34" y="54" width="142" height="148" rx="8" fill="rgba(30,41,59,0.55)" stroke="#475569" stroke-width="1.5" />
+        <rect x="50" y="68" width="75" height="120" rx="4" fill="#1e293b" stroke="#94a3b8" stroke-width="1.8" />
+        <text x="58" y="106" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#fde047">J1</text>
+        <text x="58" y="120" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#e2e8f0">USB-C</text>
+        <text x="119" y="88" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#f87171">VBUS</text>
+        <text x="119" y="126" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#fbbf24">CC1</text>
+        <line x1="125" y1="122" x2="148" y2="122" stroke="#94a3b8" stroke-width="1.6" />
+        <path d="M 145 118 L 153 126 M 153 118 L 145 126" stroke="#ef4444" stroke-width="1.8" />
+        <text x="119" y="150" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#fbbf24">CC2</text>
+        <line x1="125" y1="146" x2="148" y2="146" stroke="#94a3b8" stroke-width="1.6" />
+        <path d="M 145 142 L 153 150 M 153 142 L 145 150" stroke="#ef4444" stroke-width="1.8" />
+        <text x="119" y="179" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#34d399">GND</text>
+      </g>
+      <!-- Zone: C1 10uF (OK) -->
+      <g class="bug-zone-g cursor-pointer" data-zone-id="ok1">
+        <rect x="196" y="96" width="114" height="74" rx="8" fill="rgba(30,41,59,0.55)" stroke="#475569" stroke-width="1.5" />
+        <line x1="216" y1="112" x2="244" y2="112" stroke="#e2e8f0" stroke-width="2.5" />
+        <line x1="216" y1="124" x2="244" y2="124" stroke="#e2e8f0" stroke-width="2.5" />
+        <text x="252" y="118" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#fde047">C1</text>
+        <text x="252" y="132" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8">10µF 16V</text>
+      </g>
+      <!-- Zone: U1 LDO (OK) -->
+      <g class="bug-zone-g cursor-pointer" data-zone-id="ok2">
+        <rect x="352" y="54" width="152" height="114" rx="8" fill="rgba(30,41,59,0.55)" stroke="#475569" stroke-width="1.5" />
+        <rect x="368" y="68" width="120" height="88" rx="4" fill="#1e293b" stroke="#f59e0b" stroke-width="1.8" />
+        <text x="428" y="106" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#ffffff">U1 AP2112K</text>
+        <text x="428" y="122" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#fbbf24">LDO 3.3V / 0.6A</text>
+        <text x="374" y="88" font-family="JetBrains Mono, monospace" font-size="8" fill="#f87171">IN</text>
+        <text x="482" y="100" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#fbbf24">OUT</text>
+        <text x="428" y="150" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#34d399">GND</text>
+      </g>
+    `
   },
   {
     id: 'sbug-2',
-    track: 'Track 1–2',
-    title: 'Vụ án #2: Cầu chì F1 không bao giờ ngắt khi chập tải',
-    prompt: 'Sơ đồ đã vẽ cầu chì F1 500mA nhưng khi xuất PCB lại thấy 2 đầu F1 bị nối dây đồng chập thẳng vào nhau. Hãy NHẤP VÀO nguyên nhân trên sơ đồ!',
+    track: 'Cấp 1–2',
+    title: 'Vụ án #2: Cầu chì F1 bị nối tắt trên PCB, không bao giờ ngắt',
+    prompt: 'Sơ đồ đã đặt cầu chì tự phục hồi F1 500mA, nhưng khi đẩy sang Altium PCB lại thấy 2 chân F1 có dây đồng chập thẳng nhau. Soi kỹ ký hiệu và tên Net trên sơ đồ!',
     bugTarget: 'bug',
-    diagnosis: 'Cả 2 đầu vào và đầu ra của cầu chì F1 đều bị đặt chung cùng một Net Label "+5V"!',
-    consequence: 'Trình biên dịch Netlist của Altium hiểu 2 chân F1 thuộc cùng 1 nút điện → nối tắt (short) bỏ qua hoàn toàn cầu chì F1!',
-    fix: 'Đặt tên 2 Net riêng biệt: VBUS_5V ở đầu vào F1 và +5V ở đầu ra F1.',
-    zones: [
-      { id: 'ok1', label: 'Cổng USB J1', x: 35, y: 90, w: 95, h: 80, sub: 'Pin 1 & GND' },
-      { id: 'bug', label: 'Net "+5V" ── [F1] ── Net "+5V"', x: 160, y: 92, w: 215, h: 74, sub: 'Trùng tên Net 2 đầu!' },
-      { id: 'ok2', label: 'Tụ lọc C1 (10µF)', x: 410, y: 90, w: 105, h: 80, sub: '+5V → GND' }
-    ]
+    diagnosis: 'Cả hai phía trái và phải của cầu chì F1 đều bị gán chung tên Net Label "+5V"!',
+    consequence: 'Trình biên dịch Netlist coi 2 chân F1 là cùng 1 nút điện → nối tắt bỏ qua hoàn toàn cầu chì F1.',
+    fix: 'Đổi tên đầu vào F1 thành VBUS_5V và giữ +5V cho đầu ra sau F1.',
+    diagramSvg: `
+      <line x1="115" y1="112" x2="210" y2="112" stroke="#ef4444" stroke-width="2.2" />
+      <line x1="290" y1="112" x2="430" y2="112" stroke="#ef4444" stroke-width="2.2" />
+      <line x1="430" y1="112" x2="430" y2="132" stroke="#ef4444" stroke-width="2" />
+      <line x1="430" y1="144" x2="430" y2="190" stroke="#10b981" stroke-width="2" />
+      <line x1="115" y1="168" x2="145" y2="168" stroke="#10b981" stroke-width="2" />
+      <line x1="145" y1="168" x2="145" y2="190" stroke="#10b981" stroke-width="2" />
+      <line x1="145" y1="190" x2="430" y2="190" stroke="#10b981" stroke-width="2" />
+      <g class="bug-zone-g cursor-pointer" data-zone-id="ok1">
+        <rect x="34" y="72" width="98" height="114" rx="8" fill="rgba(30,41,59,0.55)" stroke="#475569" stroke-width="1.5" />
+        <rect x="48" y="88" width="67" height="90" rx="4" fill="#1e293b" stroke="#94a3b8" stroke-width="1.8" />
+        <text x="81" y="132" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#fde047">J1 USB</text>
+        <text x="81" y="148" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8">5V IN</text>
+      </g>
+      <g class="bug-zone-g cursor-pointer" data-zone-id="bug">
+        <rect x="152" y="64" width="206" height="106" rx="8" fill="rgba(30,41,59,0.55)" stroke="#475569" stroke-width="1.5" />
+        <text x="182" y="102" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#f87171">+5V</text>
+        <text x="322" y="102" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#f87171">+5V</text>
+        <rect x="210" y="96" width="80" height="32" rx="4" fill="#1e293b" stroke="#f87171" stroke-width="1.8" />
+        <path d="M 220 112 Q 235 98 250 112 T 280 112" fill="none" stroke="#f87171" stroke-width="2" />
+        <text x="250" y="86" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#fde047">F1 (PTC 500mA)</text>
+      </g>
+      <g class="bug-zone-g cursor-pointer" data-zone-id="ok2">
+        <rect x="382" y="76" width="136" height="104" rx="8" fill="rgba(30,41,59,0.55)" stroke="#475569" stroke-width="1.5" />
+        <line x1="414" y1="132" x2="446" y2="132" stroke="#e2e8f0" stroke-width="2.5" />
+        <line x1="414" y1="144" x2="446" y2="144" stroke="#e2e8f0" stroke-width="2.5" />
+        <text x="454" y="138" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#fde047">C1</text>
+        <text x="454" y="152" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8">10µF 16V</text>
+      </g>
+    `
   },
   {
     id: 'sbug-3',
-    track: 'Track 2',
-    title: 'Vụ án #3: Bus I2C không phản hồi, cả SDA và SCL kẹt ở 0V',
-    prompt: 'STM32 nối cảm biến BME280 qua I2C nhưng lệnh I2C Scanner không tìm thấy địa chỉ nào. Hãy NHẤP VÀO vùng thiếu linh kiện bắt buộc!',
+    track: 'Cấp 2',
+    title: 'Vụ án #3: Bus I2C không tìm thấy cảm biến, SDA & SCL kẹt 0V',
+    prompt: 'STM32 giao tiếp cảm biến BME280 qua I2C nhưng lệnh I2C Scanner không thấy phản hồi nào, đo hai chân SDA/SCL luôn ở ~0V. Nhấp vào khu vực có lỗi thiết kế!',
     bugTarget: 'bug',
-    diagnosis: 'Đường I2C_SDA và I2C_SCL nối thẳng giữa MCU và cảm biến mà KHÔNG CÓ điện trở kéo lên (Pull-up 4.7kΩ lên +3V3)!',
-    consequence: 'Ngõ ra Open-Drain chỉ kéo xuống 0V chứ không tự đẩy lên 3.3V được → tín hiệu chết cứng ở mức LOW.',
-    fix: 'Thêm 2 điện trở 4.7kΩ nối từ SDA → +3V3 và SCL → +3V3.',
-    zones: [
-      { id: 'ok1', label: 'STM32 U1 (3.3V)', x: 35, y: 80, w: 120, h: 95, sub: 'VDD + 100nF OK' },
-      { id: 'bug', label: 'Dây SDA & SCL trần (Thiếu Pull-up)', x: 185, y: 88, w: 185, h: 76, sub: 'SDA ───────\nSCL ───────' },
-      { id: 'ok2', label: 'Cảm biến BME280', x: 400, y: 80, w: 125, h: 95, sub: 'ADDR = 0x76 OK' }
-    ]
+    diagnosis: 'Hai dây I2C_SDA và I2C_SCL nối thẳng từ STM32 sang BME280 mà hoàn toàn thiếu 2 điện trở kéo lên Pull-up (4.7kΩ lên +3V3)!',
+    consequence: 'Ngõ ra Open-Drain chỉ kéo xuống 0V chứ không tự đẩy lên 3.3V được → tín hiệu chết cứng mức LOW.',
+    fix: 'Bổ sung R_SDA = 4.7kΩ và R_SCL = 4.7kΩ nối lên nguồn +3V3.',
+    diagramSvg: `
+      <g class="bug-zone-g cursor-pointer" data-zone-id="ok1">
+        <rect x="34" y="58" width="138" height="142" rx="8" fill="rgba(30,41,59,0.55)" stroke="#475569" stroke-width="1.5" />
+        <rect x="48" y="76" width="110" height="108" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8" />
+        <text x="103" y="122" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#ffffff">U1 STM32</text>
+        <text x="103" y="138" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#38bdf8">VDD 3.3V + 100nF</text>
+        <text x="152" y="112" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#c084fc">PB7/SDA</text>
+        <text x="152" y="152" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#818cf8">PB6/SCL</text>
+      </g>
+      <g class="bug-zone-g cursor-pointer" data-zone-id="bug">
+        <rect x="184" y="76" width="190" height="106" rx="8" fill="rgba(30,41,59,0.45)" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 3" />
+        <line x1="158" y1="108" x2="400" y2="108" stroke="#c084fc" stroke-width="2.4" />
+        <line x1="158" y1="148" x2="400" y2="148" stroke="#818cf8" stroke-width="2.4" />
+        <text x="279" y="100" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#c084fc">I2C_SDA</text>
+        <text x="279" y="140" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#818cf8">I2C_SCL</text>
+      </g>
+      <g class="bug-zone-g cursor-pointer" data-zone-id="ok2">
+        <rect x="386" y="58" width="140" height="142" rx="8" fill="rgba(30,41,59,0.55)" stroke="#475569" stroke-width="1.5" />
+        <rect x="400" y="76" width="112" height="108" rx="4" fill="#1e293b" stroke="#34d399" stroke-width="1.8" />
+        <text x="456" y="122" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#ffffff">U2 BME280</text>
+        <text x="456" y="138" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#34d399">VDD 3.3V • 0x76</text>
+        <text x="406" y="112" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#c084fc">SDA</text>
+        <text x="406" y="152" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#818cf8">SCL</text>
+      </g>
+    `
   },
   {
     id: 'sbug-4',
-    track: 'Track 2',
-    title: 'Vụ án #4: Kết nối UART với IC USB-UART CH340 không nhận dữ liệu',
-    prompt: 'Mở Terminal 115200 bps nhưng không thấy bất kỳ ký tự nào từ STM32 gửi lên máy tính dù code đã chạy đúng. Soi ngay sơ đồ nối dây!',
+    track: 'Cấp 2',
+    title: 'Vụ án #4: Terminal 115200 bps im lìm, không nhận được byte UART nào',
+    prompt: 'STM32 gửi chuỗi "Hello" liên tục qua UART1 sang IC USB-UART CH340G nhưng máy tính không nhận được bất kỳ ký tự nào. Soi kỹ sơ đồ dây nối!',
     bugTarget: 'bug',
-    diagnosis: 'Đấu thẳng TX → TX và RX → RX giữa STM32 và CH340!',
-    consequence: 'Hai chân phát (TX) đụng nhau gây xung đột ngõ ra, còn hai chân nhận (RX) đều không nhận được dữ liệu.',
-    fix: 'Luôn đấu chéo UART: MCU_TX → CH340_RX và MCU_RX → CH340_TX (và nối chung GND).',
-    zones: [
-      { id: 'ok1', label: 'IC CH340G (3.3V)', x: 35, y: 82, w: 120, h: 90, sub: 'USB ↔ UART' },
-      { id: 'bug', label: 'TX ── TX  &  RX ── RX', x: 185, y: 88, w: 180, h: 76, sub: 'Đấu thẳng cùng tên!' },
-      { id: 'ok2', label: 'STM32 UART1', x: 395, y: 82, w: 125, h: 90, sub: '115200 8N1' }
-    ]
+    diagnosis: 'Chân TXD của CH340G bị nối thẳng vào PA9_TX của STM32, và RXD nối thẳng vào PA10_RX!',
+    consequence: 'Hai chân phát TX đụng nhau xung đột ngõ ra, còn hai chân nhận RX đều chờ nhau trong im lặng.',
+    fix: 'Đấu chéo UART chuẩn: CH340_TXD → STM32_RX và CH340_RXD → STM32_TX (kèm GND chung).',
+    diagramSvg: `
+      <g class="bug-zone-g cursor-pointer" data-zone-id="ok1">
+        <rect x="34" y="60" width="138" height="140" rx="8" fill="rgba(30,41,59,0.55)" stroke="#475569" stroke-width="1.5" />
+        <rect x="48" y="76" width="110" height="108" rx="4" fill="#1e293b" stroke="#f59e0b" stroke-width="1.8" />
+        <text x="103" y="122" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#ffffff">U1 CH340G</text>
+        <text x="103" y="138" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#fbbf24">3.3V USB-UART</text>
+        <text x="152" y="106" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#38bdf8">TXD</text>
+        <text x="152" y="146" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#34d399">RXD</text>
+        <text x="152" y="174" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#94a3b8">GND</text>
+      </g>
+      <g class="bug-zone-g cursor-pointer" data-zone-id="bug">
+        <rect x="184" y="76" width="190" height="110" rx="8" fill="rgba(30,41,59,0.45)" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 3" />
+        <line x1="158" y1="102" x2="400" y2="102" stroke="#38bdf8" stroke-width="2.4" />
+        <line x1="158" y1="142" x2="400" y2="142" stroke="#34d399" stroke-width="2.4" />
+        <line x1="158" y1="170" x2="400" y2="170" stroke="#94a3b8" stroke-width="1.8" />
+        <text x="279" y="95" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#38bdf8">UART_TX</text>
+        <text x="279" y="135" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#34d399">UART_RX</text>
+        <text x="279" y="164" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8">GND</text>
+      </g>
+      <g class="bug-zone-g cursor-pointer" data-zone-id="ok2">
+        <rect x="386" y="60" width="140" height="140" rx="8" fill="rgba(30,41,59,0.55)" stroke="#475569" stroke-width="1.5" />
+        <rect x="400" y="76" width="112" height="108" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8" />
+        <text x="456" y="122" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#ffffff">U2 STM32</text>
+        <text x="456" y="138" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#38bdf8">115200 8N1</text>
+        <text x="406" y="106" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#38bdf8">PA9_TX</text>
+        <text x="406" y="146" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#34d399">PA10_RX</text>
+        <text x="406" y="174" font-family="JetBrains Mono, monospace" font-size="8" fill="#94a3b8">GND</text>
+      </g>
+    `
   },
   {
     id: 'sbug-5',
-    track: 'Track 3',
-    title: 'Vụ án #5: MOSFET nóng rực và quạt 12V chỉ quay lờ đờ',
-    prompt: 'Dùng GPIO 3.3V của STM32 kích N-MOSFET đóng cắt quạt 12V/1A. Quạt quay rất yếu còn MOSFET bốc khói sau 10 giây. Bấm vào lỗi chọn linh kiện!',
+    track: 'Cấp 3',
+    title: 'Vụ án #5: Quạt 12V quay yếu còn MOSFET nóng bỏng tay sau 10 giây',
+    prompt: 'Dùng chân GPIO 3.3V kích MOSFET đóng cắt quạt 12V/1A. Mạch có đủ R_gate, R_pulldown và Diode Flyback, nhưng Q1 lại quá nhiệt. Hãy tìm nguyên nhân trong sơ đồ!',
     bugTarget: 'bug',
-    diagnosis: 'Chọn nhầm MOSFET công nghiệp IRF540N (yêu cầu V_GS = 10V mới mở bão hòa) để kích trực tiếp bằng GPIO 3.3V!',
-    consequence: 'Ở V_GS = 3.3V, IRF540N chỉ mở nửa vời trong vùng tuyến tính (R_DS lớn hàng chục Ω) → đốt nhiệt P = I²R làm cháy MOSFET.',
-    fix: 'Thay bằng Logic-Level MOSFET có R_DS(on) cam kết tại V_GS = 2.5V–3.3V (như AO3400A, IRLZ44N) hoặc dùng IC Gate Driver.',
-    zones: [
-      { id: 'ok1', label: 'R_gate 100Ω + R_pd 10kΩ', x: 35, y: 92, w: 145, h: 74, sub: 'GPIO 3.3V → Gate' },
-      { id: 'bug', label: 'Q1: IRF540N (V_GS = 10V)', x: 205, y: 88, w: 165, h: 82, sub: 'Kích bởi 3.3V!' },
-      { id: 'ok2', label: 'Quạt 12V + Diode Flyback', x: 395, y: 88, w: 135, h: 82, sub: '1N5819 ngược chiều OK' }
-    ]
+    diagnosis: 'Chọn nhầm MOSFET công nghiệp IRF540N (yêu cầu V_GS = 10V mới mở bão hòa) để kích trực tiếp bằng chân MCU 3.3V!',
+    consequence: 'Ở V_GS = 3.3V, IRF540N nằm ở vùng tuyến tính với nội trở R_DS lớn hàng chục Ω → đốt nhiệt P = I²R làm cháy Q1.',
+    fix: 'Thay bằng Logic-Level MOSFET có R_DS(on) cam kết tại V_GS = 2.5V–3.3V (như AO3400A, IRLML2502, IRLZ44N).',
+    diagramSvg: `
+      <line x1="168" y1="138" x2="225" y2="138" stroke="#38bdf8" stroke-width="2.2" />
+      <line x1="335" y1="138" x2="392" y2="138" stroke="#f59e0b" stroke-width="2.2" />
+      <g class="bug-zone-g cursor-pointer" data-zone-id="ok1">
+        <rect x="30" y="72" width="142" height="126" rx="8" fill="rgba(30,41,59,0.55)" stroke="#475569" stroke-width="1.5" />
+        <text x="101" y="96" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#38bdf8">GPIO 3.3V</text>
+        <rect x="64" y="128" width="44" height="18" rx="2" fill="#1e293b" stroke="#94a3b8" stroke-width="1.6" />
+        <text x="86" y="122" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#fde047">R_G 100Ω</text>
+        <rect x="122" y="148" width="18" height="32" rx="2" fill="#1e293b" stroke="#94a3b8" stroke-width="1.6" />
+        <text x="146" y="168" font-family="JetBrains Mono, monospace" font-size="8" fill="#cbd5e1">10k</text>
+      </g>
+      <g class="bug-zone-g cursor-pointer" data-zone-id="bug">
+        <rect x="196" y="68" width="164" height="134" rx="8" fill="rgba(30,41,59,0.55)" stroke="#475569" stroke-width="1.5" />
+        <circle cx="278" cy="130" r="34" fill="#1e293b" stroke="#fde047" stroke-width="1.8" />
+        <text x="278" y="126" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#ffffff">Q1 IRF540N</text>
+        <text x="278" y="142" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#fbbf24">N-MOS 100V/33A</text>
+        <text x="278" y="186" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8">V_GS(on) = 10V</text>
+      </g>
+      <g class="bug-zone-g cursor-pointer" data-zone-id="ok2">
+        <rect x="384" y="68" width="146" height="134" rx="8" fill="rgba(30,41,59,0.55)" stroke="#475569" stroke-width="1.5" />
+        <rect x="404" y="114" width="58" height="44" rx="4" fill="#1e293b" stroke="#34d399" stroke-width="1.6" />
+        <text x="433" y="140" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#ffffff">FAN 12V</text>
+        <polygon points="482,146 498,146 490,126" fill="#fbbf24" stroke="#f59e0b" />
+        <line x1="482" y1="126" x2="498" y2="126" stroke="#f59e0b" stroke-width="2" />
+        <text x="490" y="116" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#fbbf24">1N5819</text>
+      </g>
+    `
   },
   {
     id: 'sbug-6',
-    track: 'Track 3',
-    title: 'Vụ án #6: LDO AMS1117 vừa bật nguồn 12V lên 5 giây đã bốc khói',
-    prompt: 'Bo mạch chạy nguồn đầu vào 12V cấp cho ESP32 (hút dòng đỉnh 400 mA) qua IC ổn áp AMS1117-3.3 vỏ SOT-223. Bấm vào nguyên nhân vật lý!',
+    track: 'Cấp 3',
+    title: 'Vụ án #6: Bo ESP32 chạy nguồn 12V vừa bật 5 giây đã bốc khói ở khối nguồn',
+    prompt: 'Bo mạch nhận Adapter 12V cấp nuôi ESP32 hút dòng đỉnh 400 mA. Các tụ lọc và bảo vệ đầu vào đều đúng áp 25V, nhưng khói trắng vẫn bốc lên. Nhấp vào linh kiện quá tải!',
     bugTarget: 'bug',
-    diagnosis: 'Tổn hao công suất nhiệt trên LDO quá khủng khiếp: P = (12 − 3.3) × 0.4A = 3.48W → T_J > 330°C!',
-    consequence: 'Vỏ SOT-223 (θ_JA ≈ 90°C/W) chỉ tản an toàn được ~0.8–1.0W. Hạ áp sâu 12V→3.3V bằng LDO sẽ lập tức kích hoạt ngắt nhiệt hoặc cháy nổ.',
-    fix: 'Thay bằng mạch nguồn xung Buck Converter (12V → 3.3V hoặc 12V → 5V → LDO 3.3V) đạt hiệu suất > 90%.',
-    zones: [
-      { id: 'ok1', label: 'Cầu chì & Tụ 25V C_in', x: 35, y: 90, w: 130, h: 78, sub: '12V DC ổn định' },
-      { id: 'bug', label: 'AMS1117: 12V → 3.3V @ 0.4A', x: 192, y: 84, w: 185, h: 90, sub: 'P_loss = 3.48 W (Quá nhiệt!)' },
-      { id: 'ok2', label: 'ESP32 + Tụ 10µF/100nF', x: 404, y: 90, w: 125, h: 78, sub: '3.3V / 400 mA' }
-    ]
+    diagnosis: 'LDO AMS1117 vỏ SOT-223 hạ áp quá sâu (12V → 3.3V) ở dòng 0.4A đốt P = (12 − 3.3) × 0.4 = 3.48W → T_J > 330°C!',
+    consequence: 'Vỏ SOT-223 (θ_JA ≈ 90°C/W) chỉ chịu an toàn ~0.9W. Hạ áp sâu dòng cao bằng LDO chắc chắn ngắt nhiệt/cháy IC.',
+    fix: 'Dùng nguồn xung hạ áp Buck Converter (12V → 3.3V) đạt hiệu suất > 90% (chỉ nóng nhẹ ~0.15W).',
+    diagramSvg: `
+      <line x1="158" y1="128" x2="210" y2="128" stroke="#ef4444" stroke-width="2.4" />
+      <line x1="350" y1="128" x2="404" y2="128" stroke="#f59e0b" stroke-width="2.4" />
+      <g class="bug-zone-g cursor-pointer" data-zone-id="ok1">
+        <rect x="30" y="72" width="132" height="118" rx="8" fill="rgba(30,41,59,0.55)" stroke="#475569" stroke-width="1.5" />
+        <text x="96" y="106" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#f87171">J1: 12V DC</text>
+        <text x="96" y="128" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#cbd5e1">PTC 1A + C1 22µF</text>
+        <text x="96" y="146" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8">V_rated = 25V</text>
+      </g>
+      <g class="bug-zone-g cursor-pointer" data-zone-id="bug">
+        <rect x="192" y="66" width="176" height="128" rx="8" fill="rgba(30,41,59,0.55)" stroke="#475569" stroke-width="1.5" />
+        <rect x="210" y="88" width="140" height="84" rx="4" fill="#1e293b" stroke="#f59e0b" stroke-width="1.8" />
+        <text x="280" y="118" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#ffffff">U1 AMS1117-3.3</text>
+        <text x="280" y="135" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#fbbf24">SOT-223 (θ_JA 90°C/W)</text>
+        <text x="280" y="154" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#cbd5e1">12V IN → 3.3V OUT</text>
+      </g>
+      <g class="bug-zone-g cursor-pointer" data-zone-id="ok2">
+        <rect x="394" y="72" width="136" height="118" rx="8" fill="rgba(30,41,59,0.55)" stroke="#475569" stroke-width="1.5" />
+        <text x="462" y="112" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#38bdf8">U2 ESP32</text>
+        <text x="462" y="132" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#cbd5e1">3.3V • I_peak 400mA</text>
+        <text x="462" y="150" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8">C2 10µF + 100nF</text>
+      </g>
+    `
   },
   {
     id: 'sbug-7',
-    track: 'Track 3',
-    title: 'Vụ án #7: Op-Amp đo cảm biến bị kẹt đỉnh ở 1.8V không lên nổi 3.3V',
-    prompt: 'Mạch khuếch đại tín hiệu cảm biến chạy nguồn đơn +3.3V/GND nhưng dù tăng tín hiệu vào, V_out luôn bị cắt bằng ở ~1.8V. Bấm vào lỗi chọn IC!',
+    track: 'Cấp 3',
+    title: 'Vụ án #7: Ngõ ra mạch khuếch đại bị cắt bằng ở 1.8V dù cấp 3.3V',
+    prompt: 'Mạch khuếch đại cảm biến Gain = 10× chạy nguồn đơn +3.3V/GND. Khi tín hiệu vào là 0.25V (kỳ vọng ra 2.5V), đo thực tế V_out luôn kẹt ở 1.80V. Nhấp vào thủ phạm!',
     bugTarget: 'bug',
-    diagnosis: 'Dùng Op-Amp LM358 đời cũ (KHÔNG phải Rail-to-Rail) ở nguồn đơn thấp 3.3V!',
-    consequence: 'Ngõ ra dương tối đa của LM358 bị hụt khoảng 1.5V so với VCC (3.3 − 1.5 = 1.8V), làm mất gần một nửa dải đo ADC.',
-    fix: 'Chuyển sang Op-Amp Rail-to-Rail Input/Output (RRIO) như MCP6002, LMV358 hoặc TLV9002.',
-    zones: [
-      { id: 'ok1', label: 'Cảm biến + Trở Gain 1%', x: 35, y: 88, w: 135, h: 80, sub: 'G = 10× chuẩn' },
-      { id: 'bug', label: 'U1: LM358 (Nguồn đơn 3.3V)', x: 196, y: 84, w: 178, h: 88, sub: 'V_OH(max) = VCC − 1.5V!' },
-      { id: 'ok2', label: 'Lọc RC 1kΩ + 100nF → ADC', x: 400, y: 88, w: 130, h: 80, sub: 'VREF = 3.3V' }
-    ]
+    diagnosis: 'Dùng Op-Amp LM358 (KHÔNG phải Rail-to-Rail) ở nguồn đơn 3.3V!',
+    consequence: 'Ngõ ra tối đa của LM358 chỉ đạt VCC − 1.5V ≈ 1.8V, làm cắt đỉnh toàn bộ tín hiệu từ 1.8V–3.3V.',
+    fix: 'Đổi sang Op-Amp Rail-to-Rail (RRIO) như MCP6002, LMV358 hoặc TLV9002.',
+    diagramSvg: `
+      <line x1="158" y1="128" x2="228" y2="128" stroke="#f59e0b" stroke-width="2" />
+      <line x1="336" y1="128" x2="404" y2="128" stroke="#c084fc" stroke-width="2.2" />
+      <g class="bug-zone-g cursor-pointer" data-zone-id="ok1">
+        <rect x="30" y="74" width="134" height="114" rx="8" fill="rgba(30,41,59,0.55)" stroke="#475569" stroke-width="1.5" />
+        <text x="97" y="114" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#fbbf24">Cảm biến 0–0.3V</text>
+        <text x="97" y="134" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#cbd5e1">R1=10k • R2=90k</text>
+        <text x="97" y="152" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8">Gain = 10× (1%)</text>
+      </g>
+      <g class="bug-zone-g cursor-pointer" data-zone-id="bug">
+        <rect x="194" y="66" width="168" height="128" rx="8" fill="rgba(30,41,59,0.55)" stroke="#475569" stroke-width="1.5" />
+        <polygon points="228,88 228,168 336,128" fill="#1e293b" stroke="#c084fc" stroke-width="2" />
+        <text x="270" y="126" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#ffffff">LM358</text>
+        <text x="270" y="142" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#c084fc">V+ = 3.3V, V− = 0V</text>
+      </g>
+      <g class="bug-zone-g cursor-pointer" data-zone-id="ok2">
+        <rect x="394" y="74" width="136" height="114" rx="8" fill="rgba(30,41,59,0.55)" stroke="#475569" stroke-width="1.5" />
+        <text x="462" y="114" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#38bdf8">RC → STM32 ADC</text>
+        <text x="462" y="134" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#cbd5e1">1kΩ + 100nF</text>
+        <text x="462" y="152" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8">VREF = 3.3V</text>
+      </g>
+    `
   },
   {
     id: 'sbug-8',
-    track: 'Track 3–4',
-    title: 'Vụ án #8: Tắt quạt 12V làm chết ngay chân MOSFET điều khiển',
-    prompt: 'Mạch dùng AO3400A Logic-Level rất mát khi quạt đang quay, nhưng cứ gửi lệnh tắt PWM vài lần là MOSFET chập cứng D–S vĩnh viễn. Tìm thủ phạm!',
+    track: 'Cấp 3–4',
+    title: 'Vụ án #8: Ngắt PWM vài lần là MOSFET AO3400A chết chập D–S',
+    prompt: 'Quạt 12V chạy rất mát với Logic-Level MOSFET AO3400A (V_DS max = 30V), nhưng cứ tắt quạt vài lần là MOSFET hỏng vĩnh viễn. Nhấp vào vùng thiếu bảo vệ!',
     bugTarget: 'bug',
-    diagnosis: 'Thiếu Diode Flyback (dập xung cảm ứng) mắc song song ngược chiều với cuộn dây quạt 12V!',
-    consequence: 'Khi MOSFET ngắt đột ngột dòng qua cuộn dây quạt, suất điện động tự cảm V = L·(dI/dt) vọt lên > 60–100V đánh thủng ngưỡng V_DS = 30V của AO3400A.',
-    fix: 'Mắc thêm Diode Schottky (vd 1N5819 / SS14) song song ngược chiều (Cathode lên +12V, Anode xuống Drain) ngay sát cổng nối quạt.',
-    zones: [
-      { id: 'ok1', label: 'AO3400A Logic-Level', x: 35, y: 88, w: 140, h: 80, sub: 'V_GS 3.3V mở tốt' },
-      { id: 'bug', label: 'Cuộn dây Quạt 12V (Trần!)', x: 200, y: 84, w: 175, h: 88, sub: 'Không có Diode Flyback!' },
-      { id: 'ok2', label: 'R_gate 100Ω + R_pd 10kΩ', x: 400, y: 88, w: 130, h: 80, sub: 'Kéo tắt an toàn OK' }
-    ]
+    diagnosis: 'Cuộn dây quạt 12V hoàn toàn thiếu Diode Flyback mắc song song ngược chiều!',
+    consequence: 'Mỗi lần Q1 ngắt dòng đột ngột, xung áp ngược V = L·(dI/dt) vọt lên > 60–100V đánh thủng ngưỡng 30V của AO3400A.',
+    fix: 'Gắn Diode Schottky 1N5819 (Cathode lên +12V, Anode nối Drain Q1) ngay sát jack quạt 12V.',
+    diagramSvg: `
+      <line x1="168" y1="138" x2="220" y2="138" stroke="#38bdf8" stroke-width="2" />
+      <line x1="336" y1="138" x2="404" y2="138" stroke="#ef4444" stroke-width="2" />
+      <g class="bug-zone-g cursor-pointer" data-zone-id="ok1">
+        <rect x="30" y="74" width="140" height="118" rx="8" fill="rgba(30,41,59,0.55)" stroke="#475569" stroke-width="1.5" />
+        <text x="100" y="114" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#38bdf8">PWM 3.3V</text>
+        <text x="100" y="134" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#cbd5e1">R_G 100Ω</text>
+        <text x="100" y="152" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8">R_pd 10kΩ → GND</text>
+      </g>
+      <g class="bug-zone-g cursor-pointer" data-zone-id="ok2">
+        <rect x="196" y="74" width="154" height="118" rx="8" fill="rgba(30,41,59,0.55)" stroke="#475569" stroke-width="1.5" />
+        <circle cx="273" cy="132" r="32" fill="#1e293b" stroke="#34d399" stroke-width="1.8" />
+        <text x="273" y="128" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#ffffff">AO3400A</text>
+        <text x="273" y="144" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#34d399">30V • Logic 2.5V</text>
+      </g>
+      <g class="bug-zone-g cursor-pointer" data-zone-id="bug">
+        <rect x="378" y="68" width="152" height="130" rx="8" fill="rgba(30,41,59,0.55)" stroke="#475569" stroke-width="1.5" />
+        <text x="454" y="88" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#f87171">+12V DC</text>
+        <line x1="454" y1="94" x2="454" y2="112" stroke="#ef4444" stroke-width="2" />
+        <path d="M 426 124 Q 435 110 444 124 Q 454 110 463 124 Q 473 110 482 124" fill="none" stroke="#38bdf8" stroke-width="2.4" />
+        <rect x="412" y="110" width="84" height="46" rx="4" fill="none" stroke="#38bdf8" stroke-dasharray="3 3" />
+        <text x="454" y="146" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#ffffff">FAN COIL (L)</text>
+        <line x1="454" y1="156" x2="454" y2="180" stroke="#f59e0b" stroke-width="2" />
+        <text x="454" y="192" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#94a3b8">→ Drain Q1</text>
+      </g>
+    `
   }
 ];
+

@@ -1,14 +1,23 @@
-// 4-Track Zero-to-Mastery Electronics & PCB Engineering Roadmap (18 Stages + Onboarding + 4 Capstones)
+// 5-Track Zero-to-Mastery Electronics & PCB Engineering Roadmap (24 Stages + Onboarding + 5 Capstones + Bench Companion)
 
 export const TRACKS = [
+  {
+    id: 'track-0',
+    num: 'CẤP 0',
+    name: 'Phá băng Mất gốc',
+    range: 'Tuyệt đối 0 → Hiểu bản chất',
+    color: 'teal',
+    badgeClass: 'bg-teal-500/15 text-teal-300 border-teal-500/40',
+    desc: 'Không từ viết tắt khó! Làm chủ dòng điện qua mô phỏng LED sáng/cháy, đọc vạch màu R & mã 103/104, nối tiếp vs song song, cắm Breadboard & Logic 0/1.'
+  },
   {
     id: 'track-1',
     num: 'CẤP 1',
     name: 'Nền tảng Điện tử',
-    range: 'Zero → Level 1',
+    range: 'Cơ bản → Level 1',
     color: 'emerald',
     badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
-    desc: 'Dành cho người bắt đầu từ con số 0: nắm chắc dòng điện, Ohm/Kirchhoff, an toàn & đo DMM, linh kiện R–C–L–Diode–BJT–MOSFET, đọc sơ đồ & Datasheet.'
+    desc: 'Nắm chắc Ohm & KVL/KCL, an toàn & đo DMM, linh kiện R–C–L–Diode–BJT–MOSFET, đọc sơ đồ nguyên lý & Datasheet thực chiến.'
   },
   {
     id: 'track-2',
@@ -22,30 +31,30 @@ export const TRACKS = [
   {
     id: 'track-3',
     num: 'CẤP 3',
-    name: 'Nguồn xung, Analog & Bring-up',
+    name: 'Nguồn xung, Analog, Pin & Bring-up',
     range: 'Level 2 → Level 3',
     color: 'sky',
     badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/40',
-    desc: 'Bước nhảy lên Kỹ sư Phần cứng thực thụ: thiết kế Op-Amp/ADC, nguồn Buck/Boost & Hot Loop, quản lý nhiệt θ_JA, bảo vệ ESD và đo kiểm bằng Oscilloscope.'
+    desc: 'Kỹ sư Phần cứng thực thụ: thiết kế Op-Amp/ADC, nguồn Buck & Hot Loop, quản lý nhiệt θ_JA, mạch Pin Li-ion Power Path và đo kiểm Oscilloscope.'
   },
   {
     id: 'track-4',
     num: 'CẤP 4',
-    name: 'PCB 4–6 Lớp, SI/PI & DFM',
+    name: 'PCB 4–6L, SI/PI, DFM & Hệ thống',
     range: 'Level 3 → Mastery',
     color: 'purple',
     badgeClass: 'bg-purple-500/15 text-purple-300 border-purple-500/40',
-    desc: 'Chinh phục bo mạch tốc độ cao: Stackup 4–6 lớp, Return Current, trở kháng 50Ω/90Ω, cặp vi sai USB, PDN/EMC và hồ sơ sản xuất hàng loạt PCBA.'
+    desc: 'Chinh phục bo tốc độ cao & sản phẩm thương mại: Stackup 4–6 lớp, Return Current, trở kháng 50Ω/90Ω, EMC/DFM và tư duy Quỹ công suất & BOM.'
   }
 ];
 
 export const ONBOARDING_QUESTIONS = [
   {
     id: 'ob-1',
-    q: 'Bạn đã nắm vững định luật Ohm (V = I·R), cầu phân áp và cách dùng Đồng hồ vạn năng (DMM) đo thông mạch chưa?',
+    q: 'Bạn đã biết phân biệt mạch nối tiếp vs song song, đọc mã điện trở 103/vạch màu và dùng đồng hồ DMM chưa?',
     options: [
-      { label: 'Chưa, mình bắt đầu từ con số 0', score: 0 },
-      { label: 'Biết sơ qua lý thuyết nhưng chưa tự tin đọc mạch', score: 1 },
+      { label: 'Chưa hề biết gì — mình muốn bắt đầu từ Cấp 0 dễ nhất', score: 0 },
+      { label: 'Biết sơ qua cơ bản, muốn hệ thống lại vững chắc từ Cấp 1', score: 1 },
       { label: 'Nắm rất chắc và đã từng lắp/đo mạch thực tế', score: 2 }
     ]
   },
@@ -69,16 +78,102 @@ export const ONBOARDING_QUESTIONS = [
   },
   {
     id: 'ob-4',
-    q: 'Bạn đã quen thuộc với khái niệm Hot Loop nguồn Buck, Return Current trên mặt phẳng GND và trở kháng vi sai 90Ω chưa?',
+    q: 'Bạn đã quen thuộc với khái niệm Hot Loop nguồn Buck, Pin Li-ion Power Path, Return Current trên mặt phẳng GND và trở kháng 90Ω chưa?',
     options: [
       { label: 'Chưa nghe hoặc chưa rõ bản chất', score: 0 },
       { label: 'Biết khái niệm nhưng chưa từng áp dụng bài bản', score: 1 },
-      { label: 'Đã làm qua, muốn ôn sâu SI/PI, EMC và DFM/PCBA', score: 2 }
+      { label: 'Đã làm qua, muốn ôn sâu SI/PI, DFM và Thiết kế Hệ thống', score: 2 }
     ]
   }
 ];
 
 export const CURRICULUM_STAGES = [
+  // ==================== TRACK 0: PHÁ BĂNG MẤT GỐC (ZERO JARGON!) ====================
+  {
+    id: 'stage-0a', trackId: 'track-0', num: '00A',
+    title: 'Điện là gì? Pin, Bóng LED & Thí nghiệm Mạch sống',
+    subtitle: 'Trực giác ống nước • Vặn nguồn • Chống cháy LED',
+    duration: '10 phút',
+    intuition: 'Hãy tưởng tượng mạch điện giống một vòng ống nước kín: Cục Pin là máy bơm tạo áp lực (Volt), lượng nước chảy qua ống là dòng điện (Ampe), còn Điện trở giống chiếc van vặn hẹp ống lại để bóng đèn LED không bị vỡ!',
+    summary: 'Bắt đầu hoàn toàn không cần công thức phức tạp: tự tay kéo thanh trượt điện áp và điện trở trong Phòng Thí nghiệm Mạch Sống để tận mắt thấy dòng điện chạy, LED sáng rực và bốc khói khi quá dòng.',
+    steps: [
+      { id: 's0a-1', text: 'Mở Phòng Thí nghiệm Mạch Sống (nút bên phải) → thử chỉnh nguồn lên 5V và giảm điện trở về 20Ω để xem vì sao bóng LED cháy khi thiếu điện trở cản dòng.', keys: [] },
+      { id: 's0a-2', text: 'Chỉnh điện trở lên 330Ω với nguồn 5V → quan sát dòng giảm về ~9 mA (vùng xanh an toàn), LED sáng đẹp và mát mẻ.', keys: [] },
+      { id: 's0a-3', text: 'Ghi nhớ 1 mối quan hệ duy nhất cho cả đời học điện: Áp (V) tăng → Dòng (I) tăng; Cản trở (R) tăng → Dòng (I) giảm (I = V / R).', keys: [] }
+    ],
+    tip: 'Đừng bao giờ cắm thẳng bóng LED nhỏ trực tiếp vào cục pin 5V hay sạc điện thoại không có điện trở hạn dòng — dòng điện vọt lên hàng trăm mA sẽ đốt cháy LED trong chưa đầy 1 giây!',
+    actionLink: { label: 'Mở Thí nghiệm Mạch Sống (LED + DMM)', view: 'schematic', sub: 'mode:sandbox' },
+    check: {
+      q: 'Bạn nối một bóng LED đỏ (áp mở 2V) vào nguồn 5V qua điện trở 300Ω. Dòng điện chạy qua bóng LED bằng bao nhiêu?',
+      options: ['50 mA (cháy LED)', '10 mA (sáng đẹp an toàn)', '0 mA (LED tắt)', '100 mA'],
+      answer: 1,
+      explain: 'Phần điện áp dư trên điện trở là 5V − 2V = 3V. Dòng điện I = 3V / 300Ω = 0.01A = 10 mA — mức lý tưởng cho LED!'
+    }
+  },
+  {
+    id: 'stage-0b', trackId: 'track-0', num: '00B',
+    title: 'Đọc mã Linh kiện đời thật & Quy đổi Đơn vị (mA, kΩ, nF)',
+    subtitle: 'Vạch màu R • Mã SMD 103/472 • Tụ 104 • Cực tính thật',
+    duration: '15 phút',
+    intuition: 'Linh kiện thật trên tay không in chữ "10.000 Ôm" mà dùng mật mã siêu gọn: 2 số đầu là giá trị, số thứ 3 là số lượng số 0 gắn thêm phía sau! Ví dụ: 103 = 10 + 000 = 10.000 Ω = 10 kΩ.',
+    summary: 'Xóa bỏ ngay trở ngại lớn nhất của người mới khi cầm linh kiện thật: biết đổi đơn vị không bao giờ nhầm, đọc nhanh vạch màu điện trở, mã dán SMD, mã tụ 104 và nhận diện đúng cực âm/dương.',
+    steps: [
+      { id: 's0b-1', text: 'Nắm thuộc lòng 3 bậc quy đổi hay dùng nhất: 1 A = 1000 mA; 1 kΩ = 1000 Ω; 1 µF = 1000 nF = 1.000.000 pF (nhớ mốc vàng: tụ 104 = 100 nF = 0.1 µF).', keys: [] },
+      { id: 's0b-2', text: 'Thực hành trong Bộ Giải mã Linh kiện thật: đọc mã trở SMD (103 = 10kΩ, 472 = 4.7kΩ, 4R7 = 4.7Ω) và vạch màu 4 vòng (Nâu–Đen–Đỏ = 1kΩ).', keys: [] },
+      { id: 's0b-3', text: 'Nhận diện cực tính không bao giờ cắm ngược: LED (chân dài +, mép vát phẳng −), Diode (đầu có vạch trắng là cực −), Tụ hóa trụ tròn (dải sọc trắng dấu trừ là chân −).', keys: [] }
+    ],
+    tip: 'Mẹo nhớ suốt đời: Mọi linh kiện có cực tính (Diode, Tụ hóa, Tụ Tantalum, LED) cứ nhìn thấy "vạch đánh dấu / cạnh vát / chân ngắn" (trừ tụ Tantalum đánh dấu cực dương!) hãy kiểm tra lại Datasheet hoặc ký hiệu trên thân trước khi cấp điện!',
+    actionLink: { label: 'Mở Bộ Giải mã Vạch màu, Mã 103/104 & Đổi đơn vị', view: 'schematic', sub: 'sandbox:decoder' },
+    check: {
+      q: 'Trên thân một tụ gốm màu vàng có in mã "104" và một điện trở dán đen có in mã "472". Giá trị thực của chúng lần lượt là?',
+      options: ['104 pF và 472 Ω', '100 nF (0.1 µF) và 4.7 kΩ', '10 µF và 47 kΩ', '1 nF và 4.7 Ω'],
+      answer: 1,
+      explain: 'Tụ 104 = 10 × 10⁴ pF = 100.000 pF = 100 nF = 0.1 µF. Trở 472 = 47 × 10² Ω = 4700 Ω = 4.7 kΩ.'
+    }
+  },
+  {
+    id: 'stage-0c', trackId: 'track-0', num: '00C',
+    title: 'Mạch Nối tiếp vs Song song & Làm chủ Bảng cắm Breadboard',
+    subtitle: 'Series vs Parallel • Nạp/Xả tụ RC • Cắm thử Breadboard',
+    duration: '15 phút',
+    intuition: 'Nối tiếp giống 2 đoạn ống nối đuôi nhau (cản trở cộng dồn, nước chảy qua 2 đoạn bằng nhau). Song song giống 2 làn đường mở rộng cạnh nhau (xe đi dễ hơn nên tổng cản trở GIẢM XUỐNG, nhỏ hơn cả làn hẹp nhất!).',
+    summary: 'Hiểu bản chất chia áp (nối tiếp) và chia dòng (song song), xem tụ điện nạp/xả từ từ theo thời gian, và biết cách các lỗ đồng ngầm nối nhau bên dưới bảng cắm Breadboard để không cắm chập mạch.',
+    steps: [
+      { id: 's0c-1', text: 'Thử chuyển qua lại giữa Nối tiếp và Song song trong Phòng Thí nghiệm Mạch Sống: thấy ngay vì sao hai trở 1kΩ nối tiếp thành 2kΩ, còn song song chỉ còn 500Ω.', keys: [] },
+      { id: 's0c-2', text: 'Bấm công tắc NẠP / XẢ ở thí nghiệm Tụ RC để cảm nhận vì sao tụ điện giống "bể chứa nước mini" giúp điện áp không nhảy giật cục.', keys: [] },
+      { id: 's0c-3', text: 'Chạm vào các lỗ trên sơ đồ Breadboard tương tác để nhớ luật vàng: 5 lỗ cùng cột giữa nối nhau, rãnh hở ở giữa CÁCH LY 2 bên (dùng để đặt IC ngang qua rãnh!).', keys: [] }
+    ],
+    tip: 'Lỗi số 1 khi người mới cắm Breadboard: Cắm cả 2 chân của 1 con điện trở hoặc LED vào CÙNG 1 cột 5 lỗ → tự nối tắt (short) linh kiện đó luôn! Luôn cắm 2 chân vào 2 cột KHÁC NHAU.',
+    actionLink: { label: 'Thử Mô phỏng Nối tiếp/Song song, Tụ RC & Breadboard', view: 'schematic', sub: 'sandbox:series' },
+    check: {
+      q: 'Khi mắc SONG SONG hai điện trở R1 = 1 kΩ và R2 = 1 kΩ với nhau, điện trở tương đương của cụm này bằng bao nhiêu?',
+      options: ['2 kΩ', '1 kΩ', '500 Ω (0.5 kΩ)', '0 Ω'],
+      answer: 2,
+      explain: 'Mắc song song mở thêm đường cho dòng chảy nên điện trở giảm đi: R_tđ = (1000 × 1000) / (1000 + 1000) = 500 Ω.'
+    }
+  },
+  {
+    id: 'stage-0d', trackId: 'track-0', num: '00D',
+    title: 'Điện áp biến thành Số 0 & 1 (Logic số, Nút nhấn & Pull-up)',
+    subtitle: 'Logic 0/1 • Active-Low • Nút nhấn • Vi điều khiển hiểu gì?',
+    duration: '15 phút',
+    intuition: 'Vi điều khiển (STM32/ESP32) không biết nói tiếng người — nó chỉ đo điện áp ở chân chip: gần 0V nó gọi là số 0 (LOW), gần 3.3V nó gọi là số 1 (HIGH). Nếu bỏ trống chân không nối gì, nó sẽ bị nhiễu nhảy loạn 0–1!',
+    summary: 'Mảnh ghép cuối để bước vào thế giới mạch số và vi điều khiển: hiểu cách quy ước mức điện áp thành bit 0/1, cách nối nút nhấn đúng chuẩn dùng điện trở Pull-up và vì sao nhiều chân điều khiển lại tích cực mức thấp (Active-Low).',
+    steps: [
+      { id: 's0d-1', text: 'Hiểu ngưỡng logic 3.3V: điện áp ≤ 0.8V là mức 0 (LOW), ≥ 2.0V là mức 1 (HIGH); vùng lơ lửng ở giữa dễ gây đọc sai.', keys: [] },
+      { id: 's0d-2', text: 'Hiểu mạch nút nhấn chuẩn: gắn 1 điện trở Pull-up (10kΩ lên 3.3V) để lúc nhả nút chân MCU đọc chắc chắn mức 1; khi bấm nút nối xuống GND chân đọc mức 0.', keys: [] },
+      { id: 's0d-3', text: 'Làm quen với chữ "n" ở đầu tên chân (vd nRST, nCS): ký hiệu Active-Low nghĩa là kéo xuống 0V thì chức năng đó KÍCH HOẠT.', keys: [] }
+    ],
+    tip: 'Khi bạn đã hiểu trọn 4 chặng Cấp 0 này, bạn đã vượt qua rào cản tâm lý khó nhất của ngành điện tử! Từ Cấp 1 trở đi, mọi thuật ngữ kỹ thuật có gạch chấm xanh đều có thể chạm vào để xem giải thích ngay tại chỗ.',
+    actionLink: { label: 'Bắt đầu đọc Sơ đồ Mạch MCU đầu tiên', view: 'schematic', sub: 'sheet:ldo_mcu' },
+    check: {
+      q: 'Một nút nhấn nối chân GPIO của MCU xuống GND và có điện trở Pull-up 10kΩ nối từ chân GPIO đó lên +3.3V. Khi KHÔNG bấm nút, MCU đọc được mức logic nào?',
+      options: ['Mức 0 (LOW — 0V)', 'Mức 1 (HIGH — 3.3V ổn định)', 'Nhảy loạn xạ vì thả nổi', 'Chập mạch nguồn 3.3V'],
+      answer: 1,
+      explain: 'Khi nhả nút, mạch xuống GND hở; điện trở Pull-up 10kΩ nhẹ nhàng kéo điện áp chân GPIO lên +3.3V (HIGH). Khi bấm nút, chân nối xuống GND (LOW) và dòng qua trở chỉ 3.3V/10kΩ = 0.33 mA rất an toàn.'
+    }
+  },
+
   // ==================== TRACK 1: NỀN TẢNG ĐIỆN TỬ ====================
   {
     id: 'stage-1', trackId: 'track-1', num: '01',
@@ -364,6 +459,27 @@ export const CURRICULUM_STAGES = [
       explain: 'MCU chỉ phản hồi cổng nạp SWD khi có đủ nguồn VDD/VCAP ổn định, chân nRST không bị kẹt ở 0V và dây SWDIO/SWCLK/GND nối đúng.'
     }
   },
+  {
+    id: 'stage-14b', trackId: 'track-3', num: '14B',
+    title: 'Mạch Pin Li-ion 1S, Sạc TP4056, BMS & Power Path (USB ↔ Pin)',
+    subtitle: 'Li-ion 4.2V • TP4056 • DW01A • P-MOSFET Power Path',
+    duration: '35 phút',
+    intuition: 'Pin Li-ion giống một vận động viên cực khỏe nhưng cực kỳ khó tính: sạc lố 4.25V hay xả tụt dưới 2.8V sẽ phồng cháy. Mạch Power Path giống van chuyển tự động: cắm USB thì USB nuôi mạch và sạc pin riêng, rút USB thì pin gánh tải ngay lập tức không chớp tắt!',
+    summary: 'Hơn 80% thiết bị IoT/cầm tay chạy pin Li-ion. Nắm chắc chu trình sạc CC/CV, mạch bảo vệ BMS chống quá xả/chập và cách ghép 1 P-MOSFET + 1 Schottky tạo Power Path chuẩn an toàn.',
+    steps: [
+      { id: 's14b-1', text: 'Chọn điện trở R_PROG cài dòng sạc chuẩn cho TP4056/MCP73831 (thường ≤ 0.5C của dung lượng pin, vd pin 1000mAh sạc 500mA) và hiểu 2 pha sạc dòng hằng (CC) → áp hằng (CV 4.2V).', keys: [] },
+      { id: 's14b-2', text: 'Trang bị mạch bảo vệ BMS (DW01A + FS8205A) cắt pin khi điện áp < 2.8V, quá áp > 4.28V hoặc chập tải quá dòng; chọn LDO siêu tiết kiệm dòng tĩnh (Iq ≈ 1–2 µA, Dropout < 0.25V như AP2112K/XC6206).', keys: [] },
+      { id: 's14b-3', text: 'Thiết kế Power Path (1 P-MOSFET kênh P + 1 Diode Schottky + 1 trở Pull-down 100kΩ) để tránh sạc vô tận làm phồng pin khi vừa cắm sạc vừa chạy tải nặng.', keys: [] }
+    ],
+    tip: 'Đừng bao giờ dùng AMS1117 cho thiết bị chạy pin Li-ion 1S: vừa bị thiếu Dropout khi pin dưới 4.4V, vừa ngốn dòng tĩnh Iq tới 5 mA (hút cạn pin 2000 mAh chỉ sau 2 tuần dù MCU đang ngủ Deep Sleep!).',
+    actionLink: { label: 'Mở Bộ tính Thời lượng Pin Li-ion & Quỹ Công suất', view: 'calculators', sub: 'tab:power_sys' },
+    check: {
+      q: 'Vai trò cốt lõi của mạch Power Path (P-MOSFET + Diode Schottky) trong thiết bị chạy pin Li-ion có cổng sạc USB là gì?',
+      options: ['Tăng điện áp pin từ 3.7V lên 12V', 'Tự động ngắt pin khỏi tải khi cắm USB để USB cấp thẳng cho bo mạch, giúp IC sạc phát hiện đúng điểm ngắt sạc đầy (C/10) không làm phồng pin', 'Giảm thời gian sạc xuống 1 phút', 'Thay thế hoàn toàn cầu chì'],
+      answer: 1,
+      explain: 'Không có Power Path, dòng tải gộp chung vào chân BAT khiến IC sạc tưởng pin chưa đầy và cứ ép 4.2V mãi mãi!'
+    }
+  },
 
   // ==================== TRACK 4: PCB 4-6 LỚP, SI/PI & EMC/DFM ====================
   {
@@ -445,10 +561,44 @@ export const CURRICULUM_STAGES = [
       answer: 1,
       explain: 'Thermal Relief cân bằng tốc độ nóng chảy của thiếc ở 2 đầu pad, vừa giữ liên kết điện tốt vừa đảm bảo mối hàn ngấu đẹp.'
     }
+  },
+  {
+    id: 'stage-19', trackId: 'track-4', num: '19',
+    title: 'Tư duy Thiết kế Hệ thống: Sơ đồ khối, Power Budget & BOM',
+    subtitle: 'Block Diagram • Quỹ công suất • Vòng đời NRND/EOL',
+    duration: '35 phút',
+    intuition: 'Kỹ sư mới thường mở Altium lên vẽ ngay từng con điện trở rồi mới tá hỏa thiếu chân MCU hoặc nguồn bị sập khi Wi-Fi phát sóng. Kỹ sư thành thạo luôn vẽ Sơ đồ khối + Bảng Quỹ công suất trên giấy trước 30 phút để thắng ngay từ khâu kiến trúc!',
+    summary: 'Quy trình làm việc của Kỹ sư Phần cứng cấp Senior khi nhận 1 bài toán sản phẩm thật: từ yêu cầu chức năng → sơ đồ khối → bảng Quỹ công suất (Power Budget) → phân bổ chân MCU (Pinmux) → chọn mã linh kiện BOM sẵn hàng lâu dài.',
+    steps: [
+      { id: 's19-1', text: 'Vẽ Sơ đồ khối (Block Diagram) tách rõ 4 lớp: Đầu vào nguồn/Pin → Các nhánh nguồn (5V/3.3V/Analog) → Vi điều khiển & Bộ nhớ → Ngoại vi/Cảm biến/Chấp hành.', keys: [] },
+      { id: 's19-2', text: 'Lập Bảng Quỹ Công suất (Power Budget): cộng tổng dòng trung bình và dòng ĐỈNH (Peak) trên từng nhánh áp, chọn IC nguồn & Adapter có biên an toàn ≥ +30–50%.', keys: [] },
+      { id: 's19-3', text: 'Kiểm tra chuỗi cung ứng BOM trước khi chốt thiết kế: chỉ chọn linh kiện trạng thái Active (tránh NRND / EOL), ưu tiên dùng chung giá trị chuẩn (100nF, 10µF, 10kΩ, 4.7kΩ) để giảm số cuộn linh kiện đặt PCBA.', keys: [] }
+    ],
+    tip: 'Mẹo tối ưu chi phí PCBA cực đỉnh: Trên cùng 1 bo mạch, thay vì dùng 6 trị số trở khác nhau (300Ω, 330Ω, 390Ω, 4.7kΩ, 5.1kΩ, 10kΩ), hãy gom về nhóm "Basic Parts" của xưởng (vd 330Ω, 4.7kΩ, 5.1kΩ, 10kΩ) để tiết kiệm hàng chục USD phí nạp cuộn máy gắp!',
+    actionLink: { label: 'Lập Bảng Quỹ Công suất & Pin Li-ion ngay', view: 'calculators', sub: 'tab:power_sys' },
+    check: {
+      q: 'Khi chọn mã IC cho một sản phẩm chuẩn bị sản xuất thương mại lâu dài, trạng thái nào trên DigiKey/Mouser/hãng sản xuất là cảnh báo ĐỎ không nên dùng?',
+      options: ['Active (In Production)', 'NRND (Not Recommended for New Designs) hoặc EOL / Obsolete', 'RoHS Compliant', 'Tape & Reel'],
+      answer: 1,
+      explain: 'NRND/EOL nghĩa là hãng chuẩn bị ngừng sản xuất dòng chip đó — dễ đứt hàng và buộc phải thiết kế lại toàn bộ bo mạch!'
+    }
   }
 ];
 
 export const CAPSTONE_PROJECTS = [
+  {
+    id: 'cap-0',
+    trackId: 'track-0',
+    badge: 'CAPSTONE 0 • TRACK 0 (NHẬP MÔN)',
+    title: 'Bộ mạch Breadboard đầu tay: LED, Nút nhấn & Đọc mã linh kiện',
+    spec: 'Vượt qua 100% nỗi sợ điện tử trong 1 buổi tối: tự tay chạy mô phỏng mạch sống không cháy LED, giải mã đúng 5 linh kiện thật và hiểu hoàn toàn cách nối dây trên Breadboard.',
+    checklist: [
+      { id: 'c0-1', text: 'Tự tính và chỉnh được mạch 5V + LED sáng an toàn (8–12 mA) trong Phòng Thí nghiệm Mạch Sống.' },
+      { id: 'c0-2', text: 'Đọc không cần tra bảng 3 mã kinh điển: trở SMD 103 (10kΩ), 472 (4.7kΩ) và tụ gốm 104 (100nF = 0.1µF).' },
+      { id: 'c0-3', text: 'Phân biệt chính xác mắc nối tiếp (chia áp) vs song song (giảm trở) và cách các lỗ Breadboard nối nhau.' },
+      { id: 'c0-4', text: 'Hiểu rõ mạch nút nhấn Pull-up: nhả nút = HIGH (3.3V), bấm nút = LOW (0V).' }
+    ]
+  },
   {
     id: 'cap-1',
     trackId: 'track-1',
@@ -479,12 +629,12 @@ export const CAPSTONE_PROJECTS = [
     id: 'cap-3',
     trackId: 'track-3',
     badge: 'CAPSTONE 3 • TRACK 3',
-    title: 'Bo Nguồn xung Buck 12V→5V + Op-Amp Đo dòng + Bring-up',
-    spec: 'Thiết kế bo điều khiển tải công suất 2A sử dụng IC Buck (vd TPS54302/MP1584), khuếch đại điện áp trở Shunt 50mΩ bằng Op-Amp Rail-to-Rail vào ADC và thực hiện đủ quy trình Bring-up 6 bước.',
+    title: 'Bo Nguồn xung Buck 12V→5V + Pin Li-ion Power Path + Bring-up',
+    spec: 'Thiết kế bo điều khiển tải công suất 2A sử dụng IC Buck (TPS54302/MP1584), khuếch đại trở Shunt 50mΩ bằng Op-Amp Rail-to-Rail vào ADC, tùy chọn Pin Li-ion 1S Power Path và thực hiện đủ quy trình Bring-up 6 bước.',
     checklist: [
       { id: 'c3-1', text: 'Tính đúng cuộn cảm Buck L (I_sat ≥ 1.3 × I_peak), tụ ngõ vào/ra X7R và trở hồi tiếp FB chuẩn E24.' },
       { id: 'c3-2', text: 'Kiểm tra nhiệt T_J của mọi linh kiện công suất < 100°C và tối ưu diện tích vòng Hot Loop nhỏ gọn.' },
-      { id: 'c3-3', text: 'Trang bị đầy đủ bảo vệ chống ngược cực, TVS ESD ở ngõ vào và Testpoint tại 12V/5V/3V3/SW/FB/GND.' },
+      { id: 'c3-3', text: 'Trang bị đầy đủ bảo vệ chống ngược cực, TVS ESD ở ngõ vào và Power Path nếu dùng pin Li-ion.' },
       { id: 'c3-4', text: 'Thực hiện Bring-up an toàn: đo thông mạch trước cấp điện, đặt Current Limit và đo Ripple ngõ ra < 50mVpp.' }
     ]
   },
@@ -492,13 +642,34 @@ export const CAPSTONE_PROJECTS = [
     id: 'cap-4',
     trackId: 'track-4',
     badge: 'CAPSTONE 4 • TRACK 4 (MASTERY)',
-    title: 'Bo 4 Lớp High-Speed (USB 90Ω + QSPI + Analog cách ly)',
-    spec: 'Thiết kế bo sản phẩm thương mại 4 lớp theo Stackup JLC04161H-3313: STM32/RP2040, USB 90Ω có TVS đi thẳng, Flash QSPI, cảm biến Analog chính xác, đầy đủ Fiducial, Testpoint và hồ sơ PCBA.',
+    title: 'Bo 4 Lớp High-Speed Thương mại (USB 90Ω + QSPI + Power Budget)',
+    spec: 'Thiết kế bo sản phẩm hoàn chỉnh 4 lớp theo Stackup JLC04161H-3313: lập Power Budget & Sơ đồ khối trước, STM32/RP2040, USB 90Ω có TVS đi thẳng, Flash QSPI, đầy đủ Fiducial, Testpoint và hồ sơ PCBA tối ưu BOM.',
     checklist: [
-      { id: 'c4-1', text: 'Cấu hình đúng Layer Stack Manager (D+K) theo JLC04161H-3313 và tính đúng bề rộng cặp vi sai 90Ω.' },
-      { id: 'c4-2', text: 'Giữ L2 Solid GND nguyên vẹn tuyệt đối bên dưới USB D+/D−, QSPI và Thạch anh; cân bằng chiều dài (T+R).' },
-      { id: 'c4-3', text: 'Rải Via Stitching quanh viền bo, bật Thermal Relief cho pad dán SMD và phân vùng Analog/Digital sạch sẽ.' },
+      { id: 'c4-1', text: 'Lập hoàn chỉnh Sơ đồ khối + Bảng Quỹ công suất (+30% biên an toàn) và kiểm tra 100% linh kiện Active.' },
+      { id: 'c4-2', text: 'Cấu hình Layer Stack Manager (D+K) theo JLC04161H-3313 và giữ L2 Solid GND nguyên vẹn dưới USB 90Ω.' },
+      { id: 'c4-3', text: 'Rải Via Stitching quanh viền bo, bật Thermal Relief cho pad dán SMD và phân vùng Analog/Digital sạch.' },
       { id: 'c4-4', text: 'Hoàn thiện gói sản xuất PCBA (Gerber, Drill, BOM có MPN/LCSC, CPL đã soát góc xoay, Assembly PDF).' }
     ]
   }
 ];
+
+// Real-World At-Home Bench Companion (~300k VND Starter Kit + 6 Hands-on Experiments)
+export const BENCH_COMPANION = {
+  kitTitle: 'Bộ Đồ nghề Tự học tại nhà (~300.000đ — Đủ từ Cấp 0 đến Cấp 3)',
+  kitItems: [
+    { name: 'Đồng hồ vạn năng số (DMM)', cost: '~120k', note: 'Có thang đo V DC, Ω, Thông mạch (bíp) và đo Diode (vd XL830L / ANENG AN8002).' },
+    { name: 'Breadboard 830 lỗ + Dây cắm đực-đực', cost: '~45k', note: 'Cắm thử mọi mạch LED, cầu phân áp, nút nhấn, MOSFET không cần hàn.' },
+    { name: 'Túi linh kiện cơ bản (R, C, LED, Nút, 1N5819, AO3400/2N2222)', cost: '~65k', note: 'Chọn combo điện trở (100Ω, 330Ω, 1k, 4.7k, 10k), tụ 104 & 10µF, LED.' },
+    { name: 'Bo STM32F103 BluePill hoặc ESP32 + cáp USB', cost: '~75k', note: 'Thực hành cấp nguồn, đo mức logic 0/1, đọc ADC và giao tiếp I2C thật.' },
+    { name: 'Nâng cấp Cấp 2–3: Mỏ hàn + Flux + Logic Analyzer 8 kênh', cost: '~250k', note: 'Logic Analyzer 24MHz (~130k) bắt gói I2C/SPI/UART cực đã bằng phần mềm PulseView miễn phí!' }
+  ],
+  labs: [
+    { id: 'bl-1', track: 'Cấp 0', title: 'Đo áp Pin & Cắm mạch LED 330Ω trên Breadboard', desc: 'Dùng DMM đo điện áp 5V USB, đo áp rơi trên LED (~2V) và trên điện trở (~3V) → thấy tận mắt KVL (2V + 3V = 5V)!' },
+    { id: 'bl-2', track: 'Cấp 0–1', title: 'Thực hành Mạch Cầu phân áp & Nút nhấn Pull-up', desc: 'Cắm 2 trở 10kΩ nối tiếp vào 5V, đo điểm giữa đúng 2.5V. Cắm nút nhấn Pull-up 10kΩ xem DMM nhảy từ 3.3V xuống 0.0V khi bấm.' },
+    { id: 'bl-3', track: 'Cấp 1', title: 'Lắp mạch MOSFET kích tải 12V (hoặc LED công suất)', desc: 'Chạm dây điều khiển chân Gate sang 3.3V rồi về 0V (nhớ gắn trở Pull-down 10kΩ), đo sụt áp cực nhỏ giữa D–S khi dẫn.' },
+    { id: 'bl-4', track: 'Cấp 2', title: 'Đặt gia công bo PCB 2 lớp đầu tay (5 bo chỉ ~$2–$5)', desc: 'Xuất Gerber từ Altium, tải lên JLCPCB/PCBWay xem bản preview, đặt bo về và tự tay hàn hoàn thiện + kiểm tra thông mạch.' },
+    { id: 'bl-5', track: 'Cấp 3', title: 'Soi gói tin I2C/UART bằng Logic Analyzer & PulseView', desc: 'Nối 3 dây SDA, SCL, GND vào Logic Analyzer, xem từng byte địa chỉ cảm biến và thử đổi trở Pull-up xem thay đổi.' },
+    { id: 'bl-6', track: 'Cấp 3–4', title: 'Thực hành Board Bring-up 6 bước trên bo mạch tự thiết kế', desc: 'Đo Ω nguồn-GND trước → cấp nguồn giới hạn dòng → kiểm tra nhiệt → đo kiểm áp & nạp firmware Blink chạy thành công!' }
+  ]
+};
+

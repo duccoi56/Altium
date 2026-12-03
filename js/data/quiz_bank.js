@@ -441,5 +441,92 @@ export const QUIZ_QUESTIONS = [
     options: ['Clearance là khoảng cách ngắn nhất qua không khí; Creepage là khoảng cách đo dọc theo bề mặt vật liệu cách điện FR-4', 'Hai khái niệm hoàn toàn giống nhau', 'Creepage chỉ áp dụng cho mạch 3.3V', 'Clearance là độ dày lớp đồng'],
     answer: 0,
     explain: 'Bụi ẩm bám trên bề mặt FR-4 dễ gây phóng điện rò dọc bề mặt hơn trong không khí, nên yêu cầu Creepage thường lớn hơn Clearance (có thể xẻ rãnh Slot cắt FR-4 để tăng Creepage).'
+  },
+
+  // ==================== TRACK 0 (ZERO ICEBREAKER) & SYSTEM / LI-ION (12 NEW QUESTIONS) ====================
+  {
+    id: 'q-t0-1', track: 'track-0', axis: 'basics', bloom: 'remember',
+    q: 'Trên thân tụ gốm màu vàng có in mã "104". Giá trị điện dung của tụ này tương đương bao nhiêu?',
+    options: ['104 pF', '100 nF (hay 0.1 µF)', '10 µF', '104 nF'],
+    answer: 1,
+    explain: '104 = 10 × 10⁴ pF = 100.000 pF = 100 nF = 0.1 µF — trị số tụ lọc Decoupling phổ biến nhất mọi thời đại.'
+  },
+  {
+    id: 'q-t0-2', track: 'track-0', axis: 'basics', bloom: 'remember',
+    q: 'Điện trở dán SMD màu đen có in mã "472" và "4R7" lần lượt có giá trị bằng bao nhiêu?',
+    options: ['4.7 kΩ và 4.7 Ω', '472 Ω và 47 Ω', '47 kΩ và 4.7 kΩ', '4.7 Ω và 470 Ω'],
+    answer: 0,
+    explain: '472 = 47 × 10² = 4700 Ω = 4.7 kΩ. Ký tự "R" trong 4R7 đóng vai trò dấu phẩy thập phân → 4.7 Ω.'
+  },
+  {
+    id: 'q-t0-3', track: 'track-0', axis: 'basics', bloom: 'calculate',
+    q: 'Khi mắc SONG SONG hai điện trở R1 = 1 kΩ và R2 = 1 kΩ, điện trở tương đương của cụm là?',
+    options: ['2 kΩ', '1 kΩ', '500 Ω', '250 Ω'],
+    answer: 2,
+    explain: 'Mắc song song luôn giảm tổng điện trở: R_tđ = (1000 × 1000) / (1000 + 1000) = 500 Ω.'
+  },
+  {
+    id: 'q-t0-4', track: 'track-0', axis: 'basics', bloom: 'remember',
+    q: 'Trên bảng cắm thử Breadboard, nếu bạn cắm cả hai chân của một bóng LED vào CÙNG một hàng 5 lỗ ở vùng giữa, điều gì sẽ xảy ra?',
+    options: ['LED sáng gấp đôi bình thường', 'Hai chân LED bị thanh đồng bên dưới nối tắt (short) với nhau nên LED không bao giờ sáng', 'Breadboard tự biến thành nguồn 5V', 'LED tự đổi màu'],
+    answer: 1,
+    explain: '5 lỗ cùng một cột ở vùng giữa Breadboard được nối liền nhau bên dưới. Luôn cắm 2 chân linh kiện vào 2 cột khác nhau (hoặc bắc qua rãnh giữa).'
+  },
+  {
+    id: 'q-t0-5', track: 'track-0', axis: 'basics', bloom: 'calculate',
+    q: 'Quy đổi đơn vị: dòng điện 0.025 A bằng bao nhiêu mA, và tụ 0.047 µF bằng bao nhiêu nF?',
+    options: ['2.5 mA và 4.7 nF', '25 mA và 47 nF', '250 mA và 470 nF', '25 mA và 4.7 nF'],
+    answer: 1,
+    explain: 'Nhân 1000 khi đổi xuống 1 bậc: 0.025 A × 1000 = 25 mA; 0.047 µF × 1000 = 47 nF.'
+  },
+  {
+    id: 'q-t0-6', track: 'track-0', axis: 'basics', bloom: 'remember',
+    q: 'Trong mạch nút nhấn dùng điện trở Pull-up 10kΩ nối lên +3.3V và nút nhấn nối xuống GND, khi NGƯỜI DÙNG NHẤN GIỮ NÚT thì chân MCU đọc mức logic nào?',
+    options: ['Mức 1 (HIGH — 3.3V)', 'Mức 0 (LOW — 0V)', 'Trạng thái thả nổi không xác định', 'Điện áp tăng lên 6.6V'],
+    answer: 1,
+    explain: 'Nhấn nút nối trực tiếp chân GPIO xuống GND → điện áp tại chân về 0V (LOW).'
+  },
+  {
+    id: 'q-t0-7', track: 'track-0', axis: 'basics', bloom: 'remember',
+    q: 'Cách nhận diện cực ÂM (Cathode −) trên một bóng LED 5mm tròn ngoài đời thật là gì?',
+    options: ['Chân dài hơn và vành nhựa tròn đều', 'Chân ngắn hơn và mép vành nhựa bên đó bị vát phẳng', 'Cả 2 chân giống nhau không phân biệt cực', 'Đầu có vạch màu vàng'],
+    answer: 1,
+    explain: 'LED chân dài là Anode (+), chân ngắn & cạnh vành vát phẳng là Cathode (−).'
+  },
+  {
+    id: 'q-t0-8', track: 'track-0', axis: 'basics', bloom: 'analyze',
+    q: 'Trong mạch NỐI TIẾP gồm 2 điện trở R1 = 1 kΩ và R2 = 3 kΩ nối vào nguồn 12V, điện áp rơi trên R1 và R2 lần lượt là bao nhiêu?',
+    options: ['R1 = 6V, R2 = 6V', 'R1 = 3V, R2 = 9V', 'R1 = 9V, R2 = 3V', 'R1 = 12V, R2 = 12V'],
+    answer: 1,
+    explain: 'Dòng chung I = 12V / (1k + 3k) = 3 mA → V_R1 = 3 mA × 1kΩ = 3V; V_R2 = 3 mA × 3kΩ = 9V (tổng 3 + 9 = 12V đúng KVL!).'
+  },
+  {
+    id: 'q-li1', track: 'track-3', axis: 'analog_power', bloom: 'analyze',
+    q: 'Vì sao khi thiết kế thiết bị dùng pin Li-ion 1S (4.2V–3.0V) sạc qua TP4056, nếu nối trực tiếp tải nặng song song với pin mà không có mạch Power Path sẽ gây nguy hiểm gì?',
+    options: ['TP4056 không bao giờ phát hiện dòng ngắt sạc (C/10 termination) vì dòng tải gộp chung vào pin → sạc liên tục ở 4.2V làm phồng/chai pin Li-ion!', 'Pin sẽ sạc đầy trong 1 giây', 'Nguồn USB tăng lên 12V', 'Không có ảnh hưởng gì'],
+    answer: 0,
+    explain: 'Mạch Power Path (1 P-MOSFET + 1 Diode Schottky + 1 trở Pull-down) tự động ngắt pin khỏi tải khi cắm USB, giúp USB nuôi thẳng bo còn TP4056 chỉ chuyên tâm sạc đúng chuẩn cho pin.'
+  },
+  {
+    id: 'q-li2', track: 'track-3', axis: 'analog_power', bloom: 'calculate',
+    q: 'Một thiết bị IoT chạy pin Li-ion 2000 mAh (hiệu dụng 85% = 1700 mAh) tiêu thụ trung bình 1.7 mA (nhờ chế độ Deep Sleep). Thời lượng chạy pin xấp xỉ bao nhiêu ngày?',
+    options: ['Khoảng 4 ngày', 'Khoảng 41.6 ngày (1000 giờ)', 'Khoảng 100 giờ', 'Khoảng 1 năm'],
+    answer: 1,
+    explain: 'Thời gian = 1700 mAh / 1.7 mA = 1000 giờ ≈ 41.6 ngày! Tối ưu dòng Sleep (chọn LDO dòng tĩnh Iq thấp ~1–2 µA) quyết định tuổi thọ pin.'
+  },
+  {
+    id: 'q-sys1', track: 'track-4', axis: 'si_pi_4l', bloom: 'analyze',
+    q: 'Khi lập Bảng Quỹ Công suất (Power Budget) cho một bo mạch gồm ESP32 (đỉnh 400 mA @ 3.3V) + Màn hình LCD (100 mA @ 3.3V) + Cảm biến (50 mA @ 3.3V), ta nên chọn IC ổn áp 3.3V có dòng định mức tối thiểu bao nhiêu?',
+    options: ['500 mA (vừa sát nút)', 'Tối thiểu 800 mA – 1 A (chừa biên an toàn ≥ 30–50% so với tổng dòng đỉnh 550 mA)', '200 mA là đủ vì ít khi dùng đỉnh', '10 A'],
+    answer: 1,
+    explain: 'Tổng dòng đỉnh = 550 mA; chọn nguồn có biên an toàn +30–50% (≥ 800 mA–1A) giúp tránh sụt áp Brown-Out Reset khi Wi-Fi phát xung đỉnh.'
+  },
+  {
+    id: 'q-sys2', track: 'track-4', axis: 'si_pi_4l', bloom: 'remember',
+    q: 'Khi chọn linh kiện lập bảng BOM cho một sản phẩm chuẩn bị sản xuất thương mại, trạng thái vòng đời nào của hãng bán dẫn là tín hiệu "Báo động đỏ — KHÔNG NÊN DÙNG cho thiết kế mới"?',
+    options: ['Active / In Production', 'NRND (Not Recommended for New Designs) hoặc EOL / Obsolete', 'RoHS Compliant', 'Tape & Reel'],
+    answer: 1,
+    explain: 'Linh kiện mang nhãn NRND/EOL sắp ngừng sản xuất và sẽ nhanh chóng cháy hàng hoặc đội giá gấp nhiều lần khi đặt lô hàng thứ hai.'
   }
 ];
+
