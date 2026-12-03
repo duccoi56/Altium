@@ -33,7 +33,28 @@ export const INLINE_TIPS = {
   'Decoupling': 'Tụ gốm 100nF đặt sát chân nguồn IC (< 5 mm) đóng vai trò "bình tích điện mini" cấp xung dòng tức thời và dập nhiễu cao tần.',
   'Ratsnest': 'Các sợi dây nét đứt gợi ý trên Altium PCB báo hiệu những chân cùng tên Net vẫn chưa được nối đồng.',
   'KVL/KCL': 'Hai định luật mạch điện cơ bản: KVL (tổng điện áp quanh 1 vòng kín = 0) và KCL (tổng dòng chảy vào 1 nút = tổng dòng chảy ra).',
-  'TVS': 'Diode bảo vệ tĩnh điện ESD phản ứng cực nhanh (< 1 ns), xả xung hàng nghìn Volt từ tay người xuống GND trước khi đánh vào IC.'
+  'TVS': 'Diode bảo vệ tĩnh điện ESD phản ứng cực nhanh (< 1 ns), xả xung hàng nghìn Volt từ tay người xuống GND trước khi đánh vào IC.',
+  'PWM': 'Pulse Width Modulation — Điều rộng xung: bật/tắt cực nhanh nguồn DC để điều chỉnh công suất/độ sáng/tốc độ động cơ mà ít tỏa nhiệt.',
+  'Duty Cycle': 'Tỉ lệ phần trăm thời gian tín hiệu PWM ở mức cao (ON) trong một chu kỳ. Duty 50% trên nguồn 12V cho áp trung bình 6V.',
+  'Creepage': 'Khoảng cách ngắn nhất chạy men theo bề mặt bo mạch FR-4 giữa hai vùng điện áp cao (vd 220V AC và 3.3V). Cần ≥ 3–6 mm hoặc khoét rãnh cách ly.',
+  'Clearance': 'Khoảng cách ngắn nhất đi thẳng qua không khí giữa hai vật dẫn mang điện áp khác nhau.',
+  'Optocoupler': 'IC cách ly quang truyền tín hiệu bằng LED hồng ngoại và transistor quang bên trong vỏ kín, cách ly an toàn hàng nghìn Volt giữa 2 vùng mạch.',
+  'Level Shifter': 'Mạch dịch mức điện áp logic (vd giữa MCU 3.3V và cảm biến 5V) giúp hai bên hiểu nhau mà không cháy chân IC.',
+  'Loading Effect': 'Hiện tượng sụt sai số điện áp khi tải có trở kháng quá nhỏ mắc vào cầu phân áp có trở kháng nguồn R_th quá lớn.',
+  'Bode Plot': 'Đồ thị biểu diễn độ lợi (dB) và độ lệch pha (°) của mạch theo tần số (trục log). Dùng để xem mạch lọc cắt nhiễu ở tần số nào.',
+  'Phase Margin': 'Dự trữ pha (°) cho biết độ ổn định của vòng hồi tiếp Op-Amp hoặc nguồn xung. Nếu Phase Margin tụt gần 0°, mạch sẽ tự kích dao động!',
+  'RS-485': 'Chuẩn truyền thông vi sai 2 dây công nghiệp (A/B) kéo xa tới 1200 m, chịu dải Common-Mode −7V..+12V và cần trở đầu cuối 120 Ω ở 2 đầu cáp.',
+  'CAN Bus': 'Chuẩn truyền thông vi sai bền nhiễu trong ô tô & nhà máy, tự phân xử xung đột bằng bit Dominant (0) áp đảo Recessive (1), cần trở đầu cuối 120 Ω.',
+  'Dead-Time': 'Khoảng thời gian nghỉ ngắn (200–500 ns) giữa lúc tắt MOSFET trên và bật MOSFET dưới trong Cầu H, ngăn chập xuyên nguồn (Shoot-Through).',
+  'Bootstrap': 'Mạch tụ + diode trong IC Gate Driver giúp "đội" điện áp Gate lên cao hơn điện áp nguồn V_bus (+10V) để mở bão hòa N-MOSFET nhánh trên.',
+  'Worst-Case': 'Phân tích Trường hợp Xấu nhất: tính giá trị mạch khi mọi sai số linh kiện (±1%/±5% trở, ±1% V_ref, trôi nhiệt) cộng dồn cùng chiều bất lợi nhất.',
+  'Antenna Keepout': 'Vùng cấm phủ đồng, đi dây và đặt linh kiện trên TẤT CẢ các lớp PCB ngay dưới bụng anten PCB 2.4 GHz để sóng không bị chập từ trường.',
+  'Pi-Matching': 'Mạng 3 linh kiện (C1–L1–C2 gói 0402) đặt trên đường RF 50 Ω giúp cân chỉnh phối hợp trở kháng (S11 < −10 dB) bằng VNA khi lắp vào vỏ thật.',
+  'Common-Mode Choke': 'Cuộn chặn nhiễu đồng pha đặt sát cổng cáp USB/nguồn: cho tín hiệu vi sai đi qua mượt nhưng tạo trở kháng lớn chặn dòng nhiễu EMI chạy cùng chiều.',
+  'Ferrite Bead': 'Hạt lọc nhiễu cao tần biến nhiễu MHz thành nhiệt. Luôn chọn dòng định mức I_rated ≥ 2× dòng đỉnh để tránh bão hòa lõi từ DC!',
+  'Power Sequencing': 'Kỹ thuật bật các tầng nguồn (1.2V → 1.8V → 3.3V) đúng thứ tự quy định (dùng PGOOD → EN) để tránh dòng khóa chốt Latch-up làm hỏng SoC/FPGA.',
+  'Inrush Current': 'Xung dòng nạp tức thời cực lớn (I = C·dV/dt) khi cắm nguồn vào tụ trống. Chuẩn USB giới hạn tụ trực tiếp sau VBUS ≤ 10 µF (hoặc phải dùng Soft-Start).',
+  'LTspice': 'Phần mềm mô phỏng SPICE miễn phí chuẩn kỹ sư để chạy .tran (thời gian), .ac (Bode/Phase Margin) và .step (Worst-Case) trước khi đặt mạch thật.'
 };
 
 export function annotateGlossaryHtml(rawText) {
@@ -62,16 +83,20 @@ export function createDefaultState() {
     activeStageId: 'stage-0a',
     onboardingDone: false,
     userLevel: 'zero',       // 'zero' | 'beginner' | 'junior' | 'mid'
-    focusMode: true,         // Beginner focus mode: highlights current track & hides intimidating advanced tracks until toggled
+    focusMode: true,
+    masteryMode: false,      // V6-V7: Optional strict track unlock discipline
     completedSteps: {},
     solvedStageChecks: {},
     completedCapstones: {},
-    completedBenchLabs: {},  // Real-world at-home 300k kit experiments
+    completedBenchLabs: {},
+    solvedDesignChallenges: {}, // V5-V7: 10 Physics-graded design challenges
+    prefabChecks: {},           // V5-V7: Real-world Pre-Fab Sign-off checklist
+    labDrafts: {},              // V5-V7: Auto-saved PCB Lab drawings per level
     completedMissions: {},
-    completedLabLevels: {},  // { 'lvl-1': bestScore, ... }
-    solvedPcbBugs: {},       // { 'pbug-1': true, ... }
-    solvedSchMissions: {},   // { 'sm-1': true, ... }
-    solvedSchBugs: {},       // { 'sbug-1': true, ... }
+    completedLabLevels: {},
+    solvedPcbBugs: {},
+    solvedSchMissions: {},
+    solvedSchBugs: {},
     drillStreak: 0,
     drillBest: 0,
     drillTotal: 0,
@@ -79,6 +104,9 @@ export function createDefaultState() {
     quizBest: 0,
     quizAxisScores: {},
     missedQuestions: {},
+    srsCards: {},            // V6-V7: Leitner Spaced Repetition { [qId]: { box, nextReview, lapses } }
+    studyStreakDays: 1,
+    lastActiveDate: null,
     theme: 'dark'
   };
 }
@@ -89,10 +117,11 @@ export const progressMeta = {
   stages: [],
   capstones: [],
   benchLabsCount: 6,
-  schMissionsCount: 12,
+  designChallengesCount: 10,
+  schMissionsCount: 18,
   schBugsCount: 8,
   labMissionsCount: 5,
-  labLevelsCount: 4,
+  labLevelsCount: 5,
   pcbBugsCount: 5,
   quizQuestions: []
 };
@@ -109,12 +138,29 @@ export function notifyStateChange(reason = 'update') {
   });
 }
 
+function touchStudyStreak() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (!appState.lastActiveDate) {
+    appState.lastActiveDate = today;
+    appState.studyStreakDays = 1;
+    return;
+  }
+  if (appState.lastActiveDate === today) return;
+  const prevMs = Date.parse(appState.lastActiveDate);
+  const nowMs = Date.parse(today);
+  const diffDays = Math.round((nowMs - prevMs) / 86400000);
+  if (diffDays === 1) appState.studyStreakDays = (appState.studyStreakDays || 1) + 1;
+  else if (diffDays > 1) appState.studyStreakDays = 1;
+  appState.lastActiveDate = today;
+}
+
 export function loadState() {
   try {
     const rawV2 = localStorage.getItem(STORAGE_KEY);
     if (rawV2) {
       const parsed = JSON.parse(rawV2);
       Object.assign(appState, createDefaultState(), parsed);
+      touchStudyStreak();
       return;
     }
     const rawV1 = localStorage.getItem(LEGACY_STORAGE_KEY);
@@ -133,49 +179,87 @@ export function loadState() {
         }
       }
       Object.assign(appState, migrated);
+      touchStudyStreak();
       saveState();
+      return;
     }
   } catch (e) { /* Sandbox safe */ }
+  touchStudyStreak();
+}
+
+function buildPersistPayload() {
+  return {
+    schemaVersion: 7,
+    exportedAt: new Date().toISOString(),
+    activeTrackId: appState.activeTrackId,
+    activeStageId: appState.activeStageId,
+    onboardingDone: appState.onboardingDone,
+    userLevel: appState.userLevel,
+    focusMode: appState.focusMode,
+    masteryMode: appState.masteryMode,
+    completedSteps: appState.completedSteps,
+    solvedStageChecks: appState.solvedStageChecks,
+    completedCapstones: appState.completedCapstones,
+    completedBenchLabs: appState.completedBenchLabs,
+    solvedDesignChallenges: appState.solvedDesignChallenges,
+    prefabChecks: appState.prefabChecks,
+    labDrafts: appState.labDrafts,
+    completedMissions: appState.completedMissions,
+    completedLabLevels: appState.completedLabLevels,
+    solvedPcbBugs: appState.solvedPcbBugs,
+    solvedSchMissions: appState.solvedSchMissions,
+    solvedSchBugs: appState.solvedSchBugs,
+    drillBest: appState.drillBest,
+    quizBest: appState.quizBest,
+    quizAxisScores: appState.quizAxisScores,
+    missedQuestions: appState.missedQuestions,
+    srsCards: appState.srsCards,
+    studyStreakDays: appState.studyStreakDays,
+    lastActiveDate: appState.lastActiveDate,
+    theme: appState.theme
+  };
 }
 
 export function saveState() {
+  touchStudyStreak();
   try {
-    const payload = {
-      activeTrackId: appState.activeTrackId,
-      activeStageId: appState.activeStageId,
-      onboardingDone: appState.onboardingDone,
-      userLevel: appState.userLevel,
-      focusMode: appState.focusMode,
-      completedSteps: appState.completedSteps,
-      solvedStageChecks: appState.solvedStageChecks,
-      completedCapstones: appState.completedCapstones,
-      completedBenchLabs: appState.completedBenchLabs,
-      completedMissions: appState.completedMissions,
-      completedLabLevels: appState.completedLabLevels,
-      solvedPcbBugs: appState.solvedPcbBugs,
-      solvedSchMissions: appState.solvedSchMissions,
-      solvedSchBugs: appState.solvedSchBugs,
-      drillBest: appState.drillBest,
-      quizBest: appState.quizBest,
-      quizAxisScores: appState.quizAxisScores,
-      missedQuestions: appState.missedQuestions,
-      theme: appState.theme
-    };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(buildPersistPayload()));
   } catch (e) { /* Sandbox safe */ }
   updateGlobalProgress();
   notifyStateChange('save');
 }
 
+export function exportProgressJson() {
+  return JSON.stringify(buildPersistPayload(), null, 2);
+}
+
+export function importProgressJson(rawJson) {
+  try {
+    const parsed = JSON.parse(String(rawJson || ''));
+    if (!parsed || typeof parsed !== 'object') return { ok: false, error: 'Định dạng JSON không hợp lệ.' };
+    const allowedKeys = Object.keys(createDefaultState());
+    const clean = createDefaultState();
+    for (const k of allowedKeys) {
+      if (parsed[k] !== undefined) clean[k] = parsed[k];
+    }
+    Object.assign(appState, clean);
+    saveState();
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: 'Không thể đọc tệp JSON sao lưu — hãy kiểm tra đúng tệp xuất từ AltiumLab.' };
+  }
+}
+
 export function computeGlobalStats() {
-  const totalSteps = progressMeta.stages.reduce((a, s) => a + (s.steps?.length || 0), 0) || 72;
-  const totalStages = progressMeta.stages.length || 24;
+  const totalSteps = progressMeta.stages.reduce((a, s) => a + (s.steps?.length || 0), 0) || 90;
+  const totalStages = progressMeta.stages.length || 30;
   const totalCapChecks = progressMeta.capstones.reduce((a, c) => a + (c.checklist?.length || 0), 0) || 20;
 
   const doneSteps = Object.values(appState.completedSteps || {}).filter(Boolean).length;
   const doneChecks = Object.values(appState.solvedStageChecks || {}).filter(Boolean).length;
   const doneCaps = Object.values(appState.completedCapstones || {}).filter(Boolean).length;
   const doneBench = Object.values(appState.completedBenchLabs || {}).filter(Boolean).length;
+  const doneDesign = Object.values(appState.solvedDesignChallenges || {}).filter(Boolean).length;
   const doneSchMissions = Object.values(appState.solvedSchMissions || {}).filter(Boolean).length;
   const doneSchBugs = Object.values(appState.solvedSchBugs || {}).filter(Boolean).length;
   const doneLabMissions = Object.values(appState.completedMissions || {}).filter(Boolean).length;
@@ -183,28 +267,29 @@ export function computeGlobalStats() {
   const donePcbBugs = Object.values(appState.solvedPcbBugs || {}).filter(Boolean).length;
 
   const totalItems = totalSteps + totalStages + totalCapChecks + progressMeta.benchLabsCount +
-    progressMeta.schMissionsCount + progressMeta.schBugsCount +
+    progressMeta.designChallengesCount + progressMeta.schMissionsCount + progressMeta.schBugsCount +
     progressMeta.labMissionsCount + progressMeta.labLevelsCount + progressMeta.pcbBugsCount;
 
-  const doneItems = doneSteps + doneChecks + doneCaps + doneBench +
+  const doneItems = doneSteps + doneChecks + doneCaps + doneBench + doneDesign +
     doneSchMissions + doneSchBugs + doneLabMissions + doneLabLevels + donePcbBugs;
 
   const pct = Math.min(100, Math.round((doneItems / Math.max(1, totalItems)) * 100));
-  const xp = doneSteps * 15 + doneChecks * 30 + doneCaps * 25 + doneBench * 30 +
+  const xp = doneSteps * 15 + doneChecks * 30 + doneCaps * 25 + doneBench * 30 + doneDesign * 40 +
     doneSchMissions * 25 + doneSchBugs * 45 +
     doneLabMissions * 30 + doneLabLevels * 60 + donePcbBugs * 45 +
     (appState.drillBest || 0) * 10 + (appState.quizBest || 0) * 20;
 
   let rankTitle = 'Khởi đầu từ Zero';
-  if (xp >= 2800) rankTitle = 'Kỹ sư Phần cứng Thành thạo (Senior)';
-  else if (xp >= 1500) rankTitle = 'Kỹ sư Thiết kế Mạch (Mid-level)';
-  else if (xp >= 700) rankTitle = 'Kỹ sư PCB Sơ cấp (Junior)';
+  if (xp >= 3500) rankTitle = 'Kỹ sư Phần cứng Thành thạo (Senior)';
+  else if (xp >= 1800) rankTitle = 'Kỹ sư Thiết kế Mạch (Mid-level)';
+  else if (xp >= 800) rankTitle = 'Kỹ sư PCB Sơ cấp (Junior)';
   else if (xp >= 200) rankTitle = 'Thực tập sinh Điện tử';
 
   return { pct, xp, rankTitle, doneItems, totalItems };
 }
 
 export function updateGlobalProgress() {
+  if (typeof document === 'undefined') return;
   const { pct, xp } = computeGlobalStats();
   const txt = document.getElementById('header-progress-text');
   const bar = document.getElementById('header-progress-bar');
@@ -214,12 +299,12 @@ export function updateGlobalProgress() {
 
 export function computeSkillRadar() {
   const axes = [
-    { id: 'basics', label: 'Điện tử nền tảng', track: 'track-0', stageIds: ['stage-0a', 'stage-0b', 'stage-0c', 'stage-0d', 'stage-1', 'stage-2', 'stage-3'] },
+    { id: 'basics', label: 'Điện tử nền tảng', track: 'track-0', stageIds: ['stage-0a', 'stage-0b', 'stage-0c', 'stage-0d', 'stage-1', 'stage-1b', 'stage-2', 'stage-3'] },
     { id: 'schematic_ds', label: 'Đọc mạch & Datasheet', track: 'track-1', stageIds: ['stage-4', 'stage-6'] },
     { id: 'pcb_2l', label: 'Altium & PCB 2 lớp', track: 'track-2', stageIds: ['stage-5', 'stage-7', 'stage-8', 'stage-9'] },
-    { id: 'analog_power', label: 'Analog, Buck & Pin', track: 'track-3', stageIds: ['stage-10', 'stage-11', 'stage-12', 'stage-14b'] },
+    { id: 'analog_power', label: 'Analog, Buck & Pin', track: 'track-3', stageIds: ['stage-10', 'stage-11', 'stage-12', 'stage-12b', 'stage-12c', 'stage-14b'] },
     { id: 'bringup_debug', label: 'Bring-up & Debug', track: 'track-3', stageIds: ['stage-13', 'stage-14'] },
-    { id: 'si_pi_4l', label: 'SI/PI, 4 lớp & Hệ thống', track: 'track-4', stageIds: ['stage-15', 'stage-16', 'stage-17', 'stage-18', 'stage-19'] }
+    { id: 'si_pi_4l', label: 'SI/PI, RF & Hệ thống', track: 'track-4', stageIds: ['stage-15', 'stage-16', 'stage-16b', 'stage-17', 'stage-17b', 'stage-18', 'stage-19', 'stage-19b'] }
   ];
 
   return axes.map(ax => {
@@ -244,19 +329,20 @@ export function computeSkillRadar() {
 
     if (ax.id === 'schematic_ds') {
       maxPts += 40;
-      earned += Math.min(40, Object.values(appState.solvedSchBugs || {}).filter(Boolean).length * 8 + Object.values(appState.solvedSchMissions || {}).filter(Boolean).length * 5);
+      earned += Math.min(40, Object.values(appState.solvedSchBugs || {}).filter(Boolean).length * 8 + Object.values(appState.solvedSchMissions || {}).filter(Boolean).length * 4);
     }
     if (ax.id === 'pcb_2l') {
       maxPts += 40;
       earned += Math.min(40, Object.values(appState.completedMissions || {}).filter(Boolean).length * 6 + ((appState.completedLabLevels?.['lvl-1'] || 0) >= 80 ? 15 : 0));
     }
     if (ax.id === 'analog_power') {
-      maxPts += 30;
-      earned += ((appState.completedLabLevels?.['lvl-3'] || 0) >= 75 ? 30 : 0);
+      maxPts += 40;
+      const dDone = Object.values(appState.solvedDesignChallenges || {}).filter(Boolean).length;
+      earned += ((appState.completedLabLevels?.['lvl-3'] || 0) >= 75 ? 20 : 0) + Math.min(20, dDone * 3);
     }
     if (ax.id === 'si_pi_4l') {
-      maxPts += 40;
-      earned += ((appState.completedLabLevels?.['lvl-4'] || 0) >= 75 ? 25 : 0) + Math.min(15, Object.values(appState.solvedPcbBugs || {}).filter(Boolean).length * 5);
+      maxPts += 45;
+      earned += ((appState.completedLabLevels?.['lvl-4'] || 0) >= 75 ? 18 : 0) + ((appState.completedLabLevels?.['lvl-5'] || 0) >= 75 ? 12 : 0) + Math.min(15, Object.values(appState.solvedPcbBugs || {}).filter(Boolean).length * 5);
     }
     if (ax.id === 'bringup_debug') {
       maxPts += 30;
@@ -268,7 +354,10 @@ export function computeSkillRadar() {
   });
 }
 
-export function recordQuestionOutcome(qId, axis, isCorrect) {
+// V6-V7: Leitner Spaced Repetition Intervals (days)
+const SRS_INTERVAL_DAYS = { 1: 0, 2: 1, 3: 3, 4: 7, 5: 14 };
+
+export function recordQuestionOutcome(qId, axis, isCorrect, now = Date.now()) {
   if (!appState.quizAxisScores) appState.quizAxisScores = {};
   if (!appState.quizAxisScores[axis]) appState.quizAxisScores[axis] = { ok: 0, total: 0 };
   appState.quizAxisScores[axis].total++;
@@ -284,7 +373,67 @@ export function recordQuestionOutcome(qId, axis, isCorrect) {
       delete appState.missedQuestions[qId];
     }
   }
+
+  // Leitner Spaced Repetition update
+  if (!appState.srsCards) appState.srsCards = {};
+  const prevCard = appState.srsCards[qId] || { box: 1, lapses: 0, nextReview: now };
+  if (!isCorrect) {
+    appState.srsCards[qId] = {
+      box: 1,
+      lapses: (prevCard.lapses || 0) + 1,
+      nextReview: now,
+      lastSeen: now
+    };
+  } else {
+    const nextBox = Math.min(5, (prevCard.box || 1) + 1);
+    const days = SRS_INTERVAL_DAYS[nextBox] || 7;
+    appState.srsCards[qId] = {
+      box: nextBox,
+      lapses: prevCard.lapses || 0,
+      nextReview: now + days * 86400000,
+      lastSeen: now
+    };
+  }
   saveState();
+}
+
+export function getSrsDueIds(now = Date.now()) {
+  const cards = appState.srsCards || {};
+  const missed = appState.missedQuestions || {};
+  const dueSet = new Set();
+  for (const [id, c] of Object.entries(cards)) {
+    if (c && (c.box <= 1 || (c.nextReview || 0) <= now)) dueSet.add(id);
+  }
+  for (const id of Object.keys(missed)) dueSet.add(id);
+  return Array.from(dueSet);
+}
+
+// V7: Optional Track Mastery Gate with Practical Milestone verification
+export function getTrackMasteryStatus(trackId, allStages = progressMeta.stages) {
+  const order = ['track-0', 'track-1', 'track-2', 'track-3', 'track-4'];
+  const idx = order.indexOf(trackId);
+  if (!appState.masteryMode || idx <= 0) return { unlocked: true, prevPct: 100, prevTrackId: null, milestoneHint: '' };
+  const prevTrackId = order[idx - 1];
+  const prevStages = (allStages || []).filter(s => s.trackId === prevTrackId);
+  if (!prevStages.length) return { unlocked: true, prevPct: 100, prevTrackId, milestoneHint: '' };
+  const solvedChecks = prevStages.filter(s => appState.solvedStageChecks?.[s.id]).length;
+  const totalSteps = prevStages.reduce((a, s) => a + (s.steps?.length || 0) + 1, 0);
+  const doneSteps = prevStages.reduce((a, s) => a + (s.steps || []).filter(st => appState.completedSteps?.[st.id]).length + (appState.solvedStageChecks?.[s.id] ? 1 : 0), 0);
+  const prevPct = Math.round((doneSteps / Math.max(1, totalSteps)) * 100);
+  const checkPct = Math.round((solvedChecks / Math.max(1, prevStages.length)) * 100);
+
+  // Practical Milestone hints per track
+  let milestoneOk = true;
+  let milestoneHint = '';
+  if (prevTrackId === 'track-2') {
+    milestoneOk = (appState.completedLabLevels?.['lvl-1'] || 0) >= 70 || Object.values(appState.solvedSchBugs || {}).filter(Boolean).length >= 2;
+    milestoneHint = ' + hoàn thành Lab PCB Bài 1 (≥70đ) hoặc ≥2 bài Săn lỗi Sơ đồ';
+  } else if (prevTrackId === 'track-3') {
+    milestoneOk = Object.values(appState.solvedDesignChallenges || {}).filter(Boolean).length >= 2;
+    milestoneHint = ' + vượt qua ≥2 Thử thách Thiết kế Tự chấm';
+  }
+  const unlocked = (prevPct >= 60 || checkPct >= 60) && milestoneOk;
+  return { unlocked, prevPct, checkPct, prevTrackId, milestoneOk, milestoneHint };
 }
 
 export function showToast(msg, type = 'info') {
@@ -295,14 +444,17 @@ export function showToast(msg, type = 'info') {
   }
   const div = document.createElement('div');
   const clsMap = { success: 'toast-success', warn: 'toast-warn', error: 'toast-error', info: 'toast-info' };
-  div.className = `toast-enter toast-item ${clsMap[type] || clsMap.info}`;
+  div.className = `toast-enter toast-item cursor-pointer ${clsMap[type] || clsMap.info}`;
+  div.title = 'Nhấp để đóng thông báo';
   div.textContent = msg;
+  div.addEventListener('click', () => div.remove());
   container.appendChild(div);
   setTimeout(() => {
+    if (!div.isConnected) return;
     div.style.opacity = '0';
-    div.style.transform = 'translateY(8px)';
-    div.style.transition = 'all 0.25s';
-    setTimeout(() => div.remove(), 260);
+    div.style.transform = 'translateY(-6px)';
+    div.style.transition = 'all 0.22s';
+    setTimeout(() => div.remove(), 240);
   }, 2800);
 }
 
