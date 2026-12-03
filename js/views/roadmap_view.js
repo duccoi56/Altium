@@ -1,10 +1,19 @@
-// View 1: 4-Track Academy Roadmap, 60s Placement Check & 4 Capstone Projects
+// View 1: 5-Track Academy Roadmap (Zero -> Mastery), Guided Next-Lesson Card, Focus Mode, Inline Tooltips, Capstones & 300k Bench Companion
 
-import { TRACKS, ONBOARDING_QUESTIONS, CURRICULUM_STAGES, CAPSTONE_PROJECTS } from '../data/roadmap.js';
-import { appState, saveState, showToast, switchView, computeGlobalStats, escapeHtml } from '../store.js';
+import { TRACKS, ONBOARDING_QUESTIONS, CURRICULUM_STAGES, CAPSTONE_PROJECTS, BENCH_COMPANION } from '../data/roadmap.js';
+import {
+  appState,
+  saveState,
+  showToast,
+  switchView,
+  computeGlobalStats,
+  escapeHtml,
+  annotateGlossaryHtml
+} from '../store.js';
 
 let onboardingAnswers = {};
 let showOnboardingPanel = false;
+let showBenchPanel = false;
 
 export function initRoadmapView() {
   const sec = document.getElementById('view-curriculum');
@@ -13,47 +22,68 @@ export function initRoadmapView() {
   renderRoadmapView();
 }
 
+function getNextRecommendedStage() {
+  for (const st of CURRICULUM_STAGES) {
+    const allStepsDone = st.steps.every(s => appState.completedSteps?.[s.id]);
+    const checkDone = !!appState.solvedStageChecks?.[st.id];
+    if (!allStepsDone || !checkDone) return st;
+  }
+  return CURRICULUM_STAGES[CURRICULUM_STAGES.length - 1];
+}
+
 export function renderRoadmapView() {
   const sec = document.getElementById('view-curriculum');
   if (!sec) return;
 
   const stats = computeGlobalStats();
+  const visibleTracks = appState.focusMode
+    ? TRACKS.filter(t => ['track-0', 'track-1', 'track-2'].includes(t.id) || t.id === appState.activeTrackId)
+    : TRACKS;
+
   const activeTrack = TRACKS.find(t => t.id === appState.activeTrackId) || TRACKS[0];
   const trackStages = CURRICULUM_STAGES.filter(s => s.trackId === activeTrack.id);
-  let activeStage = trackStages.find(s => s.id === appState.activeStageId) || trackStages[0];
+  const activeStage = trackStages.find(s => s.id === appState.activeStageId) || trackStages[0];
   appState.activeStageId = activeStage.id;
 
+  const nextRec = getNextRecommendedStage();
+  const nextRecTrack = TRACKS.find(t => t.id === nextRec.trackId) || TRACKS[0];
   const trackCapstones = CAPSTONE_PROJECTS.filter(c => c.trackId === activeTrack.id);
+  const doneBenchCount = BENCH_COMPANION.labs.filter(b => appState.completedBenchLabs?.[b.id]).length;
 
   sec.innerHTML = `
-    <!-- Academy Hero -->
+    <!-- Guided "Học tiếp bài hôm nay" Hero Banner (Anti-Overload UX) -->
     <div class="rounded-2xl border border-cad-border bg-gradient-to-br from-cad-panel via-cad-elevated/70 to-cad-panel p-5 sm:p-6 relative overflow-hidden">
-      <div class="absolute right-0 top-0 w-64 h-64 bg-amber-500/10 blur-3xl rounded-full pointer-events-none"></div>
+      <div class="absolute right-0 top-0 w-64 h-64 bg-teal-500/10 blur-3xl rounded-full pointer-events-none"></div>
       <div class="relative flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div class="max-w-2xl space-y-2">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
-              <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i> Lộ trình Zero → Kỹ sư Thành thạo (4 Cấp • 18 Chặng)
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-full bg-teal-500/15 text-teal-300 border border-teal-500/35">
+              <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i> Lộ trình Mất gốc → Thành thạo (5 Cấp • ${CURRICULUM_STAGES.length} Chặng)
             </span>
             <span class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/35">
               ${escapeHtml(stats.rankTitle)}
             </span>
           </div>
-          <h1 class="text-xl sm:text-3xl font-bold text-white tracking-tight">
-            Tự học Kỹ thuật Điện tử &amp; Thiết kế Mạch chuẩn Công nghiệp
+          <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">
+            Học tiếp hôm nay: <span class="text-amber-300">Chặng ${nextRec.num} — ${escapeHtml(nextRec.title)}</span>
           </h1>
           <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Đi đúng trình tự sư phạm: <strong class="text-emerald-300">Điện tử nền tảng</strong> → <strong class="text-amber-300">Thiết kế &amp; Altium 2 lớp</strong> → <strong class="text-sky-300">Nguồn xung, Analog &amp; Bring-up</strong> → <strong class="text-purple-300">PCB 4–6 lớp, SI/PI &amp; DFM</strong>.
+            ${escapeHtml(nextRecTrack.num)} (${escapeHtml(nextRecTrack.name)}) • Thời lượng ~${nextRec.duration}. Chạm vào mọi từ kỹ thuật gạch chấm xanh để xem giải thích ngay tại chỗ!
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <button type="button" id="btn-toggle-onboarding" class="px-3.5 py-2 rounded-xl border border-sky-500/40 bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 text-xs font-semibold flex items-center gap-1.5 transition">
-            <i data-lucide="compass" class="w-4 h-4"></i>
-            <span>${showOnboardingPanel ? 'Ẩn định vị đầu vào' : 'Định vị trình độ (60s)'}</span>
+          <button type="button" id="btn-continue-next" data-rec-track="${nextRec.trackId}" data-rec-stage="${nextRec.id}"
+            class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-amber-500/20 transition">
+            <i data-lucide="play" class="w-4 h-4"></i>
+            <span>Học tiếp bài này →</span>
           </button>
-          <button type="button" id="btn-jump-bughunt" class="px-3.5 py-2 rounded-xl border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-semibold flex items-center gap-1.5 transition">
-            <i data-lucide="bug" class="w-4 h-4"></i>
-            <span>Thử Săn lỗi mạch</span>
+          <button type="button" id="btn-open-sandbox-hero" class="px-3.5 py-2.5 rounded-xl border border-teal-500/40 bg-teal-500/15 hover:bg-teal-500/25 text-teal-300 text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="zap" class="w-4 h-4"></i>
+            <span>Thí nghiệm Mạch sống</span>
+          </button>
+          <button type="button" id="btn-toggle-onboarding" class="px-3 py-2.5 rounded-xl border border-cad-border bg-cad-elevated hover:border-sky-400 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="compass" class="w-4 h-4 text-sky-400"></i>
+            <span>${showOnboardingPanel ? 'Ẩn định vị' : 'Định vị (60s)'}</span>
           </button>
         </div>
       </div>
@@ -61,39 +91,61 @@ export function renderRoadmapView() {
 
     ${showOnboardingPanel ? renderOnboardingHtml() : ''}
 
-    <!-- 4-Track Selector -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-      ${TRACKS.map(tr => {
+    <!-- Track Bar Header + Beginner Focus Mode Toggle -->
+    <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+      <div class="text-xs font-mono uppercase tracking-wider text-slate-400">
+        Chọn cấp độ học (${visibleTracks.length}/${TRACKS.length} Cấp hiển thị)
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btn-toggle-focus" class="px-2.5 py-1 rounded-lg border text-xs font-semibold transition flex items-center gap-1.5 ${
+          appState.focusMode
+            ? 'bg-teal-500/15 border-teal-500/40 text-teal-300'
+            : 'bg-cad-panel border-cad-border text-slate-300 hover:text-white'
+        }">
+          <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+          <span>${appState.focusMode ? 'Chế độ Tập trung: Đang bật (Hiện tất cả 5 cấp)' : 'Đang hiện đủ 5 Cấp (Bật Tập trung)'}</span>
+        </button>
+        <button type="button" id="btn-toggle-bench" class="px-2.5 py-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 text-xs font-semibold flex items-center gap-1.5 transition">
+          <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
+          <span>Thực hành tại nhà 300k (${doneBenchCount}/${BENCH_COMPANION.labs.length})</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 5-Track Selector Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
+      ${visibleTracks.map(tr => {
         const stages = CURRICULUM_STAGES.filter(s => s.trackId === tr.id);
         const totalSt = stages.reduce((a, s) => a + s.steps.length + 1, 0);
         const doneSt = stages.reduce((a, s) => a + s.steps.filter(st => appState.completedSteps[st.id]).length + (appState.solvedStageChecks[s.id] ? 1 : 0), 0);
         const pct = Math.round((doneSt / Math.max(1, totalSt)) * 100);
         const isAct = tr.id === activeTrack.id;
         return `
-          <button type="button" data-track-id="${tr.id}" class="track-card-btn text-left p-4 rounded-2xl border transition flex flex-col justify-between gap-2.5 ${
+          <button type="button" data-track-id="${tr.id}" class="track-card-btn text-left p-3.5 rounded-2xl border transition flex flex-col justify-between gap-2 ${
             isAct
               ? 'bg-cad-elevated border-amber-500/60 ring-1 ring-amber-500/30 shadow-lg'
               : 'bg-cad-panel border-cad-border hover:border-slate-500'
           }">
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${tr.badgeClass}">${tr.num} • ${tr.range}</span>
+            <div class="space-y-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${tr.badgeClass}">${tr.num}</span>
                 <span class="text-xs font-mono font-bold ${pct === 100 ? 'text-emerald-400' : 'text-slate-400'}">${pct}%</span>
               </div>
-              <div class="font-bold text-sm sm:text-base text-white">${escapeHtml(tr.name)}</div>
+              <div class="font-bold text-xs sm:text-sm text-white leading-snug">${escapeHtml(tr.name)}</div>
               <p class="text-[11px] text-slate-400 leading-relaxed line-clamp-2">${escapeHtml(tr.desc)}</p>
             </div>
             <div class="w-full h-1.5 rounded-full bg-cad-bg overflow-hidden">
-              <div class="h-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all" style="width:${pct}%"></div>
+              <div class="h-full bg-gradient-to-r from-teal-400 via-amber-500 to-emerald-400 transition-all" style="width:${pct}%"></div>
             </div>
           </button>
         `;
       }).join('')}
     </div>
 
+    ${showBenchPanel ? renderBenchCompanionHtml() : ''}
+
     <!-- Track Workspace: Stage List + Active Stage Detail -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-      <!-- Left: Stages in Selected Track -->
+    <div id="stage-workspace-anchor" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       <div class="lg:col-span-4 space-y-2.5">
         <div class="flex items-center justify-between px-1">
           <h2 class="text-xs font-mono uppercase tracking-wider text-slate-400">${activeTrack.num}: ${escapeHtml(activeTrack.name)}</h2>
@@ -106,11 +158,9 @@ export function renderRoadmapView() {
           const allDone = stepDone === st.steps.length && checkDone;
           return `
             <button type="button" data-stage-id="${st.id}" class="stage-select-btn w-full text-left p-3.5 rounded-xl border transition flex items-start gap-3 ${
-              isAct
-                ? 'bg-cad-elevated border-amber-500/60 shadow'
-                : 'bg-cad-panel border-cad-border hover:border-slate-500'
+              isAct ? 'bg-cad-elevated border-amber-500/60 shadow' : 'bg-cad-panel border-cad-border hover:border-slate-500'
             }">
-              <div class="w-8 h-8 rounded-lg flex items-center justify-center font-mono text-xs font-bold shrink-0 ${
+              <div class="w-9 h-8 rounded-lg flex items-center justify-center font-mono text-[11px] font-bold shrink-0 ${
                 allDone ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' :
                 isAct ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' :
                 'bg-cad-bg text-slate-400 border border-cad-border'
@@ -128,18 +178,15 @@ export function renderRoadmapView() {
         }).join('')}
       </div>
 
-      <!-- Right: Stage Detail & Micro-Assessment -->
       <div class="lg:col-span-8 space-y-4">
         <div class="rounded-2xl border border-cad-border bg-cad-panel p-5 sm:p-6 space-y-5">
           <div class="flex flex-wrap items-start justify-between gap-3 border-b border-cad-border pb-4">
-            <div>
+            <div class="max-w-xl">
               <div class="flex items-center gap-2 text-xs font-mono text-amber-400">
-                <span>CHẶNG ${activeStage.num}</span>
-                <span>•</span>
-                <span>${activeStage.duration}</span>
+                <span>CHẶNG ${activeStage.num}</span><span>•</span><span>${activeStage.duration}</span>
               </div>
               <h3 class="text-lg sm:text-xl font-bold text-white mt-1">${escapeHtml(activeStage.title)}</h3>
-              <p class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">${escapeHtml(activeStage.summary)}</p>
+              <p class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">${annotateGlossaryHtml(activeStage.summary)}</p>
             </div>
             ${activeStage.actionLink ? `
               <button type="button" id="stage-deep-link" data-target-view="${activeStage.actionLink.view}" data-target-sub="${activeStage.actionLink.sub || ''}"
@@ -150,38 +197,42 @@ export function renderRoadmapView() {
             ` : ''}
           </div>
 
-          <!-- Actionable Learning Steps -->
+          ${activeStage.intuition ? `
+            <div class="p-3.5 rounded-xl bg-teal-500/10 border border-teal-500/35 flex items-start gap-3 text-xs sm:text-sm text-teal-100 leading-relaxed">
+              <i data-lucide="lightbulb" class="w-5 h-5 text-teal-400 shrink-0 mt-0.5"></i>
+              <div><strong class="text-teal-300">Hiểu trực quan trong 10 giây:</strong> ${annotateGlossaryHtml(activeStage.intuition)}</div>
+            </div>
+          ` : ''}
+
           <div class="space-y-2.5">
-            <div class="text-xs font-mono uppercase tracking-wider text-sky-400">Nội dung &amp; Checklist Thực hành</div>
+            <div class="text-xs font-mono uppercase tracking-wider text-sky-400">Bước thực hành (Chạm từ gạch chấm xanh để xem giải thích nhanh)</div>
             ${activeStage.steps.map(step => {
               const checked = !!appState.completedSteps[step.id];
               return `
-                <label class="flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition ${
+                <div class="flex items-start gap-3 p-3 rounded-xl border transition ${
                   checked ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-cad-bg border-cad-border hover:border-slate-500'
                 }">
-                  <input type="checkbox" class="stage-step-cb mt-1 accent-emerald-500 w-4 h-4 shrink-0" data-step-id="${step.id}" ${checked ? 'checked' : ''} />
+                  <input type="checkbox" class="stage-step-cb mt-1 accent-emerald-500 w-4 h-4 shrink-0 cursor-pointer" data-step-id="${step.id}" ${checked ? 'checked' : ''} />
                   <div class="flex-1 text-xs sm:text-sm ${checked ? 'text-emerald-200' : 'text-slate-200'} leading-relaxed">
-                    <span>${escapeHtml(step.text)}</span>
+                    <span>${annotateGlossaryHtml(step.text)}</span>
                     ${step.keys?.length ? `<span class="inline-flex flex-wrap gap-1 ml-2">${step.keys.map(k => `<kbd class="kbd-key">${escapeHtml(k)}</kbd>`).join('')}</span>` : ''}
                   </div>
-                </label>
+                </div>
               `;
             }).join('')}
           </div>
 
-          <!-- Engineering Warning / Golden Tip -->
           <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/35 flex items-start gap-3 text-xs sm:text-sm text-amber-100 leading-relaxed">
             <i data-lucide="shield-alert" class="w-5 h-5 text-amber-400 shrink-0 mt-0.5"></i>
-            <div><strong class="text-amber-300">Kinh nghiệm Kỹ sư thực chiến:</strong> ${escapeHtml(activeStage.tip)}</div>
+            <div><strong class="text-amber-300">Kinh nghiệm Kỹ sư thực chiến:</strong> ${annotateGlossaryHtml(activeStage.tip)}</div>
           </div>
 
-          <!-- Stage Micro-Check -->
           <div class="p-4 rounded-xl bg-cad-bg border border-cad-border space-y-3">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-mono uppercase tracking-wider text-purple-400">Câu hỏi chốt chặng (+30 XP)</span>
+              <span class="text-xs font-mono uppercase tracking-wider text-purple-400">Thử thách chốt chặng (+30 XP)</span>
               ${appState.solvedStageChecks[activeStage.id] ? '<span class="text-xs font-mono text-emerald-400 font-bold">✓ Đã đạt</span>' : ''}
             </div>
-            <p class="text-xs sm:text-sm font-semibold text-white leading-relaxed">${escapeHtml(activeStage.check.q)}</p>
+            <p class="text-xs sm:text-sm font-semibold text-white leading-relaxed">${annotateGlossaryHtml(activeStage.check.q)}</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               ${activeStage.check.options.map((opt, idx) => `
                 <button type="button" data-check-idx="${idx}" class="stage-check-opt text-left p-3 rounded-xl border border-cad-border bg-cad-panel hover:border-sky-400 text-xs text-slate-200 transition">
@@ -190,12 +241,11 @@ export function renderRoadmapView() {
               `).join('')}
             </div>
             <div id="stage-check-feedback" class="text-xs leading-relaxed ${appState.solvedStageChecks[activeStage.id] ? 'text-emerald-300' : 'hidden'}">
-              ${appState.solvedStageChecks[activeStage.id] ? `<strong>Chính xác:</strong> ${escapeHtml(activeStage.check.explain)}` : ''}
+              ${appState.solvedStageChecks[activeStage.id] ? `<strong>Chính xác:</strong> ${annotateGlossaryHtml(activeStage.check.explain)}` : ''}
             </div>
           </div>
         </div>
 
-        <!-- Matching Track Capstone Project -->
         ${trackCapstones.map(cap => {
           const capDone = cap.checklist.filter(c => appState.completedCapstones[c.id]).length;
           return `
@@ -207,7 +257,7 @@ export function renderRoadmapView() {
                 </div>
                 <span class="text-xs font-mono font-bold text-emerald-400">${capDone}/${cap.checklist.length} tiêu chí</span>
               </div>
-              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${escapeHtml(cap.spec)}</p>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${annotateGlossaryHtml(cap.spec)}</p>
               <div class="space-y-2">
                 ${cap.checklist.map(item => {
                   const ck = !!appState.completedCapstones[item.id];
@@ -232,15 +282,63 @@ export function renderRoadmapView() {
   if (window.lucide) lucide.createIcons();
 }
 
+function renderBenchCompanionHtml() {
+  return `
+    <div id="bench-companion-panel" class="rounded-2xl border border-emerald-500/40 bg-cad-panel p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cad-border pb-3">
+        <div>
+          <span class="text-[11px] font-mono uppercase tracking-wider text-emerald-400">Cầu nối Web → Bàn làm việc thật (Hands-on Bench)</span>
+          <h3 class="text-base font-bold text-white mt-0.5">${escapeHtml(BENCH_COMPANION.kitTitle)}</h3>
+        </div>
+        <button type="button" id="btn-close-bench" class="text-xs text-slate-400 hover:text-white underline">Thu gọn</button>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
+        <div class="lg:col-span-5 space-y-2">
+          <div class="font-mono font-bold text-amber-400 uppercase text-[11px]">Danh sách mua đồ nghề tự học</div>
+          ${BENCH_COMPANION.kitItems.map(it => `
+            <div class="p-3 rounded-xl bg-cad-bg border border-cad-border space-y-0.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-white">${escapeHtml(it.name)}</span>
+                <span class="font-mono font-bold text-emerald-400 shrink-0">${escapeHtml(it.cost)}</span>
+              </div>
+              <p class="text-slate-400 leading-relaxed">${escapeHtml(it.note)}</p>
+            </div>
+          `).join('')}
+        </div>
+        <div class="lg:col-span-7 space-y-2">
+          <div class="font-mono font-bold text-sky-400 uppercase text-[11px]">6 Bài Thực hành tay ngoài đời thật (+30 XP/bài)</div>
+          ${BENCH_COMPANION.labs.map(lab => {
+            const done = !!appState.completedBenchLabs?.[lab.id];
+            return `
+              <label class="flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition ${
+                done ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200' : 'bg-cad-bg border-cad-border text-slate-300 hover:border-slate-500'
+              }">
+                <input type="checkbox" class="bench-lab-cb mt-0.5 accent-emerald-500 w-4 h-4 shrink-0" data-bench-id="${lab.id}" ${done ? 'checked' : ''} />
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cad-panel border border-cad-border text-amber-300">${escapeHtml(lab.track)}</span>
+                    <span class="font-bold text-white">${escapeHtml(lab.title)}</span>
+                  </div>
+                  <p class="text-slate-400 mt-1 leading-relaxed">${escapeHtml(lab.desc)}</p>
+                </div>
+              </label>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function renderOnboardingHtml() {
   return `
     <div id="onboarding-panel" class="rounded-2xl border border-sky-500/40 bg-cad-panel p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cad-border pb-3">
         <div>
           <span class="text-[11px] font-mono uppercase tracking-wider text-sky-400">Định vị trình độ đầu vào (60 giây)</span>
-          <h3 class="text-base font-bold text-white mt-0.5">Chọn câu trả lời sát nhất với bạn hiện tại để App gợi ý đúng Cấp độ xuất phát</h3>
+          <h3 class="text-base font-bold text-white mt-0.5">Chọn câu trả lời sát nhất để App mở đúng điểm xuất phát cho bạn</h3>
         </div>
-        <button type="button" id="btn-skip-onboarding" class="text-xs text-slate-400 hover:text-white underline">Bỏ qua (Bắt đầu từ Cấp 1)</button>
+        <button type="button" id="btn-skip-onboarding" class="text-xs text-slate-400 hover:text-white underline">Bỏ qua (Bắt đầu từ Cấp 0 — Mất gốc)</button>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         ${ONBOARDING_QUESTIONS.map((q, qi) => `
@@ -263,9 +361,9 @@ function renderOnboardingHtml() {
         `).join('')}
       </div>
       <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-        <span class="text-xs text-slate-400">Bạn luôn có thể chuyển tự do giữa cả 4 Cấp độ bất cứ lúc nào.</span>
+        <span class="text-xs text-slate-400">Mất gốc hoàn toàn sẽ được đưa thẳng vào Cấp 0 với Chế độ Tập trung siêu gọn!</span>
         <button type="button" id="btn-apply-onboarding" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition">
-          Xác nhận &amp; Gợi ý Lộ trình phù hợp
+          Xác nhận &amp; Mở Lộ trình phù hợp
         </button>
       </div>
     </div>
@@ -276,19 +374,53 @@ function bindRoadmapEvents(activeStage) {
   const sec = document.getElementById('view-curriculum');
   if (!sec) return;
 
+  sec.querySelector('#btn-continue-next')?.addEventListener('click', e => {
+    appState.activeTrackId = e.currentTarget.dataset.recTrack;
+    appState.activeStageId = e.currentTarget.dataset.recStage;
+    saveState();
+    renderRoadmapView();
+    document.getElementById('stage-workspace-anchor')?.scrollIntoView({ behavior: 'smooth' });
+  });
+
+  sec.querySelector('#btn-open-sandbox-hero')?.addEventListener('click', () => {
+    switchView('schematic', 'mode:sandbox');
+  });
+
   sec.querySelector('#btn-toggle-onboarding')?.addEventListener('click', () => {
     showOnboardingPanel = !showOnboardingPanel;
     renderRoadmapView();
   });
 
-  sec.querySelector('#btn-jump-bughunt')?.addEventListener('click', () => {
-    switchView('schematic', 'mode:bughunt');
+  sec.querySelector('#btn-toggle-focus')?.addEventListener('click', () => {
+    appState.focusMode = !appState.focusMode;
+    saveState();
+    renderRoadmapView();
+  });
+
+  sec.querySelector('#btn-toggle-bench')?.addEventListener('click', () => {
+    showBenchPanel = !showBenchPanel;
+    renderRoadmapView();
+  });
+  sec.querySelector('#btn-close-bench')?.addEventListener('click', () => {
+    showBenchPanel = false;
+    renderRoadmapView();
+  });
+
+  sec.querySelectorAll('.bench-lab-cb').forEach(cb => {
+    cb.addEventListener('change', () => {
+      if (!appState.completedBenchLabs) appState.completedBenchLabs = {};
+      appState.completedBenchLabs[cb.dataset.benchId] = cb.checked;
+      saveState();
+      if (cb.checked) showToast('Hoàn thành thí nghiệm thực hành ngoài đời thật! (+30 XP)', 'success');
+      renderRoadmapView();
+    });
   });
 
   sec.querySelector('#btn-skip-onboarding')?.addEventListener('click', () => {
     appState.onboardingDone = true;
-    appState.activeTrackId = 'track-1';
-    appState.activeStageId = 'stage-1';
+    appState.activeTrackId = 'track-0';
+    appState.activeStageId = 'stage-0a';
+    appState.focusMode = true;
     showOnboardingPanel = false;
     saveState();
     renderRoadmapView();
@@ -304,19 +436,24 @@ function bindRoadmapEvents(activeStage) {
 
   sec.querySelector('#btn-apply-onboarding')?.addEventListener('click', () => {
     const total = ONBOARDING_QUESTIONS.reduce((a, q) => a + (Number(onboardingAnswers[q.id]) || 0), 0);
-    let recTrack = 'track-1', recStage = 'stage-1', lvl = 'zero', msg = 'Gợi ý bắt đầu từ Cấp 1: Nền tảng Điện tử (Zero → L1).';
+    let recTrack = 'track-0', recStage = 'stage-0a', lvl = 'zero', focus = true;
+    let msg = 'Bắt đầu từ Cấp 0: Phá băng Mất gốc (đã bật Chế độ Tập trung gọn nhẹ)!';
     if (total >= 7) {
-      recTrack = 'track-4'; recStage = 'stage-15'; lvl = 'mid';
-      msg = 'Nền tảng vững! Gợi ý vào thẳng Cấp 4: PCB 4–6 Lớp, SI/PI & DFM.';
+      recTrack = 'track-4'; recStage = 'stage-15'; lvl = 'mid'; focus = false;
+      msg = 'Nền tảng vững! Mở thẳng Cấp 4: PCB 4–6L, SI/PI & Thiết kế Hệ thống.';
     } else if (total >= 5) {
-      recTrack = 'track-3'; recStage = 'stage-10'; lvl = 'junior';
-      msg = 'Gợi ý bắt đầu từ Cấp 3: Nguồn xung Buck, Analog & Bring-up!';
+      recTrack = 'track-3'; recStage = 'stage-10'; lvl = 'junior'; focus = false;
+      msg = 'Gợi ý bắt đầu từ Cấp 3: Nguồn xung Buck, Analog, Pin & Bring-up!';
     } else if (total >= 3) {
-      recTrack = 'track-2'; recStage = 'stage-5'; lvl = 'beginner';
+      recTrack = 'track-2'; recStage = 'stage-5'; lvl = 'beginner'; focus = false;
       msg = 'Gợi ý bắt đầu từ Cấp 2: Thiết kế Mạch & Altium 2 Lớp!';
+    } else if (total >= 1) {
+      recTrack = 'track-1'; recStage = 'stage-1'; lvl = 'beginner'; focus = true;
+      msg = 'Gợi ý bắt đầu từ Cấp 1: Nền tảng Điện tử chuẩn bài bản!';
     }
     appState.onboardingDone = true;
     appState.userLevel = lvl;
+    appState.focusMode = focus;
     appState.activeTrackId = recTrack;
     appState.activeStageId = recStage;
     showOnboardingPanel = false;
@@ -381,7 +518,7 @@ function bindRoadmapEvents(activeStage) {
         if (fb) {
           fb.classList.remove('hidden');
           fb.className = 'text-xs leading-relaxed text-rose-300';
-          fb.textContent = 'Chưa chính xác — hãy đọc lại mục Lý thuyết & Kinh nghiệm Kỹ sư phía trên và thử lại nhé!';
+          fb.textContent = 'Chưa chính xác — hãy đọc lại mục "Hiểu trực quan" & Kinh nghiệm Kỹ sư rồi thử lại nhé!';
         }
       }
     });

@@ -130,7 +130,7 @@ export function renderAssessmentView() {
       <div class="lg:col-span-7 rounded-2xl border border-cad-border bg-cad-panel p-5 flex flex-col justify-between gap-4">
         <div class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-base font-bold text-white">Chi tiết 6 Trục Năng lực &amp; Ngân hàng 60 Câu hỏi</h3>
+            <h3 class="text-base font-bold text-white">Chi tiết 6 Trục Năng lực &amp; Ngân hàng ${QUIZ_QUESTIONS.length} Câu hỏi</h3>
             <span class="text-xs font-mono text-amber-400">Kỷ lục Quiz: <strong>${appState.quizBest}</strong></span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
@@ -152,7 +152,7 @@ export function renderAssessmentView() {
         <div class="pt-3 border-t border-cad-border space-y-2.5 text-xs">
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="font-mono text-slate-400 mr-1">Cấp độ:</span>
-            ${[['all', 'Tất cả'], ['track-1', 'Cấp 1'], ['track-2', 'Cấp 2'], ['track-3', 'Cấp 3'], ['track-4', 'Cấp 4']].map(([id, lbl]) => `
+            ${[['all', 'Tất cả'], ['track-0', 'Cấp 0'], ['track-1', 'Cấp 1'], ['track-2', 'Cấp 2'], ['track-3', 'Cấp 3'], ['track-4', 'Cấp 4']].map(([id, lbl]) => `
               <button type="button" data-q-track="${id}" class="q-track-btn px-2.5 py-1 rounded-lg font-semibold border ${!smartReviewMode && activeTrackFilter === id ? 'bg-amber-500/20 text-amber-300 border-amber-400' : 'bg-cad-bg text-slate-300 border-cad-border'}">${lbl}</button>
             `).join('')}
             <button type="button" id="btn-smart-review" class="ml-auto px-3 py-1 rounded-lg font-bold border transition ${smartReviewMode ? 'bg-rose-500 text-white border-rose-400' : 'bg-rose-500/15 text-rose-300 border-rose-500/40 hover:bg-rose-500/25'}">
@@ -186,7 +186,7 @@ function renderQuizCardHtml() {
     return `
       <div class="py-8 text-center space-y-3">
         <div class="text-base font-bold text-emerald-400">${smartReviewMode ? 'Tuyệt vời! Bạn không còn câu hỏi nào trong hàng đợi câu sai.' : 'Không có câu hỏi khớp bộ lọc hiện tại.'}</div>
-        <button type="button" id="btn-reset-qfilter" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">Quay lại toàn bộ 60 câu hỏi</button>
+        <button type="button" id="btn-reset-qfilter" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">Quay lại toàn bộ ${QUIZ_QUESTIONS.length} câu hỏi</button>
       </div>
     `;
   }

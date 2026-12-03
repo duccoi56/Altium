@@ -11,14 +11,22 @@ import {
   computeCrystalLoadCaps,
   formatOhm
 } from '../engine/calculators.js';
+import { computeBatteryRuntime, computePowerBudget } from '../engine/sandbox_sim.js';
 import { escapeHtml } from '../store.js';
 
-let activeCalcTab = 'ipc'; // 'ipc' | 'thermal' | 'analog' | 'impedance' | 'stackup'
+let activeCalcTab = 'ipc'; // 'ipc' | 'thermal' | 'analog' | 'impedance' | 'stackup' | 'power_sys'
 let activeStackPreset = '7628';
 let activeStackLayerId = 'l1';
 let activeFabTier = 'standard';
 let thermalMode = 'ldo';
 let opAmpTopo = 'noninv';
+let powerBudgetLoads = [
+  { id: 'pb-mcu', name: 'STM32 / ESP32 (Wi-Fi)', railV: 3.3, avgMa: 80, peakMa: 400, enabled: true },
+  { id: 'pb-sens', name: 'Cảm biến I2C/SPI (BME280/IMU)', railV: 3.3, avgMa: 15, peakMa: 30, enabled: true },
+  { id: 'pb-lcd', name: 'Màn hình OLED / LCD', railV: 3.3, avgMa: 45, peakMa: 90, enabled: true },
+  { id: 'pb-led', name: 'LED trạng thái & Nút nhấn', railV: 3.3, avgMa: 12, peakMa: 20, enabled: true },
+  { id: 'pb-fan', name: 'Quạt / Relay / Servo 5V', railV: 5.0, avgMa: 200, peakMa: 500, enabled: false }
+];
 
 export function initCalcView() {
   renderCalcView();
@@ -40,7 +48,7 @@ export function renderCalcView() {
     <div class="rounded-2xl border border-cad-border bg-cad-panel p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
       <div class="space-y-1">
         <span class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
-          <i data-lucide="calculator" class="w-3.5 h-3.5"></i> Engineering Workbench • 8 Công cụ Thiết kế Phần cứng
+          <i data-lucide="calculator" class="w-3.5 h-3.5"></i> Engineering Workbench • 10 Công cụ Thiết kế Phần cứng
         </span>
         <h2 class="text-xl font-bold text-white">Bộ Công cụ Tính toán Kỹ thuật Điện tử &amp; PCB</h2>
       </div>
@@ -50,6 +58,7 @@ export function renderCalcView() {
           ['thermal', 'Nhiệt LDO / MOSFET'],
           ['analog', 'Op-Amp & Buck'],
           ['impedance', 'Trở kháng 50/90Ω & XTAL'],
+          ['power_sys', 'Pin Li-ion & Hệ thống'],
           ['stackup', 'Stackup 4L & Xưởng']
         ].map(([id, lbl]) => `
           <button type="button" data-calc-tab="${id}" class="calc-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
@@ -431,6 +440,90 @@ function renderCalcBody() {
     };
     ['imp-h', 'imp-er', 'imp-z0', 'imp-s', 'xtal-cl', 'xtal-cs'].forEach(id => document.getElementById(id)?.addEventListener('input', runImp));
     runImp();
+  } else if (activeCalcTab === 'power_sys') {
+    body.innerHTML = `
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 text-xs">
+        <!-- Li-ion Battery Runtime Calculator -->
+        <div class="lg:col-span-5 rounded-2xl border border-cad-border bg-cad-panel p-5 space-y-4">
+          <div>
+            <div class="text-xs font-mono uppercase text-emerald-400">Pin Li-ion 1S (3.7V) • Active / Deep Sleep</div>
+            <h3 class="text-base font-bold text-white">Tính Thời lượng Pin &amp; Dòng Trung bình</h3>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label for="bat-cap" class="text-slate-400 block mb-1">Dung lượng (mAh)</label><input id="bat-cap" type="number" step="100" value="2000" class="w-full px-2.5 py-1.5 rounded-lg bg-cad-bg border border-cad-border font-mono text-white" /></div>
+            <div><label for="bat-duty" class="text-slate-400 block mb-1">Tỉ lệ Active (%)</label><input id="bat-duty" type="number" step="1" min="0.1" max="100" value="5" class="w-full px-2.5 py-1.5 rounded-lg bg-cad-bg border border-cad-border font-mono text-white" /></div>
+            <div><label for="bat-act" class="text-slate-400 block mb-1">Dòng Active (mA)</label><input id="bat-act" type="number" step="5" value="80" class="w-full px-2.5 py-1.5 rounded-lg bg-cad-bg border border-cad-border font-mono text-white" /></div>
+            <div><label for="bat-slp" class="text-slate-400 block mb-1">Dòng Sleep (mA)</label><input id="bat-slp" type="number" step="0.05" value="0.1" class="w-full px-2.5 py-1.5 rounded-lg bg-cad-bg border border-cad-border font-mono text-white" /></div>
+          </div>
+          <div id="bat-out-box" class="p-4 rounded-xl bg-cad-bg border border-emerald-500/35 font-mono space-y-2"></div>
+          <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-100 leading-relaxed">
+            <strong class="text-amber-300">Lưu ý Power Path:</strong> Khi vừa sạc USB (TP4056) vừa chạy tải, hãy lắp thêm 1 P-MOSFET + 1 Diode Schottky để ngắt pin khỏi tải khi cắm USB — tránh chai/phồng pin!
+          </div>
+        </div>
+
+        <!-- System Engineering Power Budget Builder -->
+        <div class="lg:col-span-7 rounded-2xl border border-cad-border bg-cad-panel p-5 space-y-4">
+          <div>
+            <div class="text-xs font-mono uppercase text-sky-400">System Engineering • Chọn khối tải trên bo mạch</div>
+            <h3 class="text-base font-bold text-white">Bảng Quỹ Công suất (Power Budget + Biên an toàn 30%)</h3>
+          </div>
+          <div class="space-y-2" id="pb-loads-list">
+            ${powerBudgetLoads.map((l, idx) => `
+              <label class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl border cursor-pointer transition ${l.enabled ? 'bg-sky-500/10 border-sky-500/40' : 'bg-cad-bg border-cad-border opacity-70'}">
+                <div class="flex items-center gap-2.5">
+                  <input type="checkbox" class="pb-load-cb accent-sky-400 w-4 h-4" data-pb-idx="${idx}" ${l.enabled ? 'checked' : ''} />
+                  <div>
+                    <div class="font-bold text-white">${escapeHtml(l.name)}</div>
+                    <div class="text-[11px] font-mono text-slate-400">Nhánh ${l.railV}V • TB ${l.avgMa} mA • Đỉnh ${l.peakMa} mA</div>
+                  </div>
+                </div>
+                <span class="font-mono font-bold text-amber-300">${((l.railV * l.peakMa) / 1000).toFixed(2)} W peak</span>
+              </label>
+            `).join('')}
+          </div>
+          <div id="pb-summary-box" class="p-4 rounded-xl bg-cad-bg border border-sky-500/35 font-mono space-y-2"></div>
+        </div>
+      </div>
+    `;
+
+    const runPowerSys = () => {
+      const bt = computeBatteryRuntime({
+        capacityMah: document.getElementById('bat-cap')?.value,
+        activeDutyPct: document.getElementById('bat-duty')?.value,
+        activeMa: document.getElementById('bat-act')?.value,
+        sleepMa: document.getElementById('bat-slp')?.value
+      });
+      const batEl = document.getElementById('bat-out-box');
+      if (batEl) batEl.innerHTML = `
+        <div class="flex justify-between"><span class="text-slate-400">Dòng tiêu thụ trung bình:</span><strong class="text-sky-300">${bt.avgMa.toFixed(2)} mA</strong></div>
+        <div class="flex justify-between"><span class="text-slate-400">Thời lượng dự kiến (85%):</span><strong class="text-emerald-400 text-base">${bt.hours >= 48 ? bt.days.toFixed(1) + ' ngày' : bt.hours.toFixed(1) + ' giờ'}</strong></div>
+        <div class="text-[11px] text-slate-400">(= ${Math.round(bt.hours)} giờ hoạt động liên tục)</div>
+      `;
+
+      const activeLoads = powerBudgetLoads.filter(l => l.enabled);
+      const pb = computePowerBudget(activeLoads);
+      const pbEl = document.getElementById('pb-summary-box');
+      if (pbEl) {
+        const railRows = Object.entries(pb.byRail).map(([k, r]) =>
+          `<div class="flex justify-between"><span class="text-slate-300">Nhánh nguồn ${k}:</span><strong class="text-amber-300">TB ${r.avgMa} mA • Đỉnh ${r.peakMa} mA → Chọn IC ≥ ${Math.ceil((r.peakMa * 1.4) / 100) * 100} mA</strong></div>`
+        ).join('') || '<div class="text-slate-400">Hãy chọn ít nhất 1 khối tải phía trên.</div>';
+        pbEl.innerHTML = `
+          ${railRows}
+          <div class="pt-2 border-t border-cad-border flex flex-wrap justify-between gap-2">
+            <span class="text-slate-400">Tổng công suất đỉnh: <strong class="text-white">${pb.totalPeakW.toFixed(2)} W</strong></span>
+            <span class="text-emerald-400">Khuyến nghị Nguồn vào: <strong>≥ ${pb.recInputW.toFixed(2)} W</strong> (đã bù hiệu suất &amp; +30%)</span>
+          </div>
+        `;
+      }
+    };
+    ['bat-cap', 'bat-duty', 'bat-act', 'bat-slp'].forEach(id => document.getElementById(id)?.addEventListener('input', runPowerSys));
+    body.querySelectorAll('.pb-load-cb').forEach(cb => {
+      cb.addEventListener('change', () => {
+        powerBudgetLoads[Number(cb.dataset.pbIdx)].enabled = cb.checked;
+        renderCalcBody();
+      });
+    });
+    runPowerSys();
   } else {
     const preset = STACKUP_PRESETS[activeStackPreset];
     const selLayer = preset.layers.find(l => l.id === activeStackLayerId) || preset.layers[0];

@@ -32,6 +32,7 @@ export const pcb = {
   zoom: 1,
   gridStepPx: 10,
   gndPourActive: false,
+  showGhostGuide: false,
   selectedCompId: null,
   draggingCompId: null,
   dragOffset: { x: 0, y: 0 },
@@ -151,6 +152,55 @@ function completeLabMission(id) {
   showToast('Hoàn thành nhiệm vụ Phòng Lab! (+30 XP)', 'success');
 }
 
+function renderLvl1CoachSteps() {
+  const el = document.getElementById('lvl1-coach-steps');
+  if (!el || activeLevelId !== 'lvl-1') return;
+  const s1 = pcb.tool === 'route' || pcb.traces.length > 0;
+  const s2 = pcb.cachedConn.fullyRoutedNets >= 2;
+  const s3 = pcb.cachedConn.unroutedPairs.length === 0;
+  const s4 = pcb.engScore !== null && pcb.drcErrors.length === 0;
+  const steps = [
+    { ok: s1, num: '1', text: 'Bấm "Đi dây" (Ctrl+W) & chọn cỡ dây 25 mil' },
+    { ok: s2, num: '2', text: 'Nhấp nối các chân cùng tên (+5V, +3V3)' },
+    { ok: s3, num: '3', text: 'Nối LED_A & bật "Phủ GND" cho hết dây trắng' },
+    { ok: s4, num: '4', text: 'Bấm "Chạy DRC & Chấm điểm" đạt 0 lỗi' }
+  ];
+  el.innerHTML = steps.map(st => `
+    <div class="p-2 rounded-lg border flex items-start gap-2 ${st.ok ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-200' : 'bg-cad-bg/80 border-cad-border text-slate-300'}">
+      <span class="w-4 h-4 rounded-full font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5 ${st.ok ? 'bg-emerald-500 text-slate-950' : 'bg-cad-elevated text-amber-300 border border-cad-border'}">${st.ok ? '✓' : st.num}</span>
+      <span class="leading-snug">${st.text}</span>
+    </div>
+  `).join('');
+}
+
+function syncGhostButtons() {
+  const ghostBtn = document.getElementById('btn-toggle-ghost');
+  if (ghostBtn) {
+    ghostBtn.className = `px-2.5 py-1 rounded-lg border text-xs font-mono font-semibold transition ${
+      pcb.showGhostGuide
+        ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/60'
+        : 'bg-cad-bg text-slate-300 border-cad-border hover:text-white'
+    }`;
+    ghostBtn.textContent = `Gợi ý mẫu: ${pcb.showGhostGuide ? 'BẬT' : 'TẮT'}`;
+  }
+  const coachGhost = document.getElementById('btn-coach-ghost');
+  if (coachGhost) {
+    coachGhost.textContent = pcb.showGhostGuide ? 'Ẩn đường mẫu' : 'Hiện đường đi dây mẫu';
+  }
+}
+
+export function toggleGhostGuide() {
+  pcb.showGhostGuide = !pcb.showGhostGuide;
+  syncGhostButtons();
+  drawPcb();
+  showToast(
+    pcb.showGhostGuide
+      ? 'Đã bật lớp Gợi ý mẫu (nét đứt màu xanh ngọc) — kéo linh kiện/đi dây theo mẫu!'
+      : 'Đã tắt lớp Gợi ý mẫu.',
+    'info'
+  );
+}
+
 function syncConnectivity() {
   pcb.cachedConn = computeConnectivityData(pcb.components, pcb.traces, pcb.vias, { gndPourActive: pcb.gndPourActive });
   if (pcb.cachedConn.fullyRoutedNets >= 2) completeLabMission('m-route');
@@ -165,6 +215,8 @@ function syncConnectivity() {
     }`;
     pourBtn.textContent = `Phủ GND: ${pcb.gndPourActive ? 'BẬT' : 'TẮT'}`;
   }
+  syncGhostButtons();
+  renderLvl1CoachSteps();
 }
 
 export function initLabView() {
@@ -295,6 +347,19 @@ function renderCadLabHtml() {
       <div class="font-mono text-[11px] text-amber-300 shrink-0">Chưa nối (MST): <strong id="unrouted-count">${pcb.cachedConn.unroutedPairs.length}</strong></div>
     </div>
 
+    ${lvl.id === 'lvl-1' ? `
+    <!-- Level 1 Guided Step-by-Step Coach -->
+    <div id="lvl1-coach-bar" class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="font-mono font-bold text-emerald-300 uppercase tracking-wider text-[11px]">Hướng dẫn từng bước cho người mới (Bài 1)</span>
+        <button type="button" id="btn-coach-ghost" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/40 font-mono text-[11px] font-bold transition">
+          ${pcb.showGhostGuide ? 'Ẩn đường mẫu' : 'Hiện đường đi dây mẫu'}
+        </button>
+      </div>
+      <div id="lvl1-coach-steps" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px]"></div>
+    </div>
+    ` : ''}
+
     <!-- Main CAD Workspace -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
       <div class="lg:col-span-8 rounded-2xl border border-cad-border bg-cad-panel overflow-hidden flex flex-col">
@@ -311,6 +376,7 @@ function renderCadLabHtml() {
             </select>
             <button type="button" id="btn-corner-mode" class="px-2 py-1 rounded-lg border border-cad-border bg-cad-bg font-mono text-slate-300">Góc: <span class="text-amber-400">${pcb.cornerMode}°</span></button>
             <button type="button" id="btn-toggle-pour" class="px-2.5 py-1 rounded-lg border text-xs font-mono font-semibold">Phủ GND: ${pcb.gndPourActive ? 'BẬT' : 'TẮT'}</button>
+            <button type="button" id="btn-toggle-ghost" class="px-2.5 py-1 rounded-lg border text-xs font-mono font-semibold transition ${pcb.showGhostGuide ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/60' : 'bg-cad-bg text-slate-300 border-cad-border hover:text-white'}">Gợi ý mẫu: ${pcb.showGhostGuide ? 'BẬT' : 'TẮT'}</button>
             <button type="button" id="btn-grid-step" class="px-2 py-1 rounded-lg border border-cad-border bg-cad-bg font-mono text-slate-300">Lưới: <span class="text-sky-400">${pcb.gridStepPx === 10 ? '1.27' : '0.64'}</span></button>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
@@ -504,6 +570,7 @@ export function setLabTool(tool) {
     measure: 'Chế độ Đo (Ctrl+M): Nhấp điểm 1 rồi điểm 2 để đo khoảng cách thực.'
   };
   setStatusText(msgMap[tool] || '');
+  renderLvl1CoachSteps();
   drawPcb();
 }
 
@@ -666,6 +733,7 @@ export function runDrcCheck() {
     }
     showToast(`DRC phát hiện ${errors.length} lỗi (nhấp vào lỗi để soi vị trí).`, 'warn');
   }
+  renderLvl1CoachSteps();
   drawPcb();
   return { errors, conn, engineering };
 }
@@ -754,6 +822,8 @@ function bindCadLabEvents() {
   sec.querySelector('#btn-via')?.addEventListener('click', dropViaAndSwitchLayer);
   sec.querySelector('#btn-single-layer')?.addEventListener('click', toggleSingleLayer);
   sec.querySelector('#btn-toggle-pour')?.addEventListener('click', toggleGndPour);
+  sec.querySelector('#btn-toggle-ghost')?.addEventListener('click', toggleGhostGuide);
+  sec.querySelector('#btn-coach-ghost')?.addEventListener('click', toggleGhostGuide);
   sec.querySelector('#btn-toggle-3d')?.addEventListener('click', toggle3DMode);
   sec.querySelector('#btn-flip-3d')?.addEventListener('click', flip3DBoard);
   sec.querySelector('#btn-run-drc')?.addEventListener('click', runDrcCheck);
@@ -1013,6 +1083,11 @@ export function drawPcb() {
   ctx.lineWidth = 2;
   ctx.strokeRect(BOARD_RECT.x, BOARD_RECT.y, BOARD_RECT.w, BOARD_RECT.h);
 
+  // Ghost Reference Solution Overlay (all 4 levels)
+  if (pcb.showGhostGuide) {
+    drawGhostGuide(ctx, lvl);
+  }
+
   // Traces (Bottom first, then Top)
   for (const drawLayer of ['bot', 'top']) {
     const dim = pcb.singleLayer && pcb.layer !== drawLayer;
@@ -1135,6 +1210,101 @@ export function drawPcb() {
     ctx.restore();
   }
 
+  ctx.restore();
+}
+
+function drawGhostGuide(ctx, lvl) {
+  ctx.save();
+  const drawPath = (pts, widthPx = 4, color = 'rgba(34, 211, 238, 0.55)', label = null) => {
+    if (!pts || pts.length < 2) return;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = widthPx;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1])));
+    ctx.stroke();
+    if (label) {
+      const a = pts[0], b = pts[1];
+      const lx = (a[0] + b[0]) / 2;
+      const ly = Math.min(a[1], b[1]) - 8;
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#22d3ee';
+      ctx.font = 'bold 9px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, lx, ly);
+    }
+    ctx.restore();
+  };
+
+  const drawTargetZone = (x, y, w, h, text) => {
+    ctx.save();
+    ctx.fillStyle = 'rgba(34, 211, 238, 0.10)';
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.85)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 4]);
+    ctx.fillRect(x - w / 2, y - h / 2, w, h);
+    ctx.strokeRect(x - w / 2, y - h / 2, w, h);
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#67e8f9';
+    ctx.font = 'bold 8.5px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(text, x, y - h / 2 - 4);
+    ctx.restore();
+  };
+
+  const drawBanner = (text) => {
+    ctx.save();
+    ctx.fillStyle = 'rgba(8, 51, 68, 0.88)';
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.65)';
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(BOARD_RECT.x + 8, BOARD_RECT.y + 8, BOARD_RECT.w - 16, 20);
+    ctx.strokeRect(BOARD_RECT.x + 8, BOARD_RECT.y + 8, BOARD_RECT.w - 16, 20);
+    ctx.fillStyle = '#a5f3fc';
+    ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(text, BOARD_RECT.x + BOARD_RECT.w / 2, BOARD_RECT.y + 21);
+    ctx.restore();
+  };
+
+  const padPos = (compId, padId) => {
+    const c = pcb.components.find(k => k.id === compId);
+    const p = c?.pads.find(k => k.id === padId);
+    return c && p ? getPadWorldPos(c, p) : null;
+  };
+
+  if (lvl.id === 'lvl-1') {
+    const j5 = padPos('J1', 'J1-1'), uIn = padPos('U1', 'U1-1');
+    const uOut = padPos('U1', 'U1-3'), r1 = padPos('R1', 'R1-1'), r2 = padPos('R1', 'R1-2');
+    const c1 = padPos('C1', 'C1-1'), ledA = padPos('LED1', 'LED1-1');
+    if (j5 && uIn) drawPath([[j5.x, j5.y], [uIn.x - 24, j5.y], [uIn.x, uIn.y]], 6.5, 'rgba(34, 211, 238, 0.65)', '+5V (25 mil)');
+    if (uOut && r1) drawPath([[uOut.x, uOut.y], [r1.x - 16, uOut.y], [r1.x, r1.y]], 6.5, 'rgba(34, 211, 238, 0.65)', '+3V3 (25 mil)');
+    if (uOut && c1) drawPath([[uOut.x, uOut.y], [uOut.x, c1.y - 24], [c1.x, c1.y]], 5.5, 'rgba(34, 211, 238, 0.55)');
+    if (r2 && ledA) drawPath([[r2.x, r2.y], [ledA.x, r2.y], [ledA.x, ledA.y]], 3.5, 'rgba(34, 211, 238, 0.65)', 'LED_A (12 mil)');
+    drawBanner('GỢI Ý MẪU BÀI 1: Đi dây theo nét xanh ngọc + Bật "Phủ GND" để nối tự động toàn bộ GND');
+  } else if (lvl.id === 'lvl-2') {
+    drawTargetZone(218, 174, 58, 34, 'KÉO C1 VÀO ĐÂY (≤ 9mm)');
+    drawTargetZone(398, 200, 62, 40, 'KÉO Y1 VÀO ĐÂY (NGẮN)');
+    drawPath([[134, 274], [200, 274], [200, 174], [264, 174]], 6, 'rgba(34, 211, 238, 0.6)', '+3V3 (25 mil)');
+    drawPath([[336, 180], [378, 180], [378, 200]], 3, 'rgba(34, 211, 238, 0.6)', 'OSC_IN');
+    drawPath([[336, 220], [418, 220], [418, 200]], 3, 'rgba(34, 211, 238, 0.6)', 'OSC_OUT');
+    drawBanner('GỢI Ý MẪU BÀI 2: Kéo C1 sát VDD, Y1 sát OSC_IN/OUT → Đi dây ngắn → Bật Phủ GND (T+G+A)');
+  } else if (lvl.id === 'lvl-3') {
+    drawTargetZone(222, 200, 60, 38, 'KÉO CIN SÁT U1');
+    drawTargetZone(388, 176, 70, 56, 'KÉO L1 SÁT SW');
+    drawTargetZone(470, 210, 62, 38, 'KÉO COUT SÁT L1');
+    drawPath([[119, 182], [204, 182], [272, 182]], 7, 'rgba(34, 211, 238, 0.65)', '+12V (25-35 mil)');
+    drawPath([[328, 182], [366, 176]], 7.5, 'rgba(34, 211, 238, 0.75)', 'SW NGẮN');
+    drawPath([[410, 176], [452, 210], [452, 315], [420, 315]], 6.5, 'rgba(34, 211, 238, 0.55)', '+5V');
+    drawPath([[328, 218], [328, 315], [380, 315]], 3, 'rgba(56, 189, 248, 0.75)', 'FB (TRÁNH XA SW)');
+    drawBanner('GỢI Ý MẪU BÀI 3: Gom CIN + U1 + L1 tạo Hot Loop nhỏ gọn, dây công suất ≥ 25 mil');
+  } else if (lvl.id === 'lvl-4') {
+    drawPath([[133, 194], [220, 194], [260, 194], [286, 102], [358, 102], [408, 194], [451, 194]], 3.2, 'rgba(34, 211, 238, 0.75)', 'USB_DP (VÒNG LÊN TRÊN)');
+    drawPath([[133, 226], [220, 226], [268, 226], [296, 118], [348, 118], [398, 226], [451, 226]], 3.2, 'rgba(56, 189, 248, 0.75)', 'USB_DM (SONG SONG)');
+    drawBanner('GỢI Ý MẪU BÀI 4: Đi cặp USB D+/D− song song vòng LÊN TRÊN khe cắt cam (Y < 145) để ΔL ≤ 1.8 mm');
+  }
   ctx.restore();
 }
 

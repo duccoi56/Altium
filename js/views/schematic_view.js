@@ -1,4 +1,4 @@
-// View 2: Circuit Studio (4 Interactive Schematics + 8 Schematic Bug Hunts) & Foundational Theory / Datasheet / Bring-up / Scope Lab
+// View 2: Circuit Studio — Live Animated Circuit Sandbox (Track 0), 4 Interactive Schematics, 8 Spoiler-Free Bug Hunts & Theory/Datasheet/Scope Hub
 
 import { SCHEMATIC_SHEETS, SCH_BUG_HUNTS } from '../data/schematics.js';
 import {
@@ -11,9 +11,36 @@ import {
   MCU_PINS_TABLE
 } from '../data/theory.js';
 import { computeVoltageDivider, computeLedResistor, computeRcFilter, formatOhm } from '../engine/calculators.js';
-import { appState, saveState, showToast, escapeHtml } from '../store.js';
+import {
+  simulateDcLed,
+  simulateSeriesParallel,
+  simulateRcCurve,
+  RESISTOR_COLORS,
+  decodeResistorColor4,
+  decodeSmdResistor,
+  decodeCapCode,
+  convertUnit
+} from '../engine/sandbox_sim.js';
+import { appState, saveState, showToast, escapeHtml, annotateGlossaryHtml } from '../store.js';
 
-let studioMode = 'sheets';      // 'sheets' | 'bughunt'
+let studioMode = 'sandbox';     // 'sandbox' | 'sheets' | 'bughunt'
+let sandboxTab = 'dc_led';      // 'dc_led' | 'series' | 'decoder'
+let sbVolt = 5.0;
+let sbRes = 330;
+let spMode = 'series';
+let spR1 = 1000;
+let spR2 = 2000;
+let rcSimMode = 'charge';
+let rcSimR = 10;
+let rcSimC = 100;
+let colorBand = { b1: 'brown', b2: 'black', mult: 'red', tol: 'gold' };
+let smdCodeInput = '103';
+let capCodeInput = '104';
+let unitGroup = 'cap';
+let unitVal = 100;
+let unitFrom = 'nF';
+let bbSelectedCol = 4;
+
 let activeSheetId = 'ldo_mcu';
 let selectedCompId = 'J1';
 let activeNet = null;
@@ -24,7 +51,7 @@ let showFlow = true;
 let activeBugIdx = 0;
 let bugWrongAttempts = {};
 
-let activeTheoryTab = 'basics'; // 'basics' | 'datasheet' | 'bringup' | 'math' | 'glossary' | 'mcu' | 'checklist'
+let activeTheoryTab = 'basics';
 let activeBasicTopic = 'vcc_gnd';
 let mosfetGateHigh = false;
 let activeDatasheetId = 'ds-ldo';
@@ -40,7 +67,15 @@ export function initSchematicView() {
 
 export function handleSchematicSubAction(sub) {
   if (!sub) return;
-  if (sub === 'mode:bughunt') {
+  if (sub === 'mode:sandbox') {
+    studioMode = 'sandbox';
+    sandboxTab = 'dc_led';
+    renderSchematicView();
+  } else if (sub.startsWith('sandbox:')) {
+    studioMode = 'sandbox';
+    sandboxTab = sub.slice(8);
+    renderSchematicView();
+  } else if (sub === 'mode:bughunt') {
     studioMode = 'bughunt';
     renderSchematicView();
   } else if (sub.startsWith('sheet:')) {
@@ -63,46 +98,47 @@ export function handleSchematicSubAction(sub) {
 export function renderSchematicView() {
   const sec = document.getElementById('view-schematic');
   if (!sec) return;
-
   const solvedBugsCount = SCH_BUG_HUNTS.filter(b => appState.solvedSchBugs?.[b.id]).length;
 
   sec.innerHTML = `
-    <!-- Header Banner & Mode Switch -->
     <div class="rounded-2xl border border-cad-border bg-cad-panel p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
       <div class="space-y-1.5 max-w-2xl">
         <span class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/35">
-          <i data-lucide="git-branch" class="w-3.5 h-3.5"></i> Circuit Studio • Đọc Mạch, Săn Lỗi &amp; Thực chiến Bench
+          <i data-lucide="git-branch" class="w-3.5 h-3.5"></i> Circuit Studio • Mạch Sống, Đọc Sơ đồ &amp; Săn Lỗi Thực Chiến
         </span>
-        <h2 class="text-xl sm:text-2xl font-bold text-white">Phòng Học Sơ đồ Nguyên lý &amp; Phân tích Mạch</h2>
-        <p class="text-xs sm:text-sm text-slate-300">Khám phá 4 mạch mẫu từ cơ bản đến High-Speed, luyện kỹ năng Senior với 8 vụ án <strong>Săn lỗi mạch (Bug Hunt)</strong>, đọc Datasheet thật và soi dạng sóng Oscilloscope.</p>
+        <h2 class="text-xl sm:text-2xl font-bold text-white">Phòng Thí nghiệm Mạch Sống &amp; Đọc Sơ đồ Nguyên lý</h2>
+        <p class="text-xs sm:text-sm text-slate-300">Tự vặn nguồn thử LED sống &amp; giải mã linh kiện thật (Cấp 0), đọc 4 sơ đồ mẫu (Cấp 1–4) và thử thách 8 vụ án <strong>Săn lỗi sơ đồ thật không gợi ý</strong>.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2 shrink-0">
-        <button type="button" data-studio-mode="sheets" class="studio-mode-btn px-3.5 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+        <button type="button" data-studio-mode="sandbox" class="studio-mode-btn px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+          studioMode === 'sandbox' ? 'bg-teal-500 text-slate-950 border-teal-400' : 'bg-cad-elevated text-slate-300 border-cad-border hover:text-white'
+        }">
+          <i data-lucide="zap" class="w-4 h-4"></i> Mạch Sống (Cấp 0)
+        </button>
+        <button type="button" data-studio-mode="sheets" class="studio-mode-btn px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
           studioMode === 'sheets' ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-cad-elevated text-slate-300 border-cad-border hover:text-white'
         }">
           <i data-lucide="file-code-2" class="w-4 h-4"></i> 4 Mạch Mẫu
         </button>
-        <button type="button" data-studio-mode="bughunt" class="studio-mode-btn px-3.5 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+        <button type="button" data-studio-mode="bughunt" class="studio-mode-btn px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
           studioMode === 'bughunt' ? 'bg-rose-500 text-white border-rose-400' : 'bg-cad-elevated text-slate-300 border-cad-border hover:text-white'
         }">
-          <i data-lucide="bug" class="w-4 h-4"></i> Săn lỗi Mạch (${solvedBugsCount}/${SCH_BUG_HUNTS.length})
+          <i data-lucide="bug" class="w-4 h-4"></i> Săn lỗi (${solvedBugsCount}/${SCH_BUG_HUNTS.length})
         </button>
       </div>
     </div>
 
-    <!-- Top Studio Workspace -->
     <div id="sch-studio-workspace">
-      ${studioMode === 'sheets' ? renderSheetsWorkspace() : renderBugHuntWorkspace()}
+      ${studioMode === 'sandbox' ? renderSandboxWorkspace() : studioMode === 'sheets' ? renderSheetsWorkspace() : renderBugHuntWorkspace()}
     </div>
 
-    <!-- Bottom: Theory, Datasheet Lab, Bring-up/Scope, Calculators & Glossary Hub -->
     <div id="theory-hub-anchor" class="rounded-2xl border border-cad-border bg-cad-panel p-4 sm:p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cad-border pb-3">
         <div>
           <div class="text-[11px] font-mono uppercase tracking-wider text-amber-400">Trung tâm Kiến thức &amp; Kỹ năng Bench</div>
           <h3 class="text-base sm:text-lg font-bold text-white">Điện tử Nền tảng • Datasheet Lab • Bring-up &amp; Oscilloscope</h3>
         </div>
-        <div class="flex flex-wrap gap-1.5" id="theory-tabs-wrap">
+        <div class="flex flex-wrap gap-1.5">
           ${[
             ['basics', '10 Chủ đề Nền tảng'],
             ['datasheet', 'Datasheet Lab'],
@@ -113,9 +149,7 @@ export function renderSchematicView() {
             ['checklist', '5 Bước đọc mạch']
           ].map(([tid, label]) => `
             <button type="button" data-theory="${tid}" class="theory-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
-              activeTheoryTab === tid
-                ? 'border-amber-500/50 bg-amber-500/20 text-amber-300'
-                : 'border-cad-border bg-cad-elevated text-slate-300 hover:text-white'
+              activeTheoryTab === tid ? 'border-amber-500/50 bg-amber-500/20 text-amber-300' : 'border-cad-border bg-cad-elevated text-slate-300 hover:text-white'
             }">${label}</button>
           `).join('')}
         </div>
@@ -124,9 +158,321 @@ export function renderSchematicView() {
     </div>
   `;
 
-  bindStudioTopEvents();
+  bindStudioEvents();
   renderTheoryTabContent();
   if (window.lucide) lucide.createIcons();
+}
+
+// ==================== NEW: LIVE ANIMATED CIRCUIT SANDBOX (TRACK 0) ====================
+function renderSandboxWorkspace() {
+  return `
+    <div class="rounded-2xl border border-teal-500/40 bg-cad-panel p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cad-border pb-3">
+        <div>
+          <span class="text-[10px] font-mono uppercase tracking-wider text-teal-400">Phòng Thí nghiệm Mạch Sống • Dành cho Người Mất Gốc</span>
+          <h3 class="text-base font-bold text-white">Nhìn tận mắt Dòng điện, Thử cháy LED, Tụ RC &amp; Giải mã Linh kiện thật</h3>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          ${[
+            ['dc_led', '1. Mạch DC & LED sống'],
+            ['series', '2. Nối tiếp/Song song & Tụ RC'],
+            ['decoder', '3. Vạch màu, Mã 103/104 & Breadboard']
+          ].map(([id, lbl]) => `
+            <button type="button" data-sb-tab="${id}" class="sb-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+              sandboxTab === id ? 'bg-teal-500 text-slate-950 border-teal-400' : 'bg-cad-bg text-slate-300 border-cad-border hover:text-white'
+            }">${lbl}</button>
+          `).join('')}
+        </div>
+      </div>
+      <div id="sandbox-body">${sandboxTab === 'dc_led' ? renderSandboxDcLed() : sandboxTab === 'series' ? renderSandboxSeriesRc() : renderSandboxDecoder()}</div>
+    </div>
+  `;
+}
+
+function renderSandboxDcLed() {
+  const sim = simulateDcLed({ vSupply: sbVolt, rOhm: sbRes, ledVf: 2.0, ledMaxMa: 25 });
+  const animDur = sim.electronSpeed > 0 ? Math.max(0.25, 3.2 / sim.electronSpeed).toFixed(2) : '0';
+  const ledFill = sim.status === 'burned' ? '#450a0a' : sim.status === 'off' ? '#1e293b' : `rgba(52, 211, 153, ${0.25 + sim.brightness * 0.75})`;
+  const glowRadius = sim.status === 'burned' || sim.status === 'off' ? 0 : Math.round(14 + sim.brightness * 28);
+  const statusCls = sim.status === 'burned' ? 'bg-rose-500/15 border-rose-500/50 text-rose-200' :
+                    sim.status === 'optimal' ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-200' :
+                    sim.status === 'bright' ? 'bg-amber-500/15 border-amber-500/45 text-amber-200' :
+                    'bg-cad-bg border-cad-border text-slate-300';
+
+  return `
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Animated SVG Circuit -->
+      <div class="lg:col-span-7 space-y-3">
+        <div class="rounded-xl bg-slate-950 border border-slate-700 p-3 overflow-hidden">
+          <svg viewBox="0 0 540 250" class="w-full h-auto select-none">
+            <!-- Main closed wire loop -->
+            <rect x="90" y="54" width="350" height="142" rx="12" fill="none" stroke="${sim.status === 'burned' ? '#ef4444' : '#334155'}" stroke-width="5" />
+            ${sim.electronSpeed > 0 ? `
+              <rect x="90" y="54" width="350" height="142" rx="12" fill="none" stroke="#38bdf8" stroke-width="4" stroke-dasharray="7 19" stroke-linecap="round"
+                style="animation: electronFlow ${animDur}s linear infinite;" />
+            ` : ''}
+
+            <!-- Battery (Left) -->
+            <rect x="64" y="92" width="52" height="68" rx="6" fill="#1e293b" stroke="#f59e0b" stroke-width="2" />
+            <text x="90" y="118" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#fde047">PIN</text>
+            <text x="90" y="138" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#ffffff">${sim.vSupply.toFixed(1)}V</text>
+            <text x="74" y="84" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#ef4444">+</text>
+            <text x="74" y="176" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#34d399">−</text>
+
+            <!-- Resistor (Top) -->
+            <rect x="216" y="38" width="96" height="32" rx="5" fill="#1e293b" stroke="#fbbf24" stroke-width="2" />
+            <text x="264" y="58" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#fde047">R = ${formatOhm(sim.rOhm)}</text>
+            <text x="264" y="28" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#94a3b8">Áp rơi V_R = ${sim.vRes.toFixed(2)}V</text>
+
+            <!-- LED (Right) with Glow or Burned Smoke -->
+            ${glowRadius > 0 ? `<circle cx="440" cy="125" r="${glowRadius}" fill="rgba(52,211,153,0.32)" />` : ''}
+            <circle cx="440" cy="125" r="22" fill="${ledFill}" stroke="${sim.status === 'burned' ? '#ef4444' : '#34d399'}" stroke-width="2.2" />
+            <polygon points="431,116 449,116 440,134" fill="${sim.status === 'burned' ? '#ef4444' : '#ffffff'}" />
+            <line x1="431" y1="134" x2="449" y2="134" stroke="${sim.status === 'burned' ? '#ef4444' : '#ffffff'}" stroke-width="2" />
+            ${sim.status === 'burned' ? `
+              <text x="440" y="92" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#fb7185">CHÁY LED!</text>
+              <path d="M 432 98 Q 426 88 435 80 M 446 98 Q 454 88 446 78" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3 2" />
+            ` : `
+              <text x="470" y="122" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#34d399">LED</text>
+              <text x="470" y="135" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8">V_f=2V</text>
+            `}
+
+            <!-- Ground reference at bottom -->
+            <text x="264" y="216" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#10b981">GND (0V) — Vòng mạch kín</text>
+          </svg>
+        </div>
+
+        <div class="p-3 rounded-xl border text-xs leading-relaxed ${statusCls}" id="sb-led-msg">${escapeHtml(sim.msg)}</div>
+      </div>
+
+      <!-- Controls & Virtual DMM -->
+      <div class="lg:col-span-5 space-y-3.5 text-xs">
+        <div class="p-4 rounded-xl bg-cad-bg border border-cad-border space-y-3">
+          <div class="font-mono uppercase text-amber-400 font-bold text-[11px]">Đồng hồ vạn năng ảo (Virtual DMM)</div>
+          <div class="grid grid-cols-3 gap-2 font-mono text-center">
+            <div class="p-2.5 rounded-lg bg-cad-panel border border-cad-border">
+              <div class="text-[10px] text-slate-400">Dòng I</div>
+              <div id="sb-dmm-i" class="text-base font-bold ${sim.status === 'burned' ? 'text-rose-400' : 'text-emerald-400'}">${sim.iMa.toFixed(1)} mA</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-cad-panel border border-cad-border">
+              <div class="text-[10px] text-slate-400">Áp trên R</div>
+              <div class="text-base font-bold text-sky-400">${sim.vRes.toFixed(2)} V</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-cad-panel border border-cad-border">
+              <div class="text-[10px] text-slate-400">Nhiệt P_R</div>
+              <div class="text-base font-bold text-amber-400">${sim.pResMw.toFixed(0)} mW</div>
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-1">
+            <div>
+              <div class="flex justify-between mb-1"><label for="sb-volt" class="text-slate-300">Điện áp nguồn V (Volt)</label><strong class="font-mono text-amber-400">${sbVolt.toFixed(1)} V</strong></div>
+              <input id="sb-volt" type="range" min="1.5" max="12" step="0.5" value="${sbVolt}" class="w-full accent-amber-500" />
+            </div>
+            <div>
+              <div class="flex justify-between mb-1"><label for="sb-res" class="text-slate-300">Điện trở cản dòng R (Ω)</label><strong class="font-mono text-sky-400">${formatOhm(sbRes)}</strong></div>
+              <input id="sb-res" type="range" min="10" max="2200" step="10" value="${sbRes}" class="w-full accent-sky-500" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <button type="button" data-preset-v="5" data-preset-r="20" class="sb-preset-btn px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 font-semibold">Thử làm cháy LED (5V / 20Ω)</button>
+            <button type="button" data-preset-v="5" data-preset-r="330" class="sb-preset-btn px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-semibold">Chuẩn 5V / 330Ω</button>
+            <button type="button" data-preset-v="3.3" data-preset-r="150" class="sb-preset-btn px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-500/40 text-sky-300 font-semibold">MCU 3.3V / 150Ω</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderSandboxSeriesRc() {
+  const sp = simulateSeriesParallel({ mode: spMode, vSupply: 12, r1Ohm: spR1, r2Ohm: spR2 });
+  const rc = simulateRcCurve({ rK: rcSimR, cUf: rcSimC, vSupply: 5, mode: rcSimMode });
+  const pathD = rc.points.map((pt, i) => {
+    const x = 36 + (pt.tauMultiple / 5) * 350;
+    const y = 132 - (pt.vc / 5) * 100;
+    return `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+  }).join(' ');
+  const tau1X = 36 + (1 / 5) * 350;
+  const tau1Y = 132 - (rc.vAt1Tau / 5) * 100;
+
+  return `
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs">
+      <!-- Series vs Parallel Live Comparator -->
+      <div class="p-4 rounded-xl bg-cad-bg border border-cad-border space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="font-mono uppercase text-amber-400 font-bold">Mạch Nối tiếp vs Song song (Nguồn 12V)</div>
+          <div class="flex gap-1.5">
+            <button type="button" data-sp-mode="series" class="sp-mode-btn px-2.5 py-1 rounded-lg font-bold border ${spMode === 'series' ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-cad-panel text-slate-300 border-cad-border'}">Nối tiếp</button>
+            <button type="button" data-sp-mode="parallel" class="sp-mode-btn px-2.5 py-1 rounded-lg font-bold border ${spMode === 'parallel' ? 'bg-sky-500 text-slate-950 border-sky-400' : 'bg-cad-panel text-slate-300 border-cad-border'}">Song song</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div><label class="text-slate-400 block mb-1">R1 (Ω)</label><input id="sp-r1" type="number" step="100" min="100" value="${spR1}" class="w-full px-2.5 py-1.5 rounded bg-cad-panel border border-cad-border font-mono text-white" /></div>
+          <div><label class="text-slate-400 block mb-1">R2 (Ω)</label><input id="sp-r2" type="number" step="100" min="100" value="${spR2}" class="w-full px-2.5 py-1.5 rounded bg-cad-panel border border-cad-border font-mono text-white" /></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 font-mono text-center">
+          <div class="p-2.5 rounded-lg bg-cad-panel border border-amber-500/40"><div class="text-[10px] text-slate-400">R tương đương</div><strong class="text-amber-400 text-sm">${formatOhm(sp.rEq)}</strong></div>
+          <div class="p-2.5 rounded-lg bg-cad-panel border border-cad-border"><div class="text-[10px] text-slate-400">Dòng tổng I</div><strong class="text-emerald-400 text-sm">${sp.iTotalMa.toFixed(1)} mA</strong></div>
+          <div class="p-2.5 rounded-lg bg-cad-panel border border-cad-border"><div class="text-[10px] text-slate-400">Áp V1 / V2</div><strong class="text-sky-400 text-sm">${sp.v1.toFixed(1)}V / ${sp.v2.toFixed(1)}V</strong></div>
+        </div>
+        <div class="p-2.5 rounded-lg bg-teal-500/10 border border-teal-500/30 text-teal-100 leading-relaxed">${escapeHtml(sp.rule)}</div>
+      </div>
+
+      <!-- Interactive RC Charge / Discharge Curve -->
+      <div class="p-4 rounded-xl bg-cad-bg border border-cad-border space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="font-mono uppercase text-purple-400 font-bold">Đồ thị Nạp / Xả Tụ điện RC (τ = R × C)</div>
+          <div class="flex gap-1.5">
+            <button type="button" data-rc-mode="charge" class="rc-mode-btn px-2.5 py-1 rounded-lg font-bold border ${rcSimMode === 'charge' ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-cad-panel text-slate-300 border-cad-border'}">NẠP (0→5V)</button>
+            <button type="button" data-rc-mode="discharge" class="rc-mode-btn px-2.5 py-1 rounded-lg font-bold border ${rcSimMode === 'discharge' ? 'bg-rose-500 text-white border-rose-400' : 'bg-cad-panel text-slate-300 border-cad-border'}">XẢ (5→0V)</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div><label class="text-slate-400 block mb-1">R (kΩ)</label><input id="rc-sim-r" type="number" step="1" min="1" value="${rcSimR}" class="w-full px-2.5 py-1.5 rounded bg-cad-panel border border-cad-border font-mono text-white" /></div>
+          <div><label class="text-slate-400 block mb-1">C (µF)</label><input id="rc-sim-c" type="number" step="10" min="1" value="${rcSimC}" class="w-full px-2.5 py-1.5 rounded bg-cad-panel border border-cad-border font-mono text-white" /></div>
+        </div>
+        <div class="rounded-lg bg-slate-950 border border-slate-700 p-2">
+          <svg viewBox="0 0 410 155" class="w-full h-auto select-none">
+            <line x1="36" y1="22" x2="36" y2="132" stroke="#475569" stroke-width="1.5" />
+            <line x1="36" y1="132" x2="392" y2="132" stroke="#475569" stroke-width="1.5" />
+            <line x1="36" y1="32" x2="392" y2="32" stroke="rgba(148,163,184,0.2)" stroke-dasharray="4 3" />
+            <text x="28" y="36" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9" fill="#94a3b8">5V</text>
+            <text x="28" y="135" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9" fill="#94a3b8">0V</text>
+            <path d="${pathD}" fill="none" stroke="${rcSimMode === 'charge' ? '#34d399' : '#fb7185'}" stroke-width="2.6" />
+            <circle cx="${tau1X.toFixed(1)}" cy="${tau1Y.toFixed(1)}" r="4" fill="#fbbf24" />
+            <text x="${(tau1X + 8).toFixed(1)}" y="${(tau1Y - 4).toFixed(1)}" font-family="JetBrains Mono, monospace" font-size="9" fill="#fde047">1τ = ${rc.tauSec.toFixed(2)}s (${rc.vAt1Tau.toFixed(2)}V)</text>
+            <text x="386" y="147" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9" fill="#94a3b8">5τ = ${(rc.tauSec * 5).toFixed(2)}s (≈100%)</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderSandboxDecoder() {
+  const colRes = decodeResistorColor4(colorBand);
+  const smdRes = decodeSmdResistor(smdCodeInput);
+  const capRes = decodeCapCode(capCodeInput);
+  const uRes = convertUnit({ value: unitVal, fromUnit: unitFrom, group: unitGroup });
+  const cHex = id => RESISTOR_COLORS.find(c => c.id === id)?.hex || '#78350f';
+
+  return `
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
+      <!-- 4-Band Resistor Color Picker -->
+      <div class="lg:col-span-6 p-4 rounded-xl bg-cad-bg border border-cad-border space-y-3">
+        <div class="font-mono uppercase text-amber-400 font-bold">1. Đọc Vạch màu Điện trở cắm (4 Vạch)</div>
+        <div class="rounded-lg bg-slate-950 border border-slate-700 p-2.5 flex items-center justify-center">
+          <svg viewBox="0 0 320 74" class="w-full max-w-[300px] h-auto">
+            <line x1="16" y1="37" x2="304" y2="37" stroke="#94a3b8" stroke-width="4" />
+            <rect x="68" y="16" width="184" height="42" rx="14" fill="#d6b482" stroke="#92400e" stroke-width="2" />
+            <rect x="96" y="16" width="16" height="42" fill="${cHex(colorBand.b1)}" />
+            <rect x="130" y="16" width="16" height="42" fill="${cHex(colorBand.b2)}" />
+            <rect x="164" y="16" width="16" height="42" fill="${cHex(colorBand.mult)}" />
+            <rect x="214" y="16" width="14" height="42" fill="${cHex(colorBand.tol)}" />
+          </svg>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5">
+          ${[
+            ['b1', 'Vạch 1', RESISTOR_COLORS.filter(c => c.digit !== null && c.digit > 0)],
+            ['b2', 'Vạch 2', RESISTOR_COLORS.filter(c => c.digit !== null)],
+            ['mult', 'Nhân 10ⁿ', RESISTOR_COLORS.filter(c => c.mult !== null)],
+            ['tol', 'Sai số', RESISTOR_COLORS.filter(c => c.tol !== null)]
+          ].map(([key, lbl, opts]) => `
+            <div>
+              <label class="text-[10px] text-slate-400 block mb-1">${lbl}</label>
+              <select data-band="${key}" class="res-band-sel w-full px-1.5 py-1 rounded bg-cad-panel border border-cad-border text-[11px] text-white">
+                ${opts.map(o => `<option value="${o.id}" ${colorBand[key] === o.id ? 'selected' : ''}>${o.name}</option>`).join('')}
+              </select>
+            </div>
+          `).join('')}
+        </div>
+        <div class="p-2.5 rounded-lg bg-cad-panel border border-amber-500/40 font-mono text-center">
+          Giá trị: <strong class="text-base text-amber-400">${formatOhm(colRes.ohms)} ±${colRes.tolPct}%</strong>
+        </div>
+      </div>
+
+      <!-- SMD Resistor, Ceramic Cap & Unit Converter -->
+      <div class="lg:col-span-6 p-4 rounded-xl bg-cad-bg border border-cad-border space-y-3">
+        <div class="font-mono uppercase text-sky-400 font-bold">2. Giải mã Trở SMD (103/4R7), Tụ (104) &amp; Đổi đơn vị</div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-1.5">
+            <label for="dec-smd-in" class="text-slate-400 block">Mã điện trở dán SMD</label>
+            <input id="dec-smd-in" type="text" value="${escapeHtml(smdCodeInput)}" placeholder="103, 472, 4R7" class="w-full px-2.5 py-1.5 rounded bg-cad-panel border border-cad-border font-mono text-white uppercase" />
+            <div id="dec-smd-out" class="p-2 rounded bg-cad-panel border border-cad-border font-mono text-[11px]">
+              ${smdRes.valid ? `<strong class="text-emerald-400">${formatOhm(smdRes.ohms)}</strong><div class="text-slate-400 mt-0.5">${escapeHtml(smdRes.explain)}</div>` : `<span class="text-rose-400">${escapeHtml(smdRes.error)}</span>`}
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <label for="dec-cap-in" class="text-slate-400 block">Mã tụ gốm 3 số</label>
+            <input id="dec-cap-in" type="text" value="${escapeHtml(capCodeInput)}" placeholder="104, 105, 220" class="w-full px-2.5 py-1.5 rounded bg-cad-panel border border-cad-border font-mono text-white" />
+            <div id="dec-cap-out" class="p-2 rounded bg-cad-panel border border-cad-border font-mono text-[11px]">
+              ${capRes.valid ? `<strong class="text-sky-400">${capRes.nf >= 1000 ? (capRes.uf).toFixed(2) + ' µF' : capRes.nf + ' nF'} (${capRes.uf} µF)</strong><div class="text-slate-400 mt-0.5">${escapeHtml(capRes.explain)}</div>` : `<span class="text-rose-400">${escapeHtml(capRes.error)}</span>`}
+            </div>
+          </div>
+        </div>
+        <div class="p-2.5 rounded-lg bg-cad-panel border border-cad-border space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <span class="font-bold text-slate-300">Đổi đơn vị siêu nhanh:</span>
+            <div class="flex gap-1">
+              ${[['cap', 'Tụ (pF/nF/µF)'], ['curr', 'Dòng (µA/mA/A)'], ['res', 'Trở (Ω/kΩ/MΩ)']].map(([g, l]) => `
+                <button type="button" data-ug="${g}" class="u-grp-btn px-2 py-0.5 rounded border text-[10px] font-bold ${unitGroup === g ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-cad-bg text-slate-400 border-cad-border'}">${l}</button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="flex items-center gap-2 font-mono">
+            <input id="u-val-in" type="number" step="any" value="${unitVal}" class="w-24 px-2 py-1 rounded bg-cad-bg border border-cad-border text-white" />
+            <select id="u-from-sel" class="px-2 py-1 rounded bg-cad-bg border border-cad-border text-amber-300">
+              ${(unitGroup === 'cap' ? ['pF', 'nF', 'uF'] : unitGroup === 'curr' ? ['uA', 'mA', 'A'] : ['mOhm', 'Ohm', 'kOhm', 'MOhm']).map(u => `<option value="${u}" ${unitFrom === u ? 'selected' : ''}>${u}</option>`).join('')}
+            </select>
+            <div class="text-[11px] text-emerald-300 flex-1 truncate">
+              ${Object.entries(uRes).map(([k, v]) => `${Number(v.toPrecision(4))} ${k}`).join(' = ')}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Breadboard Connectivity Explorer -->
+      <div class="lg:col-span-12 p-4 rounded-xl bg-cad-bg border border-emerald-500/35 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="font-mono uppercase text-emerald-400 font-bold">3. Sơ đồ Nối ngầm Bảng cắm Breadboard (Nhấp 1 lỗ để soi mạch đồng bên dưới!)</div>
+            <p class="text-slate-400">2 thanh trên/dưới nối chạy NGANG (làm đường nguồn +5V / GND). Vùng giữa nối DỌC theo từng cột 5 lỗ và bị NGẮT ĐÔI bởi rãnh giữa!</p>
+          </div>
+          <span class="font-mono text-amber-300 text-[11px]">Đang soi cột: <strong>#${bbSelectedCol + 1}</strong></span>
+        </div>
+        <div class="rounded-xl bg-slate-950 border border-slate-700 p-3 overflow-x-auto">
+          <svg viewBox="0 0 640 164" class="w-full h-auto min-w-[480px] select-none">
+            <rect x="8" y="6" width="624" height="152" rx="10" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
+            <!-- Top Power Rail (+) -->
+            <line x1="28" y1="22" x2="612" y2="22" stroke="#ef4444" stroke-width="2" />
+            <text x="16" y="25" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#ef4444">+</text>
+            <!-- Bottom GND Rail (-) -->
+            <line x1="28" y1="142" x2="612" y2="142" stroke="#3b82f6" stroke-width="2" />
+            <text x="16" y="145" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#60a5fa">−</text>
+            <!-- Center IC Trench -->
+            <rect x="24" y="76" width="592" height="12" rx="3" fill="#090d14" stroke="#334155" pointer-events="none" />
+            <text x="320" y="85" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#94a3b8" pointer-events="none">RÃNH CÁCH LY GIỮA (ĐẶT IC NGANG QUA ĐÂY)</text>
+            <!-- 16 Interactive Columns (Top 3 holes + Bottom 3 holes) -->
+            ${Array.from({ length: 16 }, (_, col) => {
+              const cx = 46 + col * 36;
+              const isSel = col === bbSelectedCol;
+              return `
+                <g class="bb-col-g cursor-pointer" data-bb-col="${col}">
+                  <rect x="${cx - 12}" y="32" width="24" height="100" fill="transparent" />
+                  <rect x="${cx - 10}" y="34" width="20" height="38" rx="4" fill="${isSel ? 'rgba(16,185,129,0.35)' : 'transparent'}" stroke="${isSel ? '#34d399' : 'transparent'}" stroke-width="1.5" />
+                  <rect x="${cx - 10}" y="92" width="20" height="38" rx="4" fill="transparent" />
+                  ${[42, 53, 64].map(cy => `<circle cx="${cx}" cy="${cy}" r="3.2" fill="${isSel ? '#34d399' : '#0f172a'}" stroke="#64748b" />`).join('')}
+                  ${[100, 111, 122].map(cy => `<circle cx="${cx}" cy="${cy}" r="3.2" fill="#0f172a" stroke="#64748b" />`).join('')}
+                </g>
+              `;
+            }).join('')}
+          </svg>
+        </div>
+      </div>
+    </div>
+  `;
 }
 
 function renderSheetsWorkspace() {
@@ -137,7 +483,6 @@ function renderSheetsWorkspace() {
 
   return `
     <div class="space-y-4">
-      <!-- 4-Sheet Selector -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
         ${SCHEMATIC_SHEETS.map(sh => {
           const act = sh.id === sheet.id;
@@ -153,7 +498,6 @@ function renderSheetsWorkspace() {
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <!-- SVG Canvas -->
         <div class="lg:col-span-8 rounded-2xl border border-cad-border bg-cad-panel overflow-hidden">
           <div class="p-3 border-b border-cad-border bg-cad-elevated/50 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex flex-wrap items-center gap-1.5">
@@ -164,30 +508,21 @@ function renderSheetsWorkspace() {
               <button type="button" id="sch-clear-net" class="px-2 py-1 rounded font-mono border border-cad-border bg-cad-bg text-slate-400 hover:text-white">Bỏ chọn</button>
             </div>
             <div class="flex items-center gap-2">
-              <label class="inline-flex items-center gap-1 cursor-pointer text-slate-300">
-                <input type="checkbox" id="sch-toggle-blocks" ${showBlocks ? 'checked' : ''} class="accent-sky-400" />
-                <span>Khối</span>
-              </label>
-              <label class="inline-flex items-center gap-1 cursor-pointer text-slate-300">
-                <input type="checkbox" id="sch-toggle-flow" ${showFlow ? 'checked' : ''} class="accent-amber-400" />
-                <span>Dòng</span>
-              </label>
+              <label class="inline-flex items-center gap-1 cursor-pointer text-slate-300"><input type="checkbox" id="sch-toggle-blocks" ${showBlocks ? 'checked' : ''} class="accent-sky-400" /><span>Khối</span></label>
+              <label class="inline-flex items-center gap-1 cursor-pointer text-slate-300"><input type="checkbox" id="sch-toggle-flow" ${showFlow ? 'checked' : ''} class="accent-amber-400" /><span>Dòng</span></label>
               <button type="button" id="sch-theme-btn" class="px-2 py-1 rounded border border-cad-border bg-cad-bg text-amber-300 font-mono">${classicBg ? 'Nền: Classic' : 'Nền: Dark'}</button>
             </div>
           </div>
           <div id="sch-sheet-wrap" class="${classicBg ? 'sch-sheet-classic' : 'sch-sheet-dark'} p-3 overflow-x-auto">
-            <svg id="sch-svg" viewBox="0 0 820 430" class="w-full h-auto min-w-[600px] select-none" role="img" aria-label="${escapeHtml(sheet.title)}">
-              ${sheet.svg}
-            </svg>
+            <svg id="sch-svg" viewBox="0 0 820 430" class="w-full h-auto min-w-[600px] select-none" role="img" aria-label="${escapeHtml(sheet.title)}">${sheet.svg}</svg>
           </div>
         </div>
 
-        <!-- Component Inspector & Missions -->
         <div class="lg:col-span-4 space-y-4">
           <div class="rounded-2xl border border-cad-border bg-cad-panel p-4 space-y-3" id="sch-inspector">
             ${activeNet && sheet.netInfo[activeNet] ? `
               <div class="p-2.5 rounded-lg bg-sky-500/15 border border-sky-500/40 text-xs text-sky-200 leading-relaxed">
-                <strong class="font-mono text-sky-300">[Net: ${activeNet}]</strong> ${escapeHtml(sheet.netInfo[activeNet])}
+                <strong class="font-mono text-sky-300">[Net: ${activeNet}]</strong> ${annotateGlossaryHtml(sheet.netInfo[activeNet])}
               </div>
             ` : ''}
             <div class="flex items-center justify-between gap-2">
@@ -198,16 +533,16 @@ function renderSheetsWorkspace() {
             <div class="space-y-2 text-xs">
               <div class="p-3 rounded-xl bg-cad-bg border border-cad-border">
                 <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Vai trò trong mạch</div>
-                <p class="text-slate-200 leading-relaxed">${escapeHtml(info.role)}</p>
+                <p class="text-slate-200 leading-relaxed">${annotateGlossaryHtml(info.role)}</p>
               </div>
               <div class="p-3 rounded-xl bg-cad-bg border border-cad-border">
                 <div class="text-[10px] font-semibold uppercase tracking-wider text-sky-400 mb-1">Cơ sở lý thuyết</div>
-                <p class="text-slate-300 leading-relaxed">${escapeHtml(info.theory)}</p>
+                <p class="text-slate-300 leading-relaxed">${annotateGlossaryHtml(info.theory)}</p>
                 <div class="mt-2 px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 font-mono text-[11px] text-emerald-300">${escapeHtml(info.formula)}</div>
               </div>
               <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30">
                 <div class="text-[10px] font-semibold uppercase tracking-wider text-rose-400 mb-1">Lỗi thường gặp</div>
-                <p class="text-rose-200/90 leading-relaxed">${escapeHtml(info.pitfall)}</p>
+                <p class="text-rose-200/90 leading-relaxed">${annotateGlossaryHtml(info.pitfall)}</p>
               </div>
             </div>
           </div>
@@ -242,9 +577,8 @@ function renderBugHuntWorkspace() {
 
   return `
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-      <!-- Left: Bug Case List -->
       <div class="lg:col-span-4 space-y-2">
-        <div class="text-xs font-mono uppercase tracking-wider text-rose-400 px-1">8 Vụ án Săn lỗi Mạch (Schematic Review)</div>
+        <div class="text-xs font-mono uppercase tracking-wider text-rose-400 px-1">8 Vụ án Săn lỗi Mạch (Sơ đồ thật không gợi ý!)</div>
         ${SCH_BUG_HUNTS.map((b, i) => {
           const solved = !!appState.solvedSchBugs?.[b.id];
           const act = i === activeBugIdx;
@@ -264,11 +598,10 @@ function renderBugHuntWorkspace() {
         }).join('')}
       </div>
 
-      <!-- Right: Interactive Bug Hunt SVG -->
       <div class="lg:col-span-8 rounded-2xl border border-cad-border bg-cad-panel p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cad-border pb-3">
           <div>
-            <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/35">${bug.track} • PHÂN TÍCH LỖI THỰC TẾ</span>
+            <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/35">${bug.track} • PHÂN TÍCH SƠ ĐỒ THẬT</span>
             <h3 class="text-base sm:text-lg font-bold text-white mt-1">${escapeHtml(bug.title)}</h3>
           </div>
           ${isSolved ? '<span class="text-xs font-mono font-bold text-emerald-400 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40">✓ Đã bắt đúng lỗi (+45 XP)</span>' : ''}
@@ -276,27 +609,10 @@ function renderBugHuntWorkspace() {
         <p class="text-xs sm:text-sm text-amber-100 bg-amber-500/10 border border-amber-500/30 rounded-xl p-3">${escapeHtml(bug.prompt)}</p>
 
         <div class="rounded-xl border border-cad-border bg-slate-950 p-3 overflow-x-auto">
-          <svg viewBox="0 0 560 250" class="w-full h-auto min-w-[440px] select-none">
-            <rect x="6" y="6" width="548" height="238" rx="8" fill="#0b1220" stroke="#334155" stroke-width="1.5" />
-            <!-- Connecting schematic wires between zones -->
-            <line x1="130" y1="130" x2="430" y2="130" stroke="#475569" stroke-width="2.5" stroke-dasharray="6 4" />
-            <text x="280" y="34" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#94a3b8">NHẤP TRỰC TIẾP VÀO KHỐI CHỨA LỖI KỸ THUẬT</text>
-            ${bug.zones.map(z => {
-              const isTrueBug = z.id === bug.bugTarget;
-              const highlightSolved = isSolved && isTrueBug;
-              const strokeCol = highlightSolved ? '#10b981' : '#38bdf8';
-              const fillCol = highlightSolved ? 'rgba(16,185,129,0.2)' : 'rgba(30,41,59,0.92)';
-              const lines = z.sub.split('\n');
-              return `
-                <g class="bug-zone-g cursor-pointer" data-zone-id="${z.id}">
-                  <rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="8" fill="${fillCol}" stroke="${strokeCol}" stroke-width="${highlightSolved ? '2.8' : '1.8'}" />
-                  <text x="${z.x + z.w / 2}" y="${z.y + 24}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="${highlightSolved ? '#34d399' : '#fde047'}">${escapeHtml(z.label)}</text>
-                  ${lines.map((ln, li) => `
-                    <text x="${z.x + z.w / 2}" y="${z.y + 44 + li * 13}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#cbd5e1">${escapeHtml(ln)}</text>
-                  `).join('')}
-                </g>
-              `;
-            }).join('')}
+          <svg id="bughunt-svg" viewBox="0 0 560 226" class="w-full h-auto min-w-[440px] select-none ${isSolved ? 'bughunt-solved' : ''}">
+            <rect x="6" y="6" width="548" height="214" rx="8" fill="#0b1220" stroke="#334155" stroke-width="1.5" />
+            <text x="280" y="30" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#94a3b8">SOI KỸ KÝ HIỆU, TÊN CHÂN &amp; THÔNG SỐ — NHẤP VÀO KHỐI CHỨA LỖI</text>
+            ${bug.diagramSvg}
           </svg>
         </div>
 
@@ -310,15 +626,15 @@ function renderBugHuntWorkspace() {
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
             <div class="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/35">
               <div class="font-mono font-bold text-rose-400 mb-1">1. CHẨN ĐOÁN LỖI</div>
-              <p class="text-slate-200 leading-relaxed">${escapeHtml(bug.diagnosis)}</p>
+              <p class="text-slate-200 leading-relaxed">${annotateGlossaryHtml(bug.diagnosis)}</p>
             </div>
             <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/35">
               <div class="font-mono font-bold text-amber-400 mb-1">2. HẬU QUẢ VẬT LÝ</div>
-              <p class="text-slate-200 leading-relaxed">${escapeHtml(bug.consequence)}</p>
+              <p class="text-slate-200 leading-relaxed">${annotateGlossaryHtml(bug.consequence)}</p>
             </div>
             <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/35">
               <div class="font-mono font-bold text-emerald-400 mb-1">3. CÁCH SỬA CHUẨN</div>
-              <p class="text-slate-200 leading-relaxed">${escapeHtml(bug.fix)}</p>
+              <p class="text-slate-200 leading-relaxed">${annotateGlossaryHtml(bug.fix)}</p>
             </div>
           </div>
         ` : ''}
@@ -327,29 +643,71 @@ function renderBugHuntWorkspace() {
   `;
 }
 
-function bindStudioTopEvents() {
+function bindStudioEvents() {
   const sec = document.getElementById('view-schematic');
   if (!sec) return;
 
   sec.querySelectorAll('.studio-mode-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      studioMode = btn.dataset.studioMode;
-      renderSchematicView();
-    });
+    btn.addEventListener('click', () => { studioMode = btn.dataset.studioMode; renderSchematicView(); });
   });
 
+  // Sandbox events
+  sec.querySelectorAll('.sb-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => { sandboxTab = btn.dataset.sbTab; renderSchematicView(); });
+  });
+  sec.querySelector('#sb-volt')?.addEventListener('input', e => { sbVolt = parseFloat(e.target.value); updateSandboxBody(); });
+  sec.querySelector('#sb-res')?.addEventListener('input', e => { sbRes = parseFloat(e.target.value); updateSandboxBody(); });
+  sec.querySelectorAll('.sb-preset-btn').forEach(b => {
+    b.addEventListener('click', () => { sbVolt = parseFloat(b.dataset.presetV); sbRes = parseFloat(b.dataset.presetR); updateSandboxBody(); });
+  });
+  sec.querySelectorAll('.sp-mode-btn').forEach(b => {
+    b.addEventListener('click', () => { spMode = b.dataset.spMode; updateSandboxBody(); });
+  });
+  sec.querySelector('#sp-r1')?.addEventListener('input', e => { spR1 = Math.max(10, parseFloat(e.target.value) || 1000); updateSandboxBody(); });
+  sec.querySelector('#sp-r2')?.addEventListener('input', e => { spR2 = Math.max(10, parseFloat(e.target.value) || 2000); updateSandboxBody(); });
+  sec.querySelectorAll('.rc-mode-btn').forEach(b => {
+    b.addEventListener('click', () => { rcSimMode = b.dataset.rcMode; updateSandboxBody(); });
+  });
+  sec.querySelector('#rc-sim-r')?.addEventListener('input', e => { rcSimR = Math.max(1, parseFloat(e.target.value) || 10); updateSandboxBody(); });
+  sec.querySelector('#rc-sim-c')?.addEventListener('input', e => { rcSimC = Math.max(1, parseFloat(e.target.value) || 100); updateSandboxBody(); });
+  sec.querySelectorAll('.res-band-sel').forEach(sel => {
+    sel.addEventListener('change', e => { colorBand[sel.dataset.band] = e.target.value; updateSandboxBody(); });
+  });
+  sec.querySelector('#dec-smd-in')?.addEventListener('input', e => {
+    smdCodeInput = e.target.value;
+    const smdRes = decodeSmdResistor(smdCodeInput);
+    const out = document.getElementById('dec-smd-out');
+    if (out) out.innerHTML = smdRes.valid ? `<strong class="text-emerald-400">${formatOhm(smdRes.ohms)}</strong><div class="text-slate-400 mt-0.5">${escapeHtml(smdRes.explain)}</div>` : `<span class="text-rose-400">${escapeHtml(smdRes.error)}</span>`;
+  });
+  sec.querySelector('#dec-cap-in')?.addEventListener('input', e => {
+    capCodeInput = e.target.value;
+    const capRes = decodeCapCode(capCodeInput);
+    const out = document.getElementById('dec-cap-out');
+    if (out) out.innerHTML = capRes.valid ? `<strong class="text-sky-400">${capRes.nf >= 1000 ? capRes.uf.toFixed(2) + ' µF' : capRes.nf + ' nF'} (${capRes.uf} µF)</strong><div class="text-slate-400 mt-0.5">${escapeHtml(capRes.explain)}</div>` : `<span class="text-rose-400">${escapeHtml(capRes.error)}</span>`;
+  });
+  sec.querySelectorAll('.u-grp-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      unitGroup = b.dataset.ug;
+      unitFrom = unitGroup === 'cap' ? 'nF' : unitGroup === 'curr' ? 'mA' : 'kOhm';
+      updateSandboxBody();
+    });
+  });
+  sec.querySelector('#u-val-in')?.addEventListener('input', e => { unitVal = parseFloat(e.target.value) || 0; updateSandboxBody(); });
+  sec.querySelector('#u-from-sel')?.addEventListener('change', e => { unitFrom = e.target.value; updateSandboxBody(); });
+  sec.querySelectorAll('.bb-col-g').forEach(g => {
+    g.addEventListener('click', () => { bbSelectedCol = Number(g.dataset.bbCol); updateSandboxBody(); });
+  });
+
+  // Schematic Sheet events
   sec.querySelectorAll('.sch-sheet-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const sh = SCHEMATIC_SHEETS.find(s => s.id === btn.dataset.sheetId);
       if (!sh) return;
-      activeSheetId = sh.id;
-      selectedCompId = sh.defaultComp;
-      activeNet = null;
+      activeSheetId = sh.id; selectedCompId = sh.defaultComp; activeNet = null;
       renderSchematicView();
     });
   });
 
-  // Apply SVG layer visibility & highlight states
   const svg = sec.querySelector('#sch-svg');
   if (svg) {
     const blocks = svg.querySelector('#sch-blocks-layer');
@@ -388,60 +746,46 @@ function bindStudioTopEvents() {
   }
 
   sec.querySelectorAll('.sch-net-pill').forEach(btn => {
-    btn.addEventListener('click', () => {
-      activeNet = activeNet === btn.dataset.schNet ? null : btn.dataset.schNet;
-      renderSchematicView();
-    });
+    btn.addEventListener('click', () => { activeNet = activeNet === btn.dataset.schNet ? null : btn.dataset.schNet; renderSchematicView(); });
   });
-
-  sec.querySelector('#sch-clear-net')?.addEventListener('click', () => {
-    activeNet = null;
-    renderSchematicView();
-  });
-  sec.querySelector('#sch-toggle-blocks')?.addEventListener('change', e => {
-    showBlocks = e.target.checked;
-    const el = sec.querySelector('#sch-blocks-layer');
-    if (el) el.style.display = showBlocks ? '' : 'none';
-  });
-  sec.querySelector('#sch-toggle-flow')?.addEventListener('change', e => {
-    showFlow = e.target.checked;
-    const el = sec.querySelector('#sch-flow-layer');
-    if (el) el.style.display = showFlow ? '' : 'none';
-  });
-  sec.querySelector('#sch-theme-btn')?.addEventListener('click', () => {
-    classicBg = !classicBg;
-    renderSchematicView();
-  });
+  sec.querySelector('#sch-clear-net')?.addEventListener('click', () => { activeNet = null; renderSchematicView(); });
+  sec.querySelector('#sch-toggle-blocks')?.addEventListener('change', e => { showBlocks = e.target.checked; const el = sec.querySelector('#sch-blocks-layer'); if (el) el.style.display = showBlocks ? '' : 'none'; });
+  sec.querySelector('#sch-toggle-flow')?.addEventListener('change', e => { showFlow = e.target.checked; const el = sec.querySelector('#sch-flow-layer'); if (el) el.style.display = showFlow ? '' : 'none'; });
+  sec.querySelector('#sch-theme-btn')?.addEventListener('click', () => { classicBg = !classicBg; renderSchematicView(); });
 
   // Bug Hunt events
   sec.querySelectorAll('.bug-case-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      activeBugIdx = Number(btn.dataset.bugIdx);
-      renderSchematicView();
-    });
+    btn.addEventListener('click', () => { activeBugIdx = Number(btn.dataset.bugIdx); renderSchematicView(); });
   });
-
-  sec.querySelectorAll('.bug-zone-g').forEach(g => {
-    g.addEventListener('click', () => {
-      const bug = SCH_BUG_HUNTS[activeBugIdx];
-      if (!bug) return;
-      if (g.dataset.zoneId === bug.bugTarget) {
-        const first = !appState.solvedSchBugs?.[bug.id];
-        if (!appState.solvedSchBugs) appState.solvedSchBugs = {};
-        appState.solvedSchBugs[bug.id] = true;
-        delete bugWrongAttempts[bug.id];
-        saveState();
-        if (first) showToast(`Bắt trúng lỗi kỹ thuật! ${bug.title} (+45 XP)`, 'success');
-        renderSchematicView();
-      } else {
-        bugWrongAttempts[bug.id] = 'Khối này đã được thiết kế đúng chuẩn! Hãy đọc kỹ triệu chứng và soi lại khu vực còn lại.';
-        showToast('Khối này vẫn bình thường — hãy kiểm tra khối khác!', 'warn');
-        renderSchematicView();
+  const bhSvg = sec.querySelector('#bughunt-svg');
+  if (bhSvg) {
+    const bug = SCH_BUG_HUNTS[activeBugIdx];
+    const isSolved = !!appState.solvedSchBugs?.[bug?.id];
+    bhSvg.querySelectorAll('.bug-zone-g').forEach(g => {
+      if (isSolved && g.dataset.zoneId === bug.bugTarget) {
+        const outerRect = g.querySelector('rect');
+        if (outerRect) { outerRect.setAttribute('stroke', '#10b981'); outerRect.setAttribute('stroke-width', '3'); outerRect.setAttribute('fill', 'rgba(16,185,129,0.16)'); }
       }
+      g.addEventListener('click', () => {
+        if (!bug) return;
+        if (g.dataset.zoneId === bug.bugTarget) {
+          const first = !appState.solvedSchBugs?.[bug.id];
+          if (!appState.solvedSchBugs) appState.solvedSchBugs = {};
+          appState.solvedSchBugs[bug.id] = true;
+          delete bugWrongAttempts[bug.id];
+          saveState();
+          if (first) showToast(`Bắt trúng lỗi kỹ thuật! ${bug.title} (+45 XP)`, 'success');
+          renderSchematicView();
+        } else {
+          bugWrongAttempts[bug.id] = 'Khối này hoạt động đúng chuẩn! Hãy soi kỹ lại ký hiệu chân, tên Net hoặc thông số linh kiện của các khối còn lại.';
+          showToast('Khối này vẫn chuẩn — hãy soi kỹ khối khác!', 'warn');
+          renderSchematicView();
+        }
+      });
     });
-  });
+  }
 
-  // Theory tabs
+  // Theory Hub tabs
   sec.querySelectorAll('.theory-tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       activeTheoryTab = btn.dataset.theory;
@@ -454,6 +798,13 @@ function bindStudioTopEvents() {
       renderTheoryTabContent();
     });
   });
+}
+
+function updateSandboxBody() {
+  const wrap = document.getElementById('sandbox-body');
+  if (!wrap) return;
+  wrap.innerHTML = sandboxTab === 'dc_led' ? renderSandboxDcLed() : sandboxTab === 'series' ? renderSandboxSeriesRc() : renderSandboxDecoder();
+  bindStudioEvents();
 }
 
 function renderTheoryTabContent() {
@@ -490,16 +841,15 @@ function renderTheoryTabContent() {
               <span class="text-xs font-mono text-slate-400 bg-cad-panel px-2.5 py-1 rounded-lg border border-cad-border">${escapeHtml(cur.unit)}</span>
             </div>
             <div class="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs sm:text-sm text-amber-100 leading-relaxed">
-              <strong class="text-amber-300">Trực giác:</strong> ${escapeHtml(cur.analogy)}
+              <strong class="text-amber-300">Trực giác:</strong> ${annotateGlossaryHtml(cur.analogy)}
             </div>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed"><strong class="text-white">Bản chất kỹ thuật:</strong> ${escapeHtml(cur.physics)}</p>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed"><strong class="text-white">Bản chất kỹ thuật:</strong> ${annotateGlossaryHtml(cur.physics)}</p>
             <ul class="space-y-1.5 text-xs sm:text-sm text-slate-300">
-              ${cur.uses.map(u => `<li class="flex items-start gap-2"><span class="text-emerald-400 font-bold">•</span><span>${escapeHtml(u)}</span></li>`).join('')}
+              ${cur.uses.map(u => `<li class="flex items-start gap-2"><span class="text-emerald-400 font-bold">•</span><span>${annotateGlossaryHtml(u)}</span></li>`).join('')}
             </ul>
             <div class="p-2.5 rounded-lg bg-cad-panel border border-slate-700 font-mono text-xs text-emerald-300">${escapeHtml(cur.formula)}</div>
           </div>
 
-          <!-- Interactive MCU + MOSFET 12V Fan Simulator -->
           <div class="p-4 rounded-xl bg-cad-bg border border-emerald-500/35 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -511,22 +861,10 @@ function renderTheoryTabContent() {
               }">${mosfetGateHigh ? 'GPIO = 3.3V (BẬT)' : 'GPIO = 0V (TẮT)'}</button>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center font-mono text-[11px]">
-              <div class="p-2 rounded-lg border ${mosfetGateHigh ? 'border-sky-400 bg-sky-500/15' : 'border-cad-border bg-cad-panel'}">
-                <div class="text-sky-300 font-bold">STM32 GPIO</div>
-                <div class="text-[10px] mt-0.5">${mosfetGateHigh ? '3.3V HIGH' : '0V LOW'}</div>
-              </div>
-              <div class="p-2 rounded-lg border ${mosfetGateHigh ? 'border-amber-400 bg-amber-500/15' : 'border-cad-border bg-cad-panel'}">
-                <div class="text-amber-300 font-bold">R_G 100Ω + 10k</div>
-                <div class="text-[10px] mt-0.5">Hạn dòng &amp; Kéo tắt</div>
-              </div>
-              <div class="p-2 rounded-lg border ${mosfetGateHigh ? 'border-emerald-400 bg-emerald-500/20' : 'border-cad-border bg-cad-panel'}">
-                <div class="text-white font-bold">AO3400A (N-MOS)</div>
-                <div class="text-[10px] mt-0.5 ${mosfetGateHigh ? 'text-emerald-300 font-bold' : 'text-rose-300'}">${mosfetGateHigh ? 'DẪN BÃO HÒA' : 'NGẮT (Hở)'}</div>
-              </div>
-              <div class="p-2 rounded-lg border ${mosfetGateHigh ? 'border-emerald-400 bg-emerald-500/15' : 'border-cad-border bg-cad-panel'}">
-                <div class="text-white font-bold">Quạt 12V + D_FB</div>
-                <div class="text-[10px] mt-0.5 ${mosfetGateHigh ? 'text-emerald-300 font-bold' : 'text-slate-400'}">${mosfetGateHigh ? 'QUAY (0.5A)' : 'DỪNG (0A)'}</div>
-              </div>
+              <div class="p-2 rounded-lg border ${mosfetGateHigh ? 'border-sky-400 bg-sky-500/15' : 'border-cad-border bg-cad-panel'}"><div class="text-sky-300 font-bold">STM32 GPIO</div><div class="text-[10px] mt-0.5">${mosfetGateHigh ? '3.3V HIGH' : '0V LOW'}</div></div>
+              <div class="p-2 rounded-lg border ${mosfetGateHigh ? 'border-amber-400 bg-amber-500/15' : 'border-cad-border bg-cad-panel'}"><div class="text-amber-300 font-bold">R_G 100Ω + 10k</div><div class="text-[10px] mt-0.5">Hạn dòng &amp; Kéo tắt</div></div>
+              <div class="p-2 rounded-lg border ${mosfetGateHigh ? 'border-emerald-400 bg-emerald-500/20' : 'border-cad-border bg-cad-panel'}"><div class="text-white font-bold">AO3400A (N-MOS)</div><div class="text-[10px] mt-0.5 ${mosfetGateHigh ? 'text-emerald-300 font-bold' : 'text-rose-300'}">${mosfetGateHigh ? 'DẪN BÃO HÒA' : 'NGẮT (Hở)'}</div></div>
+              <div class="p-2 rounded-lg border ${mosfetGateHigh ? 'border-emerald-400 bg-emerald-500/15' : 'border-cad-border bg-cad-panel'}"><div class="text-white font-bold">Quạt 12V + D_FB</div><div class="text-[10px] mt-0.5 ${mosfetGateHigh ? 'text-emerald-300 font-bold' : 'text-slate-400'}">${mosfetGateHigh ? 'QUAY (0.5A)' : 'DỪNG (0A)'}</div></div>
             </div>
           </div>
         </div>
@@ -535,10 +873,7 @@ function renderTheoryTabContent() {
     container.querySelectorAll('.basic-topic-btn').forEach(btn => {
       btn.addEventListener('click', () => { activeBasicTopic = btn.dataset.basicId; renderTheoryTabContent(); });
     });
-    container.querySelector('#toggle-mosfet-btn')?.addEventListener('click', () => {
-      mosfetGateHigh = !mosfetGateHigh;
-      renderTheoryTabContent();
-    });
+    container.querySelector('#toggle-mosfet-btn')?.addEventListener('click', () => { mosfetGateHigh = !mosfetGateHigh; renderTheoryTabContent(); });
   } else if (activeTheoryTab === 'datasheet') {
     const ds = DATASHEET_LAB.find(d => d.id === activeDatasheetId) || DATASHEET_LAB[0];
     container.innerHTML = `
@@ -551,10 +886,7 @@ function renderTheoryTabContent() {
       </div>
       <div class="p-4 rounded-xl bg-cad-bg border border-cad-border space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <span class="text-[10px] font-mono text-amber-400 uppercase">${escapeHtml(ds.category)}</span>
-            <h4 class="text-base font-bold text-white">${escapeHtml(ds.part)}</h4>
-          </div>
+          <div><span class="text-[10px] font-mono text-amber-400 uppercase">${escapeHtml(ds.category)}</span><h4 class="text-base font-bold text-white">${escapeHtml(ds.part)}</h4></div>
           <span class="text-xs text-slate-400">${escapeHtml(ds.summary)}</span>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -563,24 +895,18 @@ function renderTheoryTabContent() {
             const badge = r.level === 'danger' ? 'text-rose-300' : r.level === 'warn' ? 'text-amber-300' : 'text-emerald-300';
             return `
               <div class="p-3.5 rounded-xl border ${cls} space-y-1.5">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-bold text-white">${escapeHtml(r.key)}</span>
-                  <span class="font-mono text-xs font-bold ${badge}">${escapeHtml(r.val)}</span>
-                </div>
-                <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(r.note)}</p>
+                <div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-white">${escapeHtml(r.key)}</span><span class="font-mono text-xs font-bold ${badge}">${escapeHtml(r.val)}</span></div>
+                <p class="text-xs text-slate-300 leading-relaxed">${annotateGlossaryHtml(r.note)}</p>
               </div>
             `;
           }).join('')}
         </div>
       </div>
     `;
-    container.querySelectorAll('.ds-sel-btn').forEach(b => {
-      b.addEventListener('click', () => { activeDatasheetId = b.dataset.dsId; renderTheoryTabContent(); });
-    });
+    container.querySelectorAll('.ds-sel-btn').forEach(b => b.addEventListener('click', () => { activeDatasheetId = b.dataset.dsId; renderTheoryTabContent(); }));
   } else if (activeTheoryTab === 'bringup') {
     const wf = SCOPE_WAVEFORMS.find(w => w.id === activeScopeId) || SCOPE_WAVEFORMS[0];
     container.innerHTML = `
-      <!-- Interactive Oscilloscope Waveform Lab -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div class="lg:col-span-7 p-4 rounded-xl bg-cad-bg border border-sky-500/35 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -608,22 +934,17 @@ function renderTheoryTabContent() {
             </svg>
           </div>
           <div class="p-3 rounded-lg text-xs leading-relaxed ${scopeShowBad ? 'bg-rose-500/10 border border-rose-500/30 text-rose-100' : 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-100'}">
-            <strong>Phân tích:</strong> ${escapeHtml(scopeShowBad ? wf.badDesc : wf.goodDesc)}
-            <div class="mt-1.5 text-amber-300"><strong>Cách khắc phục:</strong> ${escapeHtml(wf.fix)}</div>
+            <strong>Phân tích:</strong> ${annotateGlossaryHtml(scopeShowBad ? wf.badDesc : wf.goodDesc)}
+            <div class="mt-1.5 text-amber-300"><strong>Cách khắc phục:</strong> ${annotateGlossaryHtml(wf.fix)}</div>
           </div>
         </div>
-
-        <!-- 6-Step Safe Board Bring-up -->
         <div class="lg:col-span-5 p-4 rounded-xl bg-cad-bg border border-cad-border space-y-2.5">
-          <div class="text-xs font-mono uppercase tracking-wider text-emerald-400">Quy trình Board Bring-up 6 Bước (Chống khói trắng)</div>
+          <div class="text-xs font-mono uppercase tracking-wider text-emerald-400">Quy trình Board Bring-up 6 Bước</div>
           <div class="space-y-2">
             ${BRINGUP_STEPS.map(s => `
               <div class="p-2.5 rounded-lg bg-cad-panel border border-cad-border flex items-start gap-2.5 text-xs">
                 <span class="font-mono font-bold text-amber-400 shrink-0">${s.num}</span>
-                <div>
-                  <div class="font-bold text-white">${escapeHtml(s.title)}</div>
-                  <p class="text-slate-400 mt-0.5 leading-relaxed">${escapeHtml(s.desc)}</p>
-                </div>
+                <div><div class="font-bold text-white">${escapeHtml(s.title)}</div><p class="text-slate-400 mt-0.5 leading-relaxed">${annotateGlossaryHtml(s.desc)}</p></div>
               </div>
             `).join('')}
           </div>
@@ -632,13 +953,10 @@ function renderTheoryTabContent() {
     `;
     container.querySelector('#scope-good-btn')?.addEventListener('click', () => { scopeShowBad = false; renderTheoryTabContent(); });
     container.querySelector('#scope-bad-btn')?.addEventListener('click', () => { scopeShowBad = true; renderTheoryTabContent(); });
-    container.querySelectorAll('.wf-sel-btn').forEach(b => {
-      b.addEventListener('click', () => { activeScopeId = b.dataset.wfId; renderTheoryTabContent(); });
-    });
+    container.querySelectorAll('.wf-sel-btn').forEach(b => b.addEventListener('click', () => { activeScopeId = b.dataset.wfId; renderTheoryTabContent(); }));
   } else if (activeTheoryTab === 'math') {
     container.innerHTML = `
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
-        <!-- Voltage Divider -->
         <div class="p-4 rounded-xl bg-cad-bg border border-sky-500/35 space-y-2.5">
           <div class="font-mono uppercase text-sky-400 font-bold">1. Cầu phân áp &amp; Trở kháng ADC</div>
           <div class="grid grid-cols-3 gap-2">
@@ -648,7 +966,6 @@ function renderTheoryTabContent() {
           </div>
           <div id="vd-out-box" class="p-2.5 rounded-lg bg-cad-panel border border-cad-border font-mono space-y-1"></div>
         </div>
-        <!-- LED Resistor -->
         <div class="p-4 rounded-xl bg-cad-bg border border-emerald-500/35 space-y-2.5">
           <div class="font-mono uppercase text-emerald-400 font-bold">2. Điện trở hạn dòng LED (E24)</div>
           <div class="grid grid-cols-3 gap-2">
@@ -658,7 +975,6 @@ function renderTheoryTabContent() {
           </div>
           <div id="led-out-box" class="p-2.5 rounded-lg bg-cad-panel border border-cad-border font-mono space-y-1"></div>
         </div>
-        <!-- RC Filter -->
         <div class="p-4 rounded-xl bg-cad-bg border border-purple-500/35 space-y-2.5">
           <div class="font-mono uppercase text-purple-400 font-bold">3. Mạch lọc RC &amp; Trễ Reset</div>
           <div class="grid grid-cols-2 gap-2">
@@ -670,60 +986,27 @@ function renderTheoryTabContent() {
       </div>
     `;
     const runMath = () => {
-      const vd = computeVoltageDivider({
-        vin: document.getElementById('vd-vin')?.value,
-        r1K: document.getElementById('vd-r1')?.value,
-        r2K: document.getElementById('vd-r2')?.value
-      });
+      const vd = computeVoltageDivider({ vin: document.getElementById('vd-vin')?.value, r1K: document.getElementById('vd-r1')?.value, r2K: document.getElementById('vd-r2')?.value });
       const vdEl = document.getElementById('vd-out-box');
       if (vdEl) {
-        const warn = vd.vout > 3.3 ? '<span class="text-rose-400">Vượt 3.3V — nguy hiểm cho ADC!</span>' :
-                     vd.rthK > 10 ? '<span class="text-amber-300">R_th > 10kΩ — thêm tụ 10nF vào ADC!</span>' :
-                     '<span class="text-emerald-400">Đạt chuẩn STM32 ADC 3.3V</span>';
+        const warn = vd.vout > 3.3 ? '<span class="text-rose-400">Vượt 3.3V — nguy hiểm ADC!</span>' : vd.rthK > 10 ? '<span class="text-amber-300">R_th > 10kΩ — thêm tụ 10nF!</span>' : '<span class="text-emerald-400">Đạt chuẩn STM32 ADC 3.3V</span>';
         vdEl.innerHTML = `<div class="text-emerald-300 font-bold">V_out = ${vd.vout.toFixed(2)} V • R_th = ${vd.rthK.toFixed(2)} kΩ</div><div class="text-slate-400">I = ${vd.currMa.toFixed(2)} mA • P = ${vd.pMw.toFixed(1)} mW</div><div>${warn}</div>`;
       }
-      const led = computeLedResistor({
-        vcc: document.getElementById('led-vcc')?.value,
-        vf: document.getElementById('led-vf')?.value,
-        mA: document.getElementById('led-ma')?.value
-      });
+      const led = computeLedResistor({ vcc: document.getElementById('led-vcc')?.value, vf: document.getElementById('led-vf')?.value, mA: document.getElementById('led-ma')?.value });
       const ledEl = document.getElementById('led-out-box');
-      if (ledEl) {
-        ledEl.innerHTML = led.valid
-          ? `<div class="text-emerald-300 font-bold">R tính = ${Math.round(led.rCalc)} Ω → E24: <span class="text-amber-300">${formatOhm(led.rStd)}</span></div><div class="text-slate-400">I thực ≈ ${led.iActualMa.toFixed(2)} mA • P ≈ ${led.pMw.toFixed(1)} mW</div>`
-          : `<div class="text-rose-400">${led.error}</div>`;
-      }
-      const rc = computeRcFilter({
-        rK: document.getElementById('rc-r')?.value,
-        cNf: document.getElementById('rc-c')?.value
-      });
+      if (ledEl) ledEl.innerHTML = led.valid ? `<div class="text-emerald-300 font-bold">R tính = ${Math.round(led.rCalc)} Ω → E24: <span class="text-amber-300">${formatOhm(led.rStd)}</span></div><div class="text-slate-400">I thực ≈ ${led.iActualMa.toFixed(2)} mA • P ≈ ${led.pMw.toFixed(1)} mW</div>` : `<div class="text-rose-400">${led.error}</div>`;
+      const rc = computeRcFilter({ rK: document.getElementById('rc-r')?.value, cNf: document.getElementById('rc-c')?.value });
       const rcEl = document.getElementById('rc-out-box');
-      if (rcEl) {
-        const fcTxt = rc.fcHz >= 1000 ? `${(rc.fcHz / 1000).toFixed(2)} kHz` : `${rc.fcHz.toFixed(1)} Hz`;
-        rcEl.innerHTML = `<div class="text-purple-300 font-bold">τ = ${rc.tauMs.toFixed(2)} ms • t(90%) = ${rc.t90Ms.toFixed(2)} ms</div><div class="text-sky-300">Tần số cắt f_c (−3dB) = ${fcTxt}</div>`;
-      }
+      if (rcEl) rcEl.innerHTML = `<div class="text-purple-300 font-bold">τ = ${rc.tauMs.toFixed(2)} ms • t(90%) = ${rc.t90Ms.toFixed(2)} ms</div><div class="text-sky-300">f_c (−3dB) = ${rc.fcHz >= 1000 ? (rc.fcHz / 1000).toFixed(2) + ' kHz' : rc.fcHz.toFixed(1) + ' Hz'}</div>`;
     };
-    ['vd-vin', 'vd-r1', 'vd-r2', 'led-vcc', 'led-vf', 'led-ma', 'rc-r', 'rc-c'].forEach(id => {
-      document.getElementById(id)?.addEventListener('input', runMath);
-    });
+    ['vd-vin', 'vd-r1', 'vd-r2', 'led-vcc', 'led-vf', 'led-ma', 'rc-r', 'rc-c'].forEach(id => document.getElementById(id)?.addEventListener('input', runMath));
     runMath();
   } else if (activeTheoryTab === 'glossary') {
-    const cats = [
-      ['all', `Tất cả (${GLOSSARY_TERMS.length})`],
-      ['basic', 'Điện & Đo lường'],
-      ['analog', 'Analog & Nguồn'],
-      ['comm', 'Giao tiếp MCU'],
-      ['altium', 'SMD & Altium'],
-      ['highspeed', 'SI/PI & Debug']
-    ];
+    const cats = [['all', `Tất cả (${GLOSSARY_TERMS.length})`], ['basic', 'Điện & Đo lường'], ['analog', 'Analog & Nguồn'], ['comm', 'Giao tiếp MCU'], ['altium', 'SMD & Altium'], ['highspeed', 'SI/PI & Debug']];
     container.innerHTML = `
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div class="flex flex-wrap gap-1.5" id="glossary-cat-wrap">
-          ${cats.map(([cid, clabel]) => `
-            <button type="button" data-gcat="${cid}" class="glossary-cat-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
-              activeGlossaryCat === cid ? 'bg-sky-500/20 text-sky-300 border-sky-500/50' : 'bg-cad-bg text-slate-300 border-cad-border hover:text-white'
-            }">${clabel}</button>
-          `).join('')}
+        <div class="flex flex-wrap gap-1.5">
+          ${cats.map(([cid, clabel]) => `<button type="button" data-gcat="${cid}" class="glossary-cat-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${activeGlossaryCat === cid ? 'bg-sky-500/20 text-sky-300 border-sky-500/50' : 'bg-cad-bg text-slate-300 border-cad-border hover:text-white'}">${clabel}</button>`).join('')}
         </div>
         <div class="relative w-full md:w-72">
           <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
@@ -733,66 +1016,36 @@ function renderTheoryTabContent() {
       <div id="glossary-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
     `;
     renderGlossaryGrid();
-    // IME-safe input listener (never recreates input DOM)
-    document.getElementById('glossary-search-input')?.addEventListener('input', e => {
-      glossaryQuery = e.target.value;
-      renderGlossaryGrid();
-    });
+    document.getElementById('glossary-search-input')?.addEventListener('input', e => { glossaryQuery = e.target.value; renderGlossaryGrid(); });
     container.querySelectorAll('.glossary-cat-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         activeGlossaryCat = btn.dataset.gcat;
         container.querySelectorAll('.glossary-cat-btn').forEach(b => {
           const act = b.dataset.gcat === activeGlossaryCat;
-          b.className = `glossary-cat-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
-            act ? 'bg-sky-500/20 text-sky-300 border-sky-500/50' : 'bg-cad-bg text-slate-300 border-cad-border hover:text-white'
-          }`;
+          b.className = `glossary-cat-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${act ? 'bg-sky-500/20 text-sky-300 border-sky-500/50' : 'bg-cad-bg text-slate-300 border-cad-border hover:text-white'}`;
         });
         renderGlossaryGrid();
       });
     });
   } else if (activeTheoryTab === 'mcu') {
-    const goals = [['all', 'Tất cả'], ['beginner', 'Nhập môn'], ['iot', 'IoT Wi-Fi'], ['industrial', 'Công nghiệp'], ['lowpower', 'Siêu tiết kiệm pin']];
+    const goals = [['all', 'Tất cả'], ['beginner', 'Nhập môn'], ['iot', 'IoT Wi-Fi'], ['industrial', 'Công nghiệp'], ['lowpower', 'Pin siêu lâu']];
     const list = MCU_FAMILIES.filter(m => activeMcuGoal === 'all' || m.goal === activeMcuGoal);
     container.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h4 class="text-sm font-bold text-white">So sánh 5 họ Vi điều khiển (MCU) phổ biến nhất</h4>
-        <div class="flex flex-wrap gap-1.5">
-          ${goals.map(([gid, lbl]) => `
-            <button type="button" data-mcugoal="${gid}" class="mcu-goal-btn px-2.5 py-1 rounded-lg text-xs font-medium border ${
-              activeMcuGoal === gid ? 'bg-amber-500/20 text-amber-300 border-amber-500/50' : 'bg-cad-bg text-slate-300 border-cad-border'
-            }">${lbl}</button>
-          `).join('')}
-        </div>
+        <div class="flex flex-wrap gap-1.5">${goals.map(([gid, lbl]) => `<button type="button" data-mcugoal="${gid}" class="mcu-goal-btn px-2.5 py-1 rounded-lg text-xs font-medium border ${activeMcuGoal === gid ? 'bg-amber-500/20 text-amber-300 border-amber-500/50' : 'bg-cad-bg text-slate-300 border-cad-border'}">${lbl}</button>`).join('')}</div>
       </div>
       <div class="overflow-x-auto rounded-xl border border-cad-border">
         <table class="w-full text-left text-xs border-collapse">
-          <thead class="bg-cad-elevated text-slate-300 uppercase font-mono">
-            <tr><th class="py-2.5 px-3">Họ MCU</th><th class="py-2.5 px-3">Áp</th><th class="py-2.5 px-3">PCB</th><th class="py-2.5 px-3">Điểm mạnh</th></tr>
-          </thead>
+          <thead class="bg-cad-elevated text-slate-300 uppercase font-mono"><tr><th class="py-2.5 px-3">Họ MCU</th><th class="py-2.5 px-3">Áp</th><th class="py-2.5 px-3">PCB</th><th class="py-2.5 px-3">Điểm mạnh</th></tr></thead>
           <tbody class="divide-y divide-cad-border bg-cad-bg text-slate-300">
-            ${list.map(m => `
-              <tr>
-                <td class="py-2.5 px-3 font-semibold text-white whitespace-nowrap">${escapeHtml(m.name)}</td>
-                <td class="py-2.5 px-3 font-mono text-amber-300 whitespace-nowrap">${escapeHtml(m.volt)}</td>
-                <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-cad-panel border border-cad-border font-mono text-emerald-300">${escapeHtml(m.pcbLevel)}</span></td>
-                <td class="py-2.5 px-3 leading-relaxed">${escapeHtml(m.strength)}</td>
-              </tr>
-            `).join('')}
+            ${list.map(m => `<tr><td class="py-2.5 px-3 font-semibold text-white whitespace-nowrap">${escapeHtml(m.name)}</td><td class="py-2.5 px-3 font-mono text-amber-300 whitespace-nowrap">${escapeHtml(m.volt)}</td><td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-cad-panel border border-cad-border font-mono text-emerald-300">${escapeHtml(m.pcbLevel)}</span></td><td class="py-2.5 px-3 leading-relaxed">${escapeHtml(m.strength)}</td></tr>`).join('')}
           </tbody>
         </table>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
-        ${MCU_PINS_TABLE.map(([g, p, d]) => `
-          <div class="p-3 rounded-xl bg-cad-bg border border-cad-border space-y-1">
-            <div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-white">${g}</span><span class="text-[11px] font-mono text-sky-400">${p}</span></div>
-            <p class="text-xs text-slate-400 leading-relaxed">${d}</p>
-          </div>
-        `).join('')}
-      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">${MCU_PINS_TABLE.map(([g, p, d]) => `<div class="p-3 rounded-xl bg-cad-bg border border-cad-border space-y-1"><div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-white">${g}</span><span class="text-[11px] font-mono text-sky-400">${p}</span></div><p class="text-xs text-slate-400 leading-relaxed">${d}</p></div>`).join('')}</div>
     `;
-    container.querySelectorAll('.mcu-goal-btn').forEach(b => {
-      b.addEventListener('click', () => { activeMcuGoal = b.dataset.mcugoal; renderTheoryTabContent(); });
-    });
+    container.querySelectorAll('.mcu-goal-btn').forEach(b => b.addEventListener('click', () => { activeMcuGoal = b.dataset.mcugoal; renderTheoryTabContent(); }));
   } else {
     container.innerHTML = `
       <div class="grid grid-cols-1 md:grid-cols-5 gap-3 text-xs">
@@ -818,10 +1071,7 @@ function renderGlossaryGrid() {
   });
   grid.innerHTML = filtered.length ? filtered.map(item => `
     <div class="p-3.5 rounded-xl bg-cad-bg border border-cad-border hover:border-sky-500/40 transition space-y-1">
-      <div class="flex items-center justify-between gap-2">
-        <span class="font-mono font-bold text-xs sm:text-sm text-amber-400">${escapeHtml(item.term)}</span>
-        <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cad-panel border border-cad-border text-slate-400">${escapeHtml(item.cat.toUpperCase())}</span>
-      </div>
+      <div class="flex items-center justify-between gap-2"><span class="font-mono font-bold text-xs sm:text-sm text-amber-400">${escapeHtml(item.term)}</span><span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cad-panel border border-cad-border text-slate-400">${escapeHtml(item.cat.toUpperCase())}</span></div>
       <div class="text-xs font-semibold text-sky-300">${escapeHtml(item.short)}</div>
       <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(item.desc)}</p>
     </div>
