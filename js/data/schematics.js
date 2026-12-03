@@ -1,0 +1,738 @@
+// 4 Interactive Schematic Sheets (Track 1 -> Track 4) + 8 Interactive Schematic Bug Hunt Challenges
+
+export const SCHEMATIC_SHEETS = [
+  {
+    id: 'ldo_mcu',
+    badge: 'TRACK 1–2',
+    title: 'Mạch 1: Nguồn LDO 3.3V & MCU STM32 + I2C',
+    subtitle: 'POWER_AND_MCU_CORE.SchDoc',
+    defaultComp: 'J1',
+    nets: [
+      { id: 'VBUS_5V', cls: 'border-pink-500/40 bg-pink-500/15 text-pink-300' },
+      { id: '+5V', cls: 'border-red-500/40 bg-red-500/15 text-red-300' },
+      { id: '+3V3', cls: 'border-amber-500/40 bg-amber-500/15 text-amber-300' },
+      { id: 'GND', cls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300' },
+      { id: 'nRST', cls: 'border-sky-500/40 bg-sky-500/15 text-sky-300' },
+      { id: 'I2C_SDA', cls: 'border-purple-500/40 bg-purple-500/15 text-purple-300' },
+      { id: 'I2C_SCL', cls: 'border-indigo-500/40 bg-indigo-500/15 text-indigo-300' }
+    ],
+    netInfo: {
+      'VBUS_5V': 'Net VBUS_5V (Trước cầu chì F1): Đường nguồn thô từ chân 1 cổng USB J1 đi vào đầu vào cầu chì F1. Hai đầu linh kiện nối tiếp BẮT BUỘC phải là 2 Net riêng biệt!',
+      '+5V': 'Net +5V (Sau cầu chì F1): Đường nguồn 5V đã qua bảo vệ quá dòng F1 → nạp tụ lọc C1 → cấp vào chân IN của IC ổn áp U1.',
+      '+3V3': 'Net +3V3: Nguồn chính sau ổn áp U1 (chân OUT) → qua tụ lọc cao tần C2 → cấp cho LED báo nguồn R1, điện trở kéo lên R2/R3/R4 và chân VDD của MCU U2.',
+      'GND': 'Net GND: Mạng tham chiếu 0V toàn mạch, gom dòng hồi tiếp từ tất cả các khối về một điểm chung.',
+      'nRST': 'Net nRST (Active-Low): Tín hiệu Reset trễ RC tạo bởi R2–C3, nối vào chân nRST của vi điều khiển U2.',
+      'I2C_SDA': 'Net I2C_SDA: Dữ liệu nối tiếp 2 chiều kiểu Open-Drain, kéo lên +3V3 qua R3 (4.7kΩ). Dây cắt qua dây R4 không có chấm Junction = chỉ bắt chéo!',
+      'I2C_SCL': 'Net I2C_SCL: Xung nhịp đồng bộ I2C kiểu Open-Drain, kéo lên +3V3 qua R4 (4.7kΩ) và nối vào chân SCL của STM32.',
+      'LED_A': 'Net LED_A (Anode LED1): Nằm sau R1 (330Ω) nên là Net độc lập với +3V3; điện áp tại đây ≈ 2.0V.'
+    },
+    missions: [
+      { id: 'sm-1', targetComps: ['R3', 'R4'], text: 'Nhấp vào một điện trở kéo lên (R3 hoặc R4) bắt buộc cho bus I2C Open-Drain.' },
+      { id: 'sm-2', targetComps: ['RST_BLK'], text: 'Nhấp vào cụm linh kiện tạo trễ khởi động (τ = R × C) cho chân nRST.' },
+      { id: 'sm-3', targetComps: ['C2'], text: 'Nhấp vào tụ lọc nhiễu cao tần 100nF (Decoupling) ngay ngõ ra +3V3.' }
+    ],
+    components: {
+      J1: { block: 'KHỐI 1: NGÕ VÀO & BẢO VỆ', title: 'J1 — Đầu nối nguồn USB-5V', role: 'Cung cấp nguồn DC +5V và tham chiếu đất GND từ bên ngoài vào bo mạch.', theory: 'Ngõ vào luôn đặt ở mép TRÁI trang Schematic. Chân 1 vào nhánh nguồn dương, chân 2 xuống bus GND.', formula: 'V_in = 5.0V DC • I_max ≤ 500 mA (USB 2.0)', pitfall: 'Không đặt nhầm tên Net +5V lên cả 2 đầu cầu chì F1, nếu không Altium sẽ nối tắt bỏ qua cầu chì!' },
+      F1: { block: 'KHỐI 1: NGÕ VÀO & BẢO VỆ', title: 'F1 — Cầu chì tự phục hồi (PTC 500mA)', role: 'Tự tăng điện trở ngắt dòng khi mạch phía sau bị chập, bảo vệ cổng USB máy tính.', theory: 'Khi dòng vượt I_trip, polymer bên trong nóng lên và giãn nở làm điện trở tăng vọt hàng nghìn lần.', formula: 'I_hold = 500 mA • Tách 2 Net: VBUS_5V → F1 → +5V', pitfall: 'Gán chung 1 Net Label ở 2 đầu F1 sẽ làm vô hiệu hóa bảo vệ.' },
+      C1: { block: 'KHỐI 2: ỔN ÁP LDO & LỌC NGUỒN', title: 'C1 — Tụ lọc nguồn đầu vào (Bulk 10µF)', role: 'Dự trữ năng lượng và làm phẳng sụt áp đột ngột trước chân IN của IC ổn áp.', theory: 'Chống biến thiên điện áp theo I = C·(dV/dt). Cần chọn X5R/X7R và V_rated ≥ 16V để tránh suy giảm DC Bias.', formula: 'V_rated ≥ 2 × 5V → Chọn ≥ 16V X7R', pitfall: 'Chọn tụ 6.3V vỏ 0402 Y5V khiến dung lượng thật tụt mất 70%.' },
+      U1: { block: 'KHỐI 2: ỔN ÁP LDO & LỌC NGUỒN', title: 'U1 — IC Ổn áp tuyến tính AMS1117-3.3', role: 'Hạ áp ổn định từ +5V xuống +3.3V siêu sạch nhiễu cho STM32.', theory: 'LDO đốt phần áp dư thành nhiệt: P = (V_in − V_out) × I_load. Chỉ hiệu quả khi V_in gần V_out (5V→3.3V).', formula: 'P_loss = (5 − 3.3) × 0.2A = 0.34 W (Mát)', pitfall: 'Cấp 12V vào AMS1117 ở dòng 0.3A đốt 2.6W → quá nhiệt cháy chip ngay!' },
+      C2: { block: 'KHỐI 2: ỔN ÁP LDO & LỌC NGUỒN', title: 'C2 — Tụ lọc nhiễu cao tần (Decoupling 100nF)', role: 'Dập nhiễu xung cao tần và ổn định vòng hồi tiếp ngõ ra +3V3.', theory: 'Tụ gốm 100nF vỏ nhỏ có độ tự cảm ký sinh ESL rất thấp nên dẫn nhiễu MHz xuống GND cực hiệu quả.', formula: 'Z_C = 1 / (2πfC) • Đặt sát chân IC < 5 mm', pitfall: 'Đặt tụ 100nF xa chân IC làm tăng điện cảm đường đồng và mất tác dụng lọc.' },
+      LED_BLK: { block: 'KHỐI 3: CHỈ THỊ & RESET', title: 'R1 (330Ω) + LED1 — Chỉ thị nguồn 3.3V', role: 'Báo trạng thái nguồn +3V3 đã hoạt động ổn định khi cấp điện.', theory: 'LED có đặc tuyến phi tuyến nên BẮT BUỘC mắc nối tiếp điện trở hạn dòng R1.', formula: 'I_LED = (3.3 − 2.0) / 330Ω ≈ 3.9 mA', pitfall: 'Nối thẳng LED vào +3V3 không có R1 sẽ làm cháy LED tức thì.' },
+      RST_BLK: { block: 'KHỐI 3: CHỈ THỊ & RESET', title: 'R2 (10kΩ) + C3 (100nF) — Mạch trễ Reset RC', role: 'Giữ chân nRST ở mức 0V vài mili-giây lúc mới cấp điện để nguồn ổn định rồi mới kéo lên 3.3V cho MCU chạy.', theory: 'Tụ C3 nạp qua R2 theo đường cong mũ với hằng số thời gian τ = R × C.', formula: 'τ = 10kΩ × 100nF = 1.0 ms • t(90%) ≈ 2.3 ms', pitfall: 'Quên R2 kéo lên hoặc nối tắt C3 khiến MCU treo vĩnh viễn ở trạng thái Reset.' },
+      R3: { block: 'KHỐI 4: MCU & BUS I2C', title: 'R3 (4.7kΩ) — Điện trở kéo lên I2C_SDA', role: 'Đưa đường dữ liệu I2C_SDA lên mức logic HIGH (+3V3) khi không có chip nào kéo xuống.', theory: 'Chân I2C là kiểu Open-Drain chỉ kéo xuống 0V. Chú ý dây SDA đi ngang dây R4 không có chấm Junction = chỉ bắt chéo.', formula: 'R_pullup = 2.2kΩ – 4.7kΩ (100–400 kHz)', pitfall: 'Quên Pull-up hoặc dùng trở quá lớn (100kΩ) làm xung I2C bị cong và treo bus.' },
+      R4: { block: 'KHỐI 4: MCU & BUS I2C', title: 'R4 (4.7kΩ) — Điện trở kéo lên I2C_SCL', role: 'Kéo đường xung nhịp đồng bộ I2C_SCL lên mức +3V3 chuẩn Open-Drain.', theory: 'Cả 2 dây SDA và SCL đều cần trở kéo lên riêng để tạo cạnh lên sắc nét.', formula: 't_r ≈ 0.847 × R_pullup × C_bus', pitfall: 'Chỉ gắn Pull-up cho SDA mà quên SCL khiến xung Clock chết cứng ở 0V.' },
+      U2: { block: 'KHỐI 4: MCU & BUS I2C', title: 'U2 — Vi điều khiển trung tâm STM32 (3.3V)', role: 'Bộ não thực thi firmware và điều khiển ngoại vi qua bus I2C.', theory: 'Luôn kiểm tra 4 yếu tố sống còn của MCU: Nguồn VDD/VSS + 100nF, Reset (nRST), Clock và Boot. Dấu X đỏ chân NC là No ERC.', formula: 'VDD = 3.3V • Logic HIGH ≥ 2.0V', pitfall: 'Đưa tín hiệu 5V vào chân không chịu 5V (non-FT) có thể hỏng cổng GPIO.' }
+    },
+    svg: `
+      <defs>
+        <pattern id="sch-grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.8" fill="rgba(148,163,184,0.22)" /></pattern>
+        <marker id="flow-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" /></marker>
+      </defs>
+      <rect x="6" y="6" width="808" height="418" rx="4" fill="url(#sch-grid)" stroke="#475569" stroke-width="1.5" />
+      <rect x="12" y="12" width="796" height="406" fill="none" stroke="#334155" stroke-width="1" />
+      <g id="sch-blocks-layer" pointer-events="none">
+        <rect x="22" y="26" width="158" height="260" rx="8" fill="rgba(239,68,68,0.06)" stroke="rgba(239,68,68,0.38)" stroke-dasharray="5 4" />
+        <text x="32" y="44" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#f87171">1. NGÕ VÀO &amp; BẢO VỆ</text>
+        <rect x="190" y="26" width="250" height="260" rx="8" fill="rgba(234,179,8,0.06)" stroke="rgba(234,179,8,0.38)" stroke-dasharray="5 4" />
+        <text x="200" y="44" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#facc15">2. ỔN ÁP LDO &amp; LỌC NGUỒN</text>
+        <rect x="450" y="26" width="136" height="260" rx="8" fill="rgba(16,185,129,0.06)" stroke="rgba(16,185,129,0.38)" stroke-dasharray="5 4" />
+        <text x="460" y="44" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#34d399">3. CHỈ THỊ &amp; RESET</text>
+        <rect x="596" y="26" width="204" height="260" rx="8" fill="rgba(56,189,248,0.06)" stroke="rgba(56,189,248,0.38)" stroke-dasharray="5 4" />
+        <text x="606" y="44" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#38bdf8">4. MCU &amp; BUS I2C</text>
+      </g>
+      <g id="sch-flow-layer" opacity="0.85" pointer-events="none">
+        <line x1="148" y1="72" x2="212" y2="72" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#flow-arrow)" />
+        <text x="180" y="65" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#fbbf24">5V IN</text>
+        <line x1="378" y1="72" x2="446" y2="72" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#flow-arrow)" />
+        <text x="412" y="65" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#fbbf24">3.3V</text>
+        <line x1="560" y1="72" x2="612" y2="72" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#flow-arrow)" />
+        <text x="586" y="65" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#fbbf24">CTRL</text>
+      </g>
+      <g class="sch-net" data-net="VBUS_5V" stroke="#f472b6" stroke-width="2.2" fill="none">
+        <polyline class="net-hit" points="92,130 116,130" /><polyline points="92,130 116,130" />
+      </g>
+      <g class="sch-net" data-net="+5V" stroke="#ef4444" stroke-width="2.2" fill="none">
+        <polyline class="net-hit" points="164,130 250,130" /><line class="net-hit" x1="216" y1="96" x2="216" y2="184" />
+        <polyline points="164,130 250,130" /><line x1="216" y1="96" x2="216" y2="184" />
+        <circle class="net-junc" cx="216" cy="130" r="3.2" fill="#ef4444" />
+      </g>
+      <g class="sch-net" data-net="+3V3" stroke="#f59e0b" stroke-width="2.2" fill="none">
+        <polyline class="net-hit" points="354,130 486,130 486,148" /><line class="net-hit" x1="398" y1="96" x2="398" y2="184" />
+        <line class="net-hit" x1="548" y1="96" x2="548" y2="122" /><line class="net-hit" x1="628" y1="96" x2="628" y2="112" />
+        <line class="net-hit" x1="664" y1="96" x2="664" y2="112" /><line class="net-hit" x1="734" y1="96" x2="734" y2="126" />
+        <polyline points="354,130 486,130 486,148" /><line x1="398" y1="96" x2="398" y2="184" />
+        <circle class="net-junc" cx="398" cy="130" r="3.2" fill="#f59e0b" />
+        <line x1="548" y1="96" x2="548" y2="122" /><line x1="628" y1="96" x2="628" y2="112" />
+        <line x1="664" y1="96" x2="664" y2="112" /><line x1="734" y1="96" x2="734" y2="126" />
+      </g>
+      <g class="sch-net" data-net="LED_A" stroke="#34d399" stroke-width="2.2" fill="none">
+        <line class="net-hit" x1="486" y1="186" x2="486" y2="208" /><line x1="486" y1="186" x2="486" y2="208" />
+      </g>
+      <g class="sch-net" data-net="nRST" stroke="#38bdf8" stroke-width="2.2" fill="none">
+        <line class="net-hit" x1="548" y1="160" x2="548" y2="208" /><polyline class="net-hit" points="548,184 696,184" />
+        <line x1="548" y1="160" x2="548" y2="208" /><polyline points="548,184 696,184" />
+        <circle class="net-junc" cx="548" cy="184" r="3.2" fill="#38bdf8" />
+      </g>
+      <g class="sch-net" data-net="I2C_SDA" stroke="#c084fc" stroke-width="2.2" fill="none">
+        <polyline class="net-hit" points="628,150 628,212 696,212" /><line class="net-hit" x1="604" y1="212" x2="628" y2="212" />
+        <polyline points="628,150 628,212 696,212" /><line x1="604" y1="212" x2="628" y2="212" />
+        <circle class="net-junc" cx="628" cy="212" r="3.2" fill="#c084fc" /><polygon points="598,212 605,208 605,216" fill="#c084fc" stroke="none" />
+      </g>
+      <g class="sch-net" data-net="I2C_SCL" stroke="#818cf8" stroke-width="2.2" fill="none">
+        <polyline class="net-hit" points="664,150 664,232 696,232" /><line class="net-hit" x1="604" y1="232" x2="664" y2="232" />
+        <polyline points="664,150 664,232 696,232" /><line x1="604" y1="232" x2="664" y2="232" />
+        <circle class="net-junc" cx="664" cy="232" r="3.2" fill="#818cf8" /><polygon points="598,232 605,228 605,236" fill="#818cf8" stroke="none" />
+      </g>
+      <g class="sch-net" data-net="GND" stroke="#10b981" stroke-width="2.2" fill="none">
+        <polyline class="net-hit" points="92,180 120,180 120,256 734,256" />
+        <polyline points="92,180 120,180 120,256" />
+        <line x1="216" y1="194" x2="216" y2="256" /><line x1="302" y1="184" x2="302" y2="256" />
+        <line x1="398" y1="194" x2="398" y2="256" /><line x1="486" y1="226" x2="486" y2="256" />
+        <line x1="548" y1="218" x2="548" y2="256" /><line x1="734" y1="246" x2="734" y2="256" />
+        <line x1="120" y1="256" x2="734" y2="256" />
+        <circle class="net-junc" cx="216" cy="256" r="3" fill="#10b981" /><circle class="net-junc" cx="302" cy="256" r="3" fill="#10b981" />
+        <circle class="net-junc" cx="398" cy="256" r="3" fill="#10b981" /><circle class="net-junc" cx="486" cy="256" r="3" fill="#10b981" />
+        <circle class="net-junc" cx="548" cy="256" r="3" fill="#10b981" />
+        <line x1="416" y1="256" x2="416" y2="270" /><line x1="404" y1="270" x2="428" y2="270" />
+        <line x1="408" y1="275" x2="424" y2="275" /><line x1="412" y1="280" x2="420" y2="280" />
+      </g>
+      <g font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" pointer-events="none">
+        <text x="104" y="123" text-anchor="middle" fill="#f472b6" font-size="8">VBUS</text>
+        <line x1="206" y1="96" x2="226" y2="96" stroke="#ef4444" stroke-width="2.5" /><text x="216" y="90" text-anchor="middle" fill="#ef4444">+5V</text>
+        <line x1="388" y1="96" x2="408" y2="96" stroke="#f59e0b" stroke-width="2.5" /><text x="398" y="90" text-anchor="middle" fill="#f59e0b">+3V3</text>
+        <line x1="538" y1="96" x2="558" y2="96" stroke="#f59e0b" stroke-width="2.5" /><text x="548" y="90" text-anchor="middle" fill="#f59e0b">+3V3</text>
+        <line x1="618" y1="96" x2="638" y2="96" stroke="#f59e0b" stroke-width="2.5" /><text x="628" y="90" text-anchor="middle" fill="#f59e0b">+3V3</text>
+        <line x1="654" y1="96" x2="674" y2="96" stroke="#f59e0b" stroke-width="2.5" /><text x="664" y="90" text-anchor="middle" fill="#f59e0b">+3V3</text>
+        <line x1="724" y1="96" x2="744" y2="96" stroke="#f59e0b" stroke-width="2.5" /><text x="734" y="90" text-anchor="middle" fill="#f59e0b">+3V3</text>
+        <text x="590" y="179" text-anchor="middle" fill="#38bdf8">nRST</text><line x1="577" y1="168" x2="603" y2="168" stroke="#38bdf8" stroke-width="1.2" />
+        <text x="608" y="205" text-anchor="start" fill="#c084fc" font-size="8.5">SDA</text><text x="608" y="227" text-anchor="start" fill="#818cf8" font-size="8.5">SCL</text>
+      </g>
+      <g class="sch-comp selected" data-comp="J1">
+        <rect class="comp-hit" x="40" y="106" width="52" height="96" rx="3" fill="#1e293b" stroke="#94a3b8" stroke-width="1.6" />
+        <text x="66" y="99" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#fde047">J1</text>
+        <text x="66" y="152" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#e2e8f0">USB</text>
+        <text x="66" y="165" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#94a3b8">5V IN</text>
+        <text x="86" y="133" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#f472b6">1</text>
+        <text x="86" y="183" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#34d399">2</text>
+      </g>
+      <g class="sch-comp" data-comp="F1">
+        <rect class="comp-hit" x="116" y="118" width="48" height="24" rx="4" fill="#1e293b" stroke="#94a3b8" stroke-width="1.6" />
+        <path d="M 122 130 Q 131 121 140 130 T 158 130" fill="none" stroke="#f87171" stroke-width="1.6" />
+        <text x="140" y="112" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#fde047">F1</text>
+        <text x="140" y="154" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#94a3b8">500mA</text>
+      </g>
+      <g class="sch-comp" data-comp="C1">
+        <rect class="comp-hit" x="198" y="174" width="36" height="32" fill="transparent" stroke="transparent" />
+        <line class="comp-outline" x1="204" y1="184" x2="228" y2="184" stroke="#e2e8f0" stroke-width="2.4" />
+        <line class="comp-outline" x1="204" y1="194" x2="228" y2="194" stroke="#e2e8f0" stroke-width="2.4" />
+        <text x="234" y="186" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#fde047">C1</text>
+        <text x="234" y="198" font-family="JetBrains Mono, monospace" font-size="9" fill="#94a3b8">10µF</text>
+      </g>
+      <g class="sch-comp" data-comp="U1">
+        <rect class="comp-hit" x="250" y="106" width="104" height="78" rx="4" fill="#1e293b" stroke="#f59e0b" stroke-width="1.8" />
+        <text x="302" y="99" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#fde047">U1</text>
+        <text x="302" y="142" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#ffffff">AMS1117</text>
+        <text x="302" y="156" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#fbbf24">LDO 3.3V</text>
+        <text x="256" y="133" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#f87171">IN</text>
+        <text x="348" y="133" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#fbbf24">OUT</text>
+        <text x="302" y="178" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#34d399">GND</text>
+      </g>
+      <g class="sch-comp" data-comp="C2">
+        <rect class="comp-hit" x="380" y="174" width="36" height="32" fill="transparent" stroke="transparent" />
+        <line class="comp-outline" x1="386" y1="184" x2="410" y2="184" stroke="#e2e8f0" stroke-width="2.4" />
+        <line class="comp-outline" x1="386" y1="194" x2="410" y2="194" stroke="#e2e8f0" stroke-width="2.4" />
+        <text x="415" y="186" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#fde047">C2</text>
+        <text x="415" y="198" font-family="JetBrains Mono, monospace" font-size="9" fill="#94a3b8">100nF</text>
+      </g>
+      <g class="sch-comp" data-comp="LED_BLK">
+        <rect x="470" y="144" width="58" height="88" fill="transparent" stroke="none" />
+        <rect class="comp-hit" x="476" y="148" width="20" height="38" rx="2" fill="#1e293b" stroke="#94a3b8" stroke-width="1.6" />
+        <text x="501" y="164" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#fde047">R1</text>
+        <text x="501" y="176" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8">330Ω</text>
+        <polygon class="comp-outline" points="477,208 495,208 486,226" fill="#10b981" stroke="#34d399" stroke-width="1.5" />
+        <line x1="477" y1="226" x2="495" y2="226" stroke="#34d399" stroke-width="2" />
+        <text x="501" y="218" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#34d399">LED1</text>
+      </g>
+      <g class="sch-comp" data-comp="RST_BLK">
+        <rect x="532" y="118" width="56" height="114" fill="transparent" stroke="none" />
+        <rect class="comp-hit" x="538" y="122" width="20" height="38" rx="2" fill="#1e293b" stroke="#38bdf8" stroke-width="1.6" />
+        <text x="562" y="138" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#fde047">R2</text>
+        <text x="562" y="150" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8">10kΩ</text>
+        <line class="comp-outline" x1="536" y1="208" x2="560" y2="208" stroke="#38bdf8" stroke-width="2.4" />
+        <line class="comp-outline" x1="536" y1="218" x2="560" y2="218" stroke="#38bdf8" stroke-width="2.4" />
+        <text x="563" y="214" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#fde047">C3</text>
+        <text x="563" y="226" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8">100nF</text>
+      </g>
+      <g class="sch-comp" data-comp="R3">
+        <rect x="598" y="108" width="42" height="46" fill="transparent" stroke="none" />
+        <rect class="comp-hit" x="618" y="112" width="20" height="38" rx="2" fill="#1e293b" stroke="#c084fc" stroke-width="1.6" />
+        <text x="614" y="128" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#fde047">R3</text>
+        <text x="614" y="140" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="7.5" fill="#94a3b8">4.7k</text>
+      </g>
+      <g class="sch-comp" data-comp="R4">
+        <rect x="652" y="108" width="42" height="46" fill="transparent" stroke="none" />
+        <rect class="comp-hit" x="654" y="112" width="20" height="38" rx="2" fill="#1e293b" stroke="#818cf8" stroke-width="1.6" />
+        <text x="676" y="128" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#fde047">R4</text>
+        <text x="676" y="140" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="7.5" fill="#94a3b8">4.7k</text>
+      </g>
+      <g class="sch-comp" data-comp="U2">
+        <rect class="comp-hit" x="696" y="126" width="90" height="120" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8" />
+        <text x="762" y="119" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#fde047">U2</text>
+        <text x="744" y="159" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#ffffff">STM32</text>
+        <text x="744" y="172" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#38bdf8">MCU 3.3V</text>
+        <text x="734" y="140" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#fbbf24">VDD</text>
+        <text x="734" y="239" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#34d399">VSS</text>
+        <text x="701" y="187" font-family="JetBrains Mono, monospace" font-size="8" fill="#38bdf8">nRST</text>
+        <text x="701" y="215" font-family="JetBrains Mono, monospace" font-size="8" fill="#c084fc">SDA</text>
+        <text x="701" y="235" font-family="JetBrains Mono, monospace" font-size="8" fill="#818cf8">SCL</text>
+        <line x1="786" y1="184" x2="796" y2="184" stroke="#94a3b8" stroke-width="1.5" />
+        <path d="M 792 180 L 800 188 M 800 180 L 792 188" stroke="#ef4444" stroke-width="2" />
+        <text x="781" y="187" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#94a3b8">NC</text>
+      </g>
+      <g font-family="JetBrains Mono, monospace" font-size="8" fill="#94a3b8" pointer-events="none">
+        <rect x="22" y="302" width="462" height="102" rx="4" fill="rgba(15,23,42,0.55)" stroke="#334155" />
+        <text x="34" y="320" font-size="8.5" font-weight="700" fill="#e2e8f0">CHÚ THÍCH KỸ THUẬT (ENGINEERING NOTES):</text>
+        <text x="34" y="338">1. Nhấp linh kiện (J1, F1, U1, C1/C2, R1/LED1, R2/C3, R3/R4, U2) để đọc phân tích.</text>
+        <text x="34" y="354">2. Hai đầu cầu chì F1 tách thành 2 Net (VBUS_5V &amp; +5V) chuẩn biên dịch Altium.</text>
+        <text x="34" y="370">3. Chữ X đỏ chân NC của U2 là "No ERC". Nhấp I2C_SDA / I2C_SCL để xem bắt chéo.</text>
+        <text x="34" y="388" fill="#fbbf24">Mẹo: Chấm tròn = Junction (nối điện). Không chấm (SDA cắt SCL) = chỉ bắt chéo!</text>
+        <rect x="498" y="302" width="302" height="102" rx="4" fill="rgba(15,23,42,0.75)" stroke="#475569" />
+        <line x1="498" y1="332" x2="800" y2="332" stroke="#334155" /><line x1="498" y1="366" x2="800" y2="366" stroke="#334155" />
+        <line x1="650" y1="366" x2="650" y2="404" stroke="#334155" />
+        <text x="510" y="321" font-size="10" font-weight="700" fill="#facc15">TITLE: POWER_AND_MCU_CORE.SchDoc</text>
+        <text x="510" y="352" font-size="8.5" fill="#cbd5e1">DESIGNER: ALTIUMLAB ACADEMY • REV: 3.0</text>
+        <text x="510" y="388" font-size="8.5">SIZE: A4 (ISO)</text><text x="662" y="388" font-size="8.5" fill="#38bdf8">SHEET 1 OF 4</text>
+      </g>
+    `
+  },
+  {
+    id: 'opamp_adc',
+    badge: 'TRACK 2–3',
+    title: 'Mạch 2: Đo dòng Shunt + Op-Amp RRIO & Lọc ADC',
+    subtitle: 'ANALOG_CURRENT_SENSE.SchDoc',
+    defaultComp: 'R_SHUNT',
+    nets: [
+      { id: 'I_SENSE', cls: 'border-amber-500/40 bg-amber-500/15 text-amber-300' },
+      { id: 'OA_OUT', cls: 'border-purple-500/40 bg-purple-500/15 text-purple-300' },
+      { id: 'ADC_IN', cls: 'border-sky-500/40 bg-sky-500/15 text-sky-300' },
+      { id: 'GND', cls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300' }
+    ],
+    netInfo: {
+      'I_SENSE': 'Net I_SENSE (0–150 mV): Điện áp nhỏ tỉ lệ với dòng tải qua trở Shunt 50mΩ (V = I × 0.05Ω), đi bằng kỹ thuật Kelvin Sense vào chân V+ của Op-Amp.',
+      'OA_OUT': 'Net OA_OUT (0–3.0 V): Tín hiệu đã khuếch đại 20 lần bởi Op-Amp Rail-to-Rail MCP6002.',
+      'ADC_IN': 'Net ADC_IN: Đã đi qua lọc thông thấp Anti-Aliasing RC và diode Schottky kẹp áp bảo vệ an toàn cho chân ADC STM32.',
+      'GND': 'Net GND: Tham chiếu Analog sạch (AGND), nối sao tại điểm đầu âm của trở Shunt.'
+    },
+    missions: [
+      { id: 'sm-oa1', targetComps: ['U_OA'], text: 'Nhấp vào IC khuếch đại thuật toán Op-Amp Rail-to-Rail (MCP6002).' },
+      { id: 'sm-oa2', targetComps: ['RC_FILT'], text: 'Nhấp vào tầng lọc thông thấp Anti-Aliasing RC trước chân ADC.' },
+      { id: 'sm-oa3', targetComps: ['D_CL'], text: 'Nhấp vào diode Schottky kẹp áp bảo vệ chân ADC khỏi vọt áp > 3.3V.' }
+    ],
+    components: {
+      R_SHUNT: { block: 'KHỐI 1: CẢM BIẾN DÒNG SHUNT', title: 'R_SHUNT (50 mΩ, 1W) — Điện trở đo dòng', role: 'Chuyển dòng tải (0–3A) thành tín hiệu áp nhỏ (0–150 mV) theo định luật Ohm.', theory: 'Với dòng 3A: V = 3A × 0.05Ω = 150 mV, công suất P = 3² × 0.05 = 0.45W (chọn trở 1W, 1% sai số). Phải lấy dây đo ngay sát 2 pad (Kelvin Sense).', formula: 'V_shunt = I_load × 0.05Ω • P = I² × R_shunt', pitfall: 'Đặt trở Shunt quá lớn (vd 1Ω) sẽ gây sụt áp 3V và đốt nóng 9W!' },
+      U_OA: { block: 'KHỐI 2: KHUẾCH ĐẠI OP-AMP', title: 'U1 — Op-Amp Rail-to-Rail MCP6002 (3.3V)', role: 'Khuếch đại tín hiệu yếu 0–150 mV lên 0–3.0 V khớp dải đo 12-bit của ADC.', theory: 'Cấu hình Không đảo với R1=1kΩ, R2=19.1kΩ (hoặc 18kΩ E24) cho độ lợi G = 1 + R2/R1 ≈ 20 lần. Phải chọn loại RRIO để ra được sát 0V và 3.3V.', formula: 'G = 1 + (R2 / R1) = 20×  |  V_out = 20 × V_shunt', pitfall: 'Dùng LM358 đời cũ ở nguồn 3.3V sẽ bị bão hòa ở ~1.8V, mất gần nửa dải đo!' },
+      FB_NET: { block: 'KHỐI 2: KHUẾCH ĐẠI OP-AMP', title: 'R1 (1kΩ) & R2 (19.1kΩ) — Mạng hồi tiếp Gain', role: 'Thiết lập chính xác hệ số khuếch đại 20 lần và giữ ổn định vòng hồi tiếp âm.', theory: 'Chọn điện trở sai số 1% (hoặc 0.1%) dòng phim kim loại mỏng để hạn chế trôi theo nhiệt độ.', formula: 'R2 = R1 × (G − 1) = 1kΩ × 19 = 19 kΩ', pitfall: 'Dùng giá trị quá lớn (vd 1MΩ/19MΩ) sẽ thu nhiễu và sai lệch do dòng bias chân vào.' },
+      RC_FILT: { block: 'KHỐI 3: LỌC & BẢO VỆ ADC', title: 'R_F (1kΩ) + C_F (100nF) — Lọc thông thấp RC', role: 'Lọc bỏ nhiễu PWM cao tần (f_c ≈ 1.59 kHz) và cấp điện tích tức thời cho tụ lấy mẫu ADC bên trong MCU.', theory: 'R_F = 1kΩ đảm bảo trở kháng nguồn vào ADC rất thấp (≤ 10kΩ) đồng thời hạn dòng khi có quá áp.', formula: 'f_c = 1 / (2π × 1kΩ × 100nF) ≈ 1.59 kHz', pitfall: 'Bỏ qua tụ C_F khiến kết quả đọc ADC nhảy loạn khi có tải PWM.' },
+      D_CL: { block: 'KHỐI 3: LỌC & BẢO VỆ ADC', title: 'D1 — Diode Schottky Kẹp áp (BAT54S)', role: 'Xả dòng quá áp lên +3V3 nếu ngõ ra Op-Amp hoặc nhiễu vọt vượt quá 3.6V.', theory: 'Diode Schottky có V_f ≈ 0.25V mở trước diode bảo vệ nội của MCU (0.6V), gánh toàn bộ dòng xung quá áp.', formula: 'V_ADC(max) ≤ 3.3V + 0.25V = 3.55V (An toàn)', pitfall: 'Quên R_F nối tiếp trước diode kẹp áp sẽ làm ngắn mạch Op-Amp khi diode dẫn.' },
+      U_MCU: { block: 'KHỐI 4: SỐ HÓA ADC', title: 'U2 — Chân ADC1 (12-bit) STM32', role: 'Chuyển điện áp tương tự 0–3.0V thành giá trị số 0–3723 để tính dòng thực tế.', theory: 'Độ phân giải 12-bit trên VREF = 3.3V là 3.3 / 4095 ≈ 0.8 mV/LSB (tương ứng ~0.8 mA dòng tải!).', formula: 'I_đo = (ADC_val / 4095) × 3.3V / (20 × 0.05Ω)', pitfall: 'Không lọc sạch nguồn VDDA bằng Ferrite Bead khiến 3–4 bit cuối ADC bị nhiễu.' }
+    },
+    svg: `
+      <defs><pattern id="sch-grid2" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.8" fill="rgba(148,163,184,0.22)" /></pattern></defs>
+      <rect x="6" y="6" width="808" height="418" rx="4" fill="url(#sch-grid2)" stroke="#475569" stroke-width="1.5" />
+      <g id="sch-blocks-layer" pointer-events="none">
+        <rect x="24" y="28" width="164" height="256" rx="8" fill="rgba(245,158,11,0.06)" stroke="rgba(245,158,11,0.38)" stroke-dasharray="5 4" />
+        <text x="34" y="46" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#fbbf24">1. SHUNT ĐO DÒNG</text>
+        <rect x="200" y="28" width="246" height="256" rx="8" fill="rgba(192,132,252,0.06)" stroke="rgba(192,132,252,0.38)" stroke-dasharray="5 4" />
+        <text x="210" y="46" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#c084fc">2. OP-AMP GAIN 20×</text>
+        <rect x="458" y="28" width="184" height="256" rx="8" fill="rgba(16,185,129,0.06)" stroke="rgba(16,185,129,0.38)" stroke-dasharray="5 4" />
+        <text x="468" y="46" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#34d399">3. LỌC RC &amp; KẸP ÁP</text>
+        <rect x="654" y="28" width="142" height="256" rx="8" fill="rgba(56,189,248,0.06)" stroke="rgba(56,189,248,0.38)" stroke-dasharray="5 4" />
+        <text x="664" y="46" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#38bdf8">4. MCU ADC</text>
+      </g>
+      <g class="sch-net" data-net="I_SENSE" stroke="#f59e0b" stroke-width="2.2" fill="none">
+        <polyline class="net-hit" points="124,132 252,132" /><polyline points="124,132 252,132" />
+      </g>
+      <g class="sch-net" data-net="OA_OUT" stroke="#c084fc" stroke-width="2.2" fill="none">
+        <polyline class="net-hit" points="348,150 480,150" /><polyline class="net-hit" points="396,150 396,216 334,216" />
+        <polyline points="348,150 480,150" /><polyline points="396,150 396,216 334,216" />
+        <polyline points="282,216 232,216 232,168 252,168" />
+        <circle class="net-junc" cx="396" cy="150" r="3.2" fill="#c084fc" />
+        <circle class="net-junc" cx="232" cy="216" r="3.2" fill="#c084fc" />
+      </g>
+      <g class="sch-net" data-net="ADC_IN" stroke="#38bdf8" stroke-width="2.2" fill="none">
+        <polyline class="net-hit" points="526,150 676,150" /><line class="net-hit" x1="560" y1="150" x2="560" y2="196" />
+        <line class="net-hit" x1="606" y1="112" x2="606" y2="150" />
+        <polyline points="526,150 676,150" /><line x1="560" y1="150" x2="560" y2="196" /><line x1="606" y1="112" x2="606" y2="150" />
+        <circle class="net-junc" cx="560" cy="150" r="3.2" fill="#38bdf8" /><circle class="net-junc" cx="606" cy="150" r="3.2" fill="#38bdf8" />
+      </g>
+      <g class="sch-net" data-net="GND" stroke="#10b981" stroke-width="2.2" fill="none">
+        <polyline class="net-hit" points="104,256 728,256" />
+        <line x1="104" y1="176" x2="104" y2="256" /><line x1="232" y1="248" x2="232" y2="256" />
+        <line x1="560" y1="208" x2="560" y2="256" /><line x1="728" y1="220" x2="728" y2="256" />
+        <line x1="104" y1="256" x2="728" y2="256" />
+        <circle class="net-junc" cx="232" cy="256" r="3" fill="#10b981" /><circle class="net-junc" cx="560" cy="256" r="3" fill="#10b981" />
+        <line x1="416" y1="256" x2="416" y2="270" /><line x1="404" y1="270" x2="428" y2="270" /><line x1="408" y1="275" x2="424" y2="275" />
+      </g>
+      <g font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" pointer-events="none">
+        <line x1="596" y1="90" x2="616" y2="90" stroke="#f59e0b" stroke-width="2.5" /><text x="606" y="83" text-anchor="middle" fill="#f59e0b">+3V3</text>
+        <text x="188" y="124" text-anchor="middle" fill="#fbbf24">0–150mV</text>
+        <text x="424" y="142" text-anchor="middle" fill="#c084fc">0–3.0V</text>
+        <text x="640" y="142" text-anchor="middle" fill="#38bdf8">ADC_IN</text>
+      </g>
+      <g class="sch-comp selected" data-comp="R_SHUNT">
+        <rect x="64" y="84" width="84" height="102" fill="transparent" />
+        <line x1="104" y1="92" x2="104" y2="128" stroke="#f59e0b" stroke-width="2.2" />
+        <rect class="comp-hit" x="92" y="128" width="24" height="48" rx="3" fill="#1e293b" stroke="#f59e0b" stroke-width="1.8" />
+        <text x="104" y="84" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#fbbf24">I_LOAD (0–3A)</text>
+        <text x="58" y="150" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#fde047">R_SH</text>
+        <text x="54" y="164" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8">50mΩ</text>
+        <circle cx="104" cy="132" r="3" fill="#f59e0b" /><line x1="104" y1="132" x2="124" y2="132" stroke="#f59e0b" stroke-width="2" />
+      </g>
+      <g class="sch-comp" data-comp="U_OA">
+        <polygon class="comp-outline" points="252,108 252,192 348,150" fill="#1e293b" stroke="#c084fc" stroke-width="2" />
+        <rect class="comp-hit" x="250" y="106" width="100" height="88" fill="transparent" stroke="transparent" />
+        <text x="260" y="137" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#34d399">+</text>
+        <text x="260" y="172" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#f87171">−</text>
+        <text x="294" y="148" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#ffffff">MCP6002</text>
+        <text x="294" y="161" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#c084fc">RRIO 3.3V</text>
+        <text x="300" y="100" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#fde047">U1</text>
+      </g>
+      <g class="sch-comp" data-comp="FB_NET">
+        <rect x="214" y="200" width="134" height="54" fill="transparent" />
+        <rect class="comp-hit" x="282" y="206" width="52" height="20" rx="2" fill="#1e293b" stroke="#c084fc" stroke-width="1.6" />
+        <text x="308" y="201" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#fde047">R2 19.1kΩ</text>
+        <rect x="222" y="220" width="20" height="28" rx="2" fill="#1e293b" stroke="#94a3b8" stroke-width="1.6" />
+        <text x="218" y="238" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#fde047">R1 1k</text>
+      </g>
+      <g class="sch-comp" data-comp="RC_FILT">
+        <rect x="474" y="132" width="106" height="90" fill="transparent" />
+        <rect class="comp-hit" x="480" y="140" width="46" height="20" rx="2" fill="#1e293b" stroke="#34d399" stroke-width="1.6" />
+        <text x="503" y="134" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#fde047">R_F 1kΩ</text>
+        <line class="comp-outline" x1="548" y1="196" x2="572" y2="196" stroke="#34d399" stroke-width="2.4" />
+        <line class="comp-outline" x1="548" y1="208" x2="572" y2="208" stroke="#34d399" stroke-width="2.4" />
+        <text x="577" y="200" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#fde047">C_F</text>
+        <text x="577" y="212" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8">100nF</text>
+      </g>
+      <g class="sch-comp" data-comp="D_CL">
+        <rect class="comp-hit" x="590" y="92" width="38" height="44" fill="transparent" stroke="transparent" />
+        <line x1="606" y1="90" x2="606" y2="100" stroke="#f59e0b" stroke-width="2" />
+        <polygon class="comp-outline" points="597,118 615,118 606,100" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.4" />
+        <line x1="597" y1="100" x2="615" y2="100" stroke="#f59e0b" stroke-width="2" />
+        <text x="622" y="114" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#fde047">D1</text>
+      </g>
+      <g class="sch-comp" data-comp="U_MCU">
+        <rect class="comp-hit" x="676" y="116" width="104" height="104" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8" />
+        <text x="728" y="109" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#fde047">U2</text>
+        <text x="728" y="158" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#ffffff">STM32</text>
+        <text x="728" y="173" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#38bdf8">12-bit ADC</text>
+        <text x="682" y="153" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#38bdf8">PA0</text>
+        <text x="728" y="213" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#34d399">VSSA</text>
+      </g>
+      <g font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8" pointer-events="none">
+        <rect x="24" y="302" width="460" height="100" rx="4" fill="rgba(15,23,42,0.55)" stroke="#334155" />
+        <text x="36" y="322" font-weight="700" fill="#e2e8f0">CHUỖI TÍN HIỆU TƯƠNG TỰ CHUẨN (ANALOG FRONT-END):</text>
+        <text x="36" y="342">• Dòng 0–3A qua trở Shunt 50mΩ → tạo áp 0–150 mV (Kelvin Sense).</text>
+        <text x="36" y="360">• Op-Amp RRIO (MCP6002) khuếch đại 20× lên 0–3.0V khớp dải ADC.</text>
+        <text x="36" y="378" fill="#34d399">• Lọc RC (1.59 kHz) + Diode Schottky kẹp áp bảo vệ an toàn tuyệt đối cho MCU.</text>
+        <rect x="498" y="302" width="298" height="100" rx="4" fill="rgba(15,23,42,0.75)" stroke="#475569" />
+        <text x="510" y="328" font-size="10" font-weight="700" fill="#c084fc">TITLE: ANALOG_CURRENT_SENSE.SchDoc</text>
+        <text x="510" y="356" fill="#cbd5e1">TRACK 3 • OP-AMP + ADC FRONT-END</text>
+        <text x="510" y="384" fill="#38bdf8">SHEET 2 OF 4</text>
+      </g>
+    `
+  },
+  {
+    id: 'buck_pwm',
+    badge: 'TRACK 3',
+    title: 'Mạch 3: Nguồn xung Buck 12V→5V & MOSFET PWM Quạt',
+    subtitle: 'BUCK_SMPS_AND_PWM.SchDoc',
+    defaultComp: 'U_BUCK',
+    nets: [
+      { id: '+12V', cls: 'border-red-500/40 bg-red-500/15 text-red-300' },
+      { id: 'SW_NODE', cls: 'border-amber-500/40 bg-amber-500/15 text-amber-300' },
+      { id: '+5V_OUT', cls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300' },
+      { id: 'FB_NODE', cls: 'border-purple-500/40 bg-purple-500/15 text-purple-300' },
+      { id: 'PWM_G', cls: 'border-sky-500/40 bg-sky-500/15 text-sky-300' }
+    ],
+    netInfo: {
+      '+12V': 'Net +12V: Nguồn đầu vào công suất cấp cho tụ C_IN (tạo vòng Hot Loop sát U_BUCK) và nuôi quạt 12V.',
+      'SW_NODE': 'Net SW_NODE (Nút chuyển mạch 500 kHz): Dao động 0V↔12V cực nhanh! Trên PCB phải vẽ vùng đồng ngắn, dày và đặt xa dây FB.',
+      '+5V_OUT': 'Net +5V_OUT: Nguồn 5V / 2A hiệu suất >90% sau lọc L1–C_OUT.',
+      'FB_NODE': 'Net FB_NODE (V_ref = 0.8V): Đường hồi tiếp áp nhạy nhiễu cao — luôn đi vòng xa cuộn cảm L1 và nút SW.',
+      'PWM_G': 'Net PWM_G: Tín hiệu PWM 3.3V từ MCU qua R_G (100Ω) điều khiển tốc độ quạt qua Logic-Level N-MOSFET Q1.'
+    },
+    missions: [
+      { id: 'sm-bk1', targetComps: ['L1'], text: 'Nhấp vào cuộn cảm tích năng lượng chính L1 (10µH) của bộ nguồn Buck.' },
+      { id: 'sm-bk2', targetComps: ['FB_DIV'], text: 'Nhấp vào cầu phân áp hồi tiếp FB quy định điện áp ra +5V.' },
+      { id: 'sm-bk3', targetComps: ['Q1_FAN'], text: 'Nhấp vào khối MOSFET Q1 + Diode Flyback điều khiển quạt 12V.' }
+    ],
+    components: {
+      C_IN: { block: 'KHỐI 1: HOT LOOP ĐẦU VÀO', title: 'C_IN (22µF X7R 25V) — Tụ đầu vào Hot Loop', role: 'Cung cấp dòng xung dI/dt cực cao cho MOSFET trên của IC Buck.', theory: 'Đặt sát chân VIN và GND của IC Buck nhất có thể (< 3 mm) để thu nhỏ diện tích vòng dòng nóng Hot Loop.', formula: 'V_rated ≥ 25V (cho nguồn 12V) • X7R ESR thấp', pitfall: 'Đặt C_IN xa IC Buck gây vọt áp phá hủy IC và nhiễu EMI nặng.' },
+      U_BUCK: { block: 'KHỐI 1: IC NGUỒN XUNG BUCK', title: 'U1 — IC Buck Đồng bộ (TPS54302, 500kHz)', role: 'Hạ áp 12V → 5V / 2A với hiệu suất ~92% (chỉ nóng nhẹ ~0.8W thay vì 14W như LDO!).', theory: 'Đóng cắt MOSFET nội với Duty D = V_out / V_in ≈ 41.7% để điều khiển dòng qua L1.', formula: 'D = 5V / 12V = 41.7% • η ≈ 92%', pitfall: 'Quên tụ Bootstrap (100nF giữa BOOT–SW) làm MOSFET trên không mở được.' },
+      L1: { block: 'KHỐI 2: LỌC CÔNG SUẤT BUCK', title: 'L1 (10µH, I_sat ≥ 3.5A) — Cuộn cảm Buck', role: 'Tích từ trường khi MOSFET đóng và xả dòng nuôi tải khi MOSFET ngắt.', theory: 'Chọn lõi kín (Shielded Inductor) để giảm bức xạ từ trường và đảm bảo I_sat ≥ 1.3 × I_peak.', formula: 'L = V_out(1−D) / (f_sw × ΔI_L) ≈ 9.7 µH → 10 µH', pitfall: 'Chọn cuộn cảm có I_sat quá nhỏ sẽ bị bão hòa lõi, làm dòng vọt lên nổ IC!' },
+      FB_DIV: { block: 'KHỐI 2: HỒI TIẾP ĐIỆN ÁP', title: 'R_FB1 (52.3kΩ) & R_FB2 (10kΩ) — Cầu hồi tiếp FB', role: 'Chia áp +5V về đúng điện áp chuẩn V_ref = 0.8V đưa vào chân FB để IC ổn áp.', theory: 'V_out = V_ref × (1 + R_FB1 / R_FB2) = 0.8 × (1 + 5.23) ≈ 4.98V.', formula: 'V_out = 0.8V × (1 + 52.3k / 10k) ≈ 5.0V', pitfall: 'Đi dây FB băng ngang dưới bụng cuộn cảm L1 gây dao động áp ngõ ra.' },
+      Q1_FAN: { block: 'KHỐI 3: TẢI CÔNG SUẤT PWM', title: 'Q1 (AO3400A) + D_FB — Driver Quạt 12V PWM', role: 'Dùng chân PWM 3.3V đóng cắt quạt 12V êm ái, có R_pd 10kΩ và Diode Flyback.', theory: 'Diode Flyback (1N5819) mắc song song ngược chiều quạt xả xung cảm ứng V = L·dI/dt khi Q1 khóa.', formula: 'P_Q1 = I² × R_DS(on) = 0.5² × 0.05Ω = 12.5 mW', pitfall: 'Quên Diode Flyback sẽ đánh thủng cực Drain của MOSFET ngay lần tắt quạt đầu tiên!' }
+    },
+    svg: `
+      <defs><pattern id="sch-grid3" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.8" fill="rgba(148,163,184,0.22)" /></pattern></defs>
+      <rect x="6" y="6" width="808" height="418" rx="4" fill="url(#sch-grid3)" stroke="#475569" stroke-width="1.5" />
+      <g id="sch-blocks-layer" pointer-events="none">
+        <rect x="24" y="28" width="280" height="252" rx="8" fill="rgba(239,68,68,0.07)" stroke="rgba(239,68,68,0.45)" stroke-dasharray="5 4" />
+        <text x="34" y="46" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#f87171">1. BUCK HOT LOOP (C_IN ↔ U1)</text>
+        <rect x="316" y="28" width="244" height="252" rx="8" fill="rgba(16,185,129,0.06)" stroke="rgba(16,185,129,0.4)" stroke-dasharray="5 4" />
+        <text x="326" y="46" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#34d399">2. LỌC L1–C_OUT &amp; HỒI TIẾP FB</text>
+        <rect x="572" y="28" width="224" height="252" rx="8" fill="rgba(56,189,248,0.06)" stroke="rgba(56,189,248,0.4)" stroke-dasharray="5 4" />
+        <text x="582" y="46" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#38bdf8">3. MOSFET PWM + FLYBACK</text>
+      </g>
+      <g class="sch-net" data-net="+12V" stroke="#ef4444" stroke-width="2.4" fill="none">
+        <polyline class="net-hit" points="48,128 192,128" /><polyline points="48,128 192,128" />
+        <line x1="126" y1="128" x2="126" y2="178" /><circle class="net-junc" cx="126" cy="128" r="3.2" fill="#ef4444" />
+        <line x1="716" y1="88" x2="716" y2="112" />
+      </g>
+      <g class="sch-net" data-net="SW_NODE" stroke="#f59e0b" stroke-width="2.6" fill="none">
+        <polyline class="net-hit" points="288,128 350,128" /><polyline points="288,128 350,128" />
+      </g>
+      <g class="sch-net" data-net="+5V_OUT" stroke="#10b981" stroke-width="2.4" fill="none">
+        <polyline class="net-hit" points="426,128 548,128" /><polyline points="426,128 548,128" />
+        <line x1="464" y1="128" x2="464" y2="178" /><line x1="518" y1="128" x2="518" y2="152" />
+        <circle class="net-junc" cx="464" cy="128" r="3.2" fill="#10b981" /><circle class="net-junc" cx="518" cy="128" r="3.2" fill="#10b981" />
+      </g>
+      <g class="sch-net" data-net="FB_NODE" stroke="#c084fc" stroke-width="2" fill="none">
+        <polyline class="net-hit" points="518,194 518,202 332,202 332,168 288,168" />
+        <polyline points="518,194 518,202 332,202 332,168 288,168" />
+        <circle class="net-junc" cx="518" cy="202" r="3.2" fill="#c084fc" />
+      </g>
+      <g class="sch-net" data-net="PWM_G" stroke="#38bdf8" stroke-width="2.2" fill="none">
+        <polyline class="net-hit" points="592,206 680,206" /><polyline points="592,206 680,206" />
+      </g>
+      <g stroke="#10b981" stroke-width="2" fill="none" pointer-events="none">
+        <line x1="126" y1="190" x2="126" y2="256" /><line x1="240" y1="186" x2="240" y2="256" />
+        <line x1="464" y1="190" x2="464" y2="256" /><line x1="518" y1="240" x2="518" y2="256" />
+        <line x1="716" y1="226" x2="716" y2="256" /><line x1="126" y1="256" x2="716" y2="256" />
+      </g>
+      <g font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" pointer-events="none">
+        <text x="58" y="118" fill="#ef4444">+12V IN</text><text x="318" y="118" text-anchor="middle" fill="#fbbf24">SW (500kHz)</text>
+        <text x="536" y="118" text-anchor="end" fill="#34d399">+5V / 2A</text><text x="406" y="216" text-anchor="middle" fill="#c084fc">FB (0.8V)</text>
+        <line x1="704" y1="88" x2="728" y2="88" stroke="#ef4444" stroke-width="2.5" /><text x="716" y="82" text-anchor="middle" fill="#ef4444">+12V</text>
+        <text x="600" y="198" fill="#38bdf8">PWM 3.3V</text>
+      </g>
+      <g class="sch-comp" data-comp="C_IN">
+        <rect class="comp-hit" x="106" y="168" width="44" height="32" fill="transparent" stroke="transparent" />
+        <line class="comp-outline" x1="112" y1="178" x2="140" y2="178" stroke="#e2e8f0" stroke-width="2.5" />
+        <line class="comp-outline" x1="112" y1="190" x2="140" y2="190" stroke="#e2e8f0" stroke-width="2.5" />
+        <text x="145" y="182" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#fde047">C_IN</text>
+        <text x="145" y="195" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8">22µF</text>
+      </g>
+      <g class="sch-comp selected" data-comp="U_BUCK">
+        <rect class="comp-hit" x="192" y="106" width="96" height="80" rx="4" fill="#1e293b" stroke="#f59e0b" stroke-width="1.8" />
+        <text x="240" y="99" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#fde047">U1</text>
+        <text x="240" y="142" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#ffffff">TPS54302</text>
+        <text x="240" y="156" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#fbbf24">BUCK 3A</text>
+        <text x="198" y="131" font-family="JetBrains Mono, monospace" font-size="8" fill="#f87171">VIN</text>
+        <text x="282" y="131" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#fbbf24">SW</text>
+        <text x="282" y="171" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#c084fc">FB</text>
+        <text x="240" y="180" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#34d399">GND</text>
+      </g>
+      <g class="sch-comp" data-comp="L1">
+        <rect class="comp-hit" x="348" y="108" width="80" height="40" fill="transparent" stroke="transparent" />
+        <path class="comp-outline" d="M 350 128 Q 359 108 369 128 Q 379 108 388 128 Q 398 108 407 128 Q 417 108 426 128" fill="none" stroke="#34d399" stroke-width="2.4" />
+        <text x="388" y="103" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#fde047">L1 (10µH)</text>
+        <text x="388" y="146" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8">I_sat 3.5A</text>
+      </g>
+      <g class="sch-comp" data-comp="FB_DIV">
+        <rect x="498" y="148" width="58" height="96" fill="transparent" />
+        <rect class="comp-hit" x="508" y="152" width="20" height="40" rx="2" fill="#1e293b" stroke="#c084fc" stroke-width="1.6" />
+        <text x="532" y="174" font-family="JetBrains Mono, monospace" font-size="8" font-weight="700" fill="#fde047">52.3k</text>
+        <rect x="508" y="208" width="20" height="32" rx="2" fill="#1e293b" stroke="#c084fc" stroke-width="1.6" />
+        <text x="532" y="226" font-family="JetBrains Mono, monospace" font-size="8" font-weight="700" fill="#fde047">10k</text>
+      </g>
+      <g class="sch-comp" data-comp="Q1_FAN">
+        <rect x="650" y="106" width="134" height="132" fill="transparent" />
+        <rect class="comp-hit" x="688" y="112" width="56" height="44" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1.6" />
+        <text x="716" y="138" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#ffffff">FAN 12V</text>
+        <polygon points="756,144 772,144 764,124" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.3" />
+        <line x1="756" y1="124" x2="772" y2="124" stroke="#f59e0b" stroke-width="2" />
+        <polyline points="744,120 764,120 764,148 744,148" fill="none" stroke="#f59e0b" stroke-width="1.4" />
+        <text x="764" y="112" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#fbbf24">D_FB</text>
+        <line x1="716" y1="156" x2="716" y2="184" stroke="#38bdf8" stroke-width="2" />
+        <rect x="680" y="184" width="72" height="42" rx="4" fill="#1e293b" stroke="#34d399" stroke-width="1.8" />
+        <text x="716" y="203" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#34d399">Q1 N-MOS</text>
+        <text x="716" y="216" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#94a3b8">AO3400A</text>
+      </g>
+      <g font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8" pointer-events="none">
+        <rect x="24" y="302" width="460" height="100" rx="4" fill="rgba(15,23,42,0.55)" stroke="#334155" />
+        <text x="36" y="322" font-weight="700" fill="#e2e8f0">NGUYÊN TẮC VÀNG THIẾT KẾ NGUỒN BUCK &amp; TẢI CẢM:</text>
+        <text x="36" y="342">• Giữ vòng Hot Loop (C_IN ↔ U1) nhỏ nhất &amp; dây SW dày ngắn để triệt EMI.</text>
+        <text x="36" y="360">• Đường FB nhạy cảm luôn đi vòng xa nút SW và bụng cuộn cảm L1.</text>
+        <text x="36" y="378" fill="#fbbf24">• Mọi tải cảm (Quạt, Relay) BẮT BUỘC có Diode Flyback D_FB song song ngược.</text>
+        <rect x="498" y="302" width="298" height="100" rx="4" fill="rgba(15,23,42,0.75)" stroke="#475569" />
+        <text x="510" y="328" font-size="10" font-weight="700" fill="#fbbf24">TITLE: BUCK_SMPS_AND_PWM.SchDoc</text>
+        <text x="510" y="356" fill="#cbd5e1">TRACK 3 • 12V→5V BUCK &amp; MOSFET PWM</text>
+        <text x="510" y="384" fill="#38bdf8">SHEET 3 OF 4</text>
+      </g>
+    `
+  },
+  {
+    id: 'usbc_hs',
+    badge: 'TRACK 4',
+    title: 'Mạch 4: USB-C (CC 5.1kΩ) + TVS ESD 90Ω & Thạch anh',
+    subtitle: 'USBC_HIGHSPEED_4L.SchDoc',
+    defaultComp: 'R_CC',
+    nets: [
+      { id: 'USB_DP', cls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300' },
+      { id: 'USB_DM', cls: 'border-sky-500/40 bg-sky-500/15 text-sky-300' },
+      { id: 'CC_LINE', cls: 'border-amber-500/40 bg-amber-500/15 text-amber-300' },
+      { id: 'OSC_NET', cls: 'border-purple-500/40 bg-purple-500/15 text-purple-300' }
+    ],
+    netInfo: {
+      'USB_DP': 'Net USB_DP (D+): Đi song song cùng USB_DM thành cặp vi sai 90Ω chạy xuyên thẳng qua chân TVS D1 (flow-through), không cắt mặt phẳng L2 GND.',
+      'USB_DM': 'Net USB_DM (D−): Cân bằng chiều dài với USB_DP bằng Length Tuning (T+R).',
+      'CC_LINE': 'Net CC1 & CC2: MỖI chân CC1 và CC2 nối qua 1 điện trở 5.1kΩ ĐỘC LẬP xuống GND để bộ sạc USB-C PD nhận diện thiết bị và cấp 5V.',
+      'OSC_NET': 'Net OSC_IN / OSC_OUT: Đường thạch anh 8 MHz trở kháng cao, đặt sát chân MCU với cặp tụ tải C0G/NP0 18pF.'
+    },
+    missions: [
+      { id: 'sm-hs1', targetComps: ['R_CC'], text: 'Nhấp vào cặp điện trở 5.1kΩ (CC1/CC2) bắt buộc để cổng USB-C cấp nguồn 5V.' },
+      { id: 'sm-hs2', targetComps: ['D_TVS'], text: 'Nhấp vào IC bảo vệ tĩnh điện TVS ESD (USBLC6) trên đường USB D+/D−.' },
+      { id: 'sm-hs3', targetComps: ['XTAL_BLK'], text: 'Nhấp vào khối Thạch anh 8MHz + 2 tụ tải C0G/NP0 cấp nhịp cho USB.' }
+    ],
+    components: {
+      J_USBC: { block: 'KHỐI 1: CỔNG USB-C 16-PIN', title: 'J1 — Cổng USB Type-C (Sink 5V)', role: 'Cấp nguồn VBUS và truyền dữ liệu vi sai USB 2.0 (D+/D−).', theory: 'Khác với Micro-USB, cổng USB-C thông minh chỉ bật nguồn 5V từ cáp C-to-C khi phát hiện 2 trở 5.1kΩ ở CC1 và CC2.', formula: 'Z_diff(D+/D−) = 90 Ω ± 10%', pitfall: 'Nối chung CC1 và CC2 vào cùng 1 điện trở 5.1kΩ sẽ lỗi với cáp USB-C có chip e-Marker!' },
+      R_CC: { block: 'KHỐI 1: CẤU HÌNH USB-C', title: 'R_CC1 & R_CC2 — Hai trở 5.1kΩ độc lập xuống GND', role: 'Báo hiệu cho bộ sạc/Laptop biết bo mạch là thiết bị nhận nguồn (UFP / Sink 5V).', theory: 'Mỗi chân CC1 và CC2 PHẢI dùng 1 điện trở 5.1kΩ (1% hoặc 5%) riêng nối xuống GND.', formula: 'CC1 → 5.1kΩ → GND  |  CC2 → 5.1kΩ → GND', pitfall: 'Quên 2 điện trở này: cắm cáp USB-A→C thì chạy, nhưng cắm cáp C→C từ MacBook/Sạc PD sẽ TẮT NGÓM (0V)!' },
+      D_TVS: { block: 'KHỐI 2: BẢO VỆ ESD HIGH-SPEED', title: 'D1 — IC TVS ESD Siêu thấp điện dung (USBLC6-2SC6)', role: 'Xả tia tĩnh điện ±15kV từ tay người cắm cáp xuống GND trong vòng < 1 ns.', theory: 'Điện dung ký sinh cực nhỏ (~1–3 pF) để không làm méo sóng USB. Layout đi dây thẳng xuyên qua IC (không tạo nhánh cụt Stub).', formula: 'C_line ≈ 1.8 pF • Đặt ngay sát cổng USB-C', pitfall: 'Đặt TVS sau MCU hoặc tạo nhánh rẽ dài làm tia ESD đánh vào chip trước.' },
+      U_MCU: { block: 'KHỐI 3: MCU USB HIGH-SPEED', title: 'U2 — STM32 / RP2040 (USB 2.0)', role: 'Xử lý giao tiếp USB và hệ thống trên bo 4 lớp có mặt phẳng L2 Solid GND.', theory: 'Đường USB chạy trên L1 ngay phía trên mặt phẳng L2 GND (Prepreg 3313) đảm bảo Return Path liền mạch.', formula: 'Prepreg 3313 (0.10mm): W ≈ 0.14mm, S = 0.15mm', pitfall: 'Cắt khe mặt phẳng L2 GND dưới D+/D− làm rớt kết nối USB và trượt EMI.' },
+      XTAL_BLK: { block: 'KHỐI 4: THẠCH ANH XUNG NHỊP', title: 'Y1 (8 MHz) + C1/C2 (18pF C0G) — Bộ tạo nhịp', role: 'Tạo xung nhịp sai số < 50 ppm bắt buộc cho chuẩn giao tiếp USB.', theory: 'Tính tụ tải từ Datasheet thạch anh (C_L = 12pF, C_stray ≈ 3pF): C1 = C2 = 2×(12−3) = 18 pF (loại C0G/NP0).', formula: 'C1 = C2 = 2 × (C_L − C_stray) = 18 pF (C0G)', pitfall: 'Dùng tụ X7R/Y5V thay vì C0G hoặc đặt thạch anh xa MCU khiến USB không nhận.' }
+    },
+    svg: `
+      <defs><pattern id="sch-grid4" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.8" fill="rgba(148,163,184,0.22)" /></pattern></defs>
+      <rect x="6" y="6" width="808" height="418" rx="4" fill="url(#sch-grid4)" stroke="#475569" stroke-width="1.5" />
+      <g id="sch-blocks-layer" pointer-events="none">
+        <rect x="24" y="28" width="212" height="252" rx="8" fill="rgba(245,158,11,0.06)" stroke="rgba(245,158,11,0.4)" stroke-dasharray="5 4" />
+        <text x="34" y="46" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#fbbf24">1. USB-C &amp; CC 5.1kΩ</text>
+        <rect x="248" y="28" width="166" height="252" rx="8" fill="rgba(16,185,129,0.06)" stroke="rgba(16,185,129,0.4)" stroke-dasharray="5 4" />
+        <text x="258" y="46" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#34d399">2. TVS ESD 90Ω</text>
+        <rect x="426" y="28" width="176" height="252" rx="8" fill="rgba(56,189,248,0.06)" stroke="rgba(56,189,248,0.4)" stroke-dasharray="5 4" />
+        <text x="436" y="46" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#38bdf8">3. STM32 USB HS</text>
+        <rect x="614" y="28" width="182" height="252" rx="8" fill="rgba(192,132,252,0.06)" stroke="rgba(192,132,252,0.4)" stroke-dasharray="5 4" />
+        <text x="624" y="46" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#c084fc">4. THẠCH ANH C0G</text>
+      </g>
+      <g class="sch-net" data-net="USB_DP" stroke="#34d399" stroke-width="2.2" fill="none">
+        <polyline class="net-hit" points="104,126 462,126" /><polyline points="104,126 462,126" />
+      </g>
+      <g class="sch-net" data-net="USB_DM" stroke="#38bdf8" stroke-width="2.2" fill="none">
+        <polyline class="net-hit" points="104,154 462,154" /><polyline points="104,154 462,154" />
+      </g>
+      <g class="sch-net" data-net="CC_LINE" stroke="#f59e0b" stroke-width="2" fill="none">
+        <polyline class="net-hit" points="104,190 158,190 158,204" /><polyline class="net-hit" points="104,214 202,214 202,204" />
+        <polyline points="104,190 158,190 158,204" /><polyline points="104,214 202,214 202,204" />
+      </g>
+      <g class="sch-net" data-net="OSC_NET" stroke="#c084fc" stroke-width="2.2" fill="none">
+        <polyline class="net-hit" points="566,136 672,136" /><polyline class="net-hit" points="566,184 672,184" />
+        <polyline points="566,136 672,136" /><polyline points="566,184 672,184" />
+        <line x1="640" y1="136" x2="640" y2="210" /><line x1="712" y1="184" x2="712" y2="210" />
+        <circle class="net-junc" cx="640" cy="136" r="3" fill="#c084fc" /><circle class="net-junc" cx="712" cy="184" r="3" fill="#c084fc" />
+      </g>
+      <g stroke="#10b981" stroke-width="2" fill="none" pointer-events="none">
+        <line x1="158" y1="242" x2="158" y2="262" /><line x1="202" y1="242" x2="202" y2="262" />
+        <line x1="330" y1="180" x2="330" y2="262" /><line x1="640" y1="222" x2="640" y2="262" /><line x1="712" y1="222" x2="712" y2="262" />
+        <line x1="158" y1="262" x2="712" y2="262" />
+      </g>
+      <g font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" pointer-events="none">
+        <text x="190" y="118" fill="#34d399">USB_DP (90Ω)</text><text x="190" y="168" fill="#38bdf8">USB_DM (90Ω)</text>
+        <text x="604" y="128" fill="#c084fc">OSC_IN</text><text x="604" y="198" fill="#c084fc">OSC_OUT</text>
+      </g>
+      <g class="sch-comp" data-comp="J_USBC">
+        <rect class="comp-hit" x="40" y="102" width="64" height="130" rx="4" fill="#1e293b" stroke="#94a3b8" stroke-width="1.8" />
+        <text x="72" y="95" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#fde047">J1</text>
+        <text x="72" y="144" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#ffffff">USB-C</text>
+        <text x="98" y="129" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#34d399">D+</text>
+        <text x="98" y="157" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#38bdf8">D−</text>
+        <text x="98" y="193" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#fbbf24">CC1</text>
+        <text x="98" y="217" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#fbbf24">CC2</text>
+      </g>
+      <g class="sch-comp selected" data-comp="R_CC">
+        <rect x="142" y="194" width="76" height="58" fill="transparent" />
+        <rect class="comp-hit" x="148" y="204" width="20" height="38" rx="2" fill="#1e293b" stroke="#f59e0b" stroke-width="1.6" />
+        <rect x="192" y="204" width="20" height="38" rx="2" fill="#1e293b" stroke="#f59e0b" stroke-width="1.6" />
+        <text x="180" y="198" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#fde047">2 × 5.1kΩ</text>
+      </g>
+      <g class="sch-comp" data-comp="D_TVS">
+        <rect class="comp-hit" x="284" y="106" width="92" height="74" rx="4" fill="#1e293b" stroke="#34d399" stroke-width="1.8" />
+        <text x="330" y="99" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#fde047">D1</text>
+        <text x="330" y="140" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#ffffff">USBLC6</text>
+        <text x="330" y="155" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#34d399">TVS ±15kV</text>
+      </g>
+      <g class="sch-comp" data-comp="U_MCU">
+        <rect class="comp-hit" x="462" y="104" width="104" height="114" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8" />
+        <text x="514" y="97" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#fde047">U2</text>
+        <text x="514" y="156" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#ffffff">STM32</text>
+        <text x="514" y="170" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#38bdf8">USB 2.0 HS</text>
+        <text x="468" y="129" font-family="JetBrains Mono, monospace" font-size="8" fill="#34d399">D+</text>
+        <text x="468" y="157" font-family="JetBrains Mono, monospace" font-size="8" fill="#38bdf8">D−</text>
+      </g>
+      <g class="sch-comp" data-comp="XTAL_BLK">
+        <rect x="626" y="116" width="140" height="122" fill="transparent" />
+        <rect class="comp-hit" x="672" y="128" width="56" height="64" rx="4" fill="#1e293b" stroke="#c084fc" stroke-width="1.8" />
+        <text x="700" y="120" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#fde047">Y1 (8MHz)</text>
+        <text x="700" y="164" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#ffffff">XTAL</text>
+        <line x1="628" y1="210" x2="652" y2="210" stroke="#c084fc" stroke-width="2.4" /><line x1="628" y1="222" x2="652" y2="222" stroke="#c084fc" stroke-width="2.4" />
+        <line x1="700" y1="210" x2="724" y2="210" stroke="#c084fc" stroke-width="2.4" /><line x1="700" y1="222" x2="724" y2="222" stroke="#c084fc" stroke-width="2.4" />
+        <text x="676" y="238" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#fde047">C1, C2 = 18pF C0G</text>
+      </g>
+      <g font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8" pointer-events="none">
+        <rect x="24" y="302" width="460" height="100" rx="4" fill="rgba(15,23,42,0.55)" stroke="#334155" />
+        <text x="36" y="322" font-weight="700" fill="#e2e8f0">CHUẨN HIGH-SPEED USB-C &amp; CLOCK 4 LỚP:</text>
+        <text x="36" y="342">• 2 trở 5.1kΩ ĐỘC LẬP trên CC1 &amp; CC2 để nhận 5V từ mọi cáp USB-C PD.</text>
+        <text x="36" y="360">• D+/D− 90Ω chạy xuyên thẳng qua TVS D1 trên mặt phẳng L2 Solid GND.</text>
+        <text x="36" y="378" fill="#c084fc">• Thạch anh Y1 dùng tụ C0G/NP0 tính theo C1 = C2 = 2(C_L − C_stray).</text>
+        <rect x="498" y="302" width="298" height="100" rx="4" fill="rgba(15,23,42,0.75)" stroke="#475569" />
+        <text x="510" y="328" font-size="10" font-weight="700" fill="#38bdf8">TITLE: USBC_HIGHSPEED_4L.SchDoc</text>
+        <text x="510" y="356" fill="#cbd5e1">TRACK 4 • USB-C 90Ω &amp; CRYSTAL</text>
+        <text x="510" y="384" fill="#38bdf8">SHEET 4 OF 4</text>
+      </g>
+    `
+  }
+];
+
+// 8 Interactive Schematic Bug Hunt Challenges (Bloom Analyze / Evaluate Level!)
+export const SCH_BUG_HUNTS = [
+  {
+    id: 'sbug-1',
+    track: 'Track 1–2',
+    title: 'Vụ án #1: Cắm USB-C từ MacBook/Sạc PD bo mạch tắt ngóm (0V)',
+    prompt: 'Bo mạch dùng cổng USB-C cắm cáp USB-A→C thì chạy, nhưng cắm cáp C-to-C lại mất hoàn toàn nguồn 5V. Hãy NHẤP VÀO vị trí gây lỗi trên sơ đồ!',
+    bugTarget: 'bug',
+    diagnosis: 'Chân CC1 và CC2 của cổng USB-C đang bị bỏ trống (Floating)!',
+    consequence: 'Nguồn USB-C PD không phát hiện thiết bị nhận nguồn (Sink) nên chủ động NGẮT VBUS = 0V để bảo vệ.',
+    fix: 'Gắn 2 điện trở 5.1kΩ ĐỘC LẬP từ CC1 → GND và CC2 → GND.',
+    zones: [
+      { id: 'ok1', label: 'Khối LDO U1 (3.3V)', x: 345, y: 76, w: 145, h: 74, sub: '5V → 3.3V OK' },
+      { id: 'bug', label: 'Chân CC1 / CC2 (Bỏ trống!)', x: 112, y: 150, w: 206, h: 64, sub: 'CC1 ──X   CC2 ──X' },
+      { id: 'ok2', label: 'Tụ lọc 10µF C1', x: 145, y: 58, w: 135, h: 52, sub: 'VBUS → GND' }
+    ]
+  },
+  {
+    id: 'sbug-2',
+    track: 'Track 1–2',
+    title: 'Vụ án #2: Cầu chì F1 không bao giờ ngắt khi chập tải',
+    prompt: 'Sơ đồ đã vẽ cầu chì F1 500mA nhưng khi xuất PCB lại thấy 2 đầu F1 bị nối dây đồng chập thẳng vào nhau. Hãy NHẤP VÀO nguyên nhân trên sơ đồ!',
+    bugTarget: 'bug',
+    diagnosis: 'Cả 2 đầu vào và đầu ra của cầu chì F1 đều bị đặt chung cùng một Net Label "+5V"!',
+    consequence: 'Trình biên dịch Netlist của Altium hiểu 2 chân F1 thuộc cùng 1 nút điện → nối tắt (short) bỏ qua hoàn toàn cầu chì F1!',
+    fix: 'Đặt tên 2 Net riêng biệt: VBUS_5V ở đầu vào F1 và +5V ở đầu ra F1.',
+    zones: [
+      { id: 'ok1', label: 'Cổng USB J1', x: 35, y: 90, w: 95, h: 80, sub: 'Pin 1 & GND' },
+      { id: 'bug', label: 'Net "+5V" ── [F1] ── Net "+5V"', x: 160, y: 92, w: 215, h: 74, sub: 'Trùng tên Net 2 đầu!' },
+      { id: 'ok2', label: 'Tụ lọc C1 (10µF)', x: 410, y: 90, w: 105, h: 80, sub: '+5V → GND' }
+    ]
+  },
+  {
+    id: 'sbug-3',
+    track: 'Track 2',
+    title: 'Vụ án #3: Bus I2C không phản hồi, cả SDA và SCL kẹt ở 0V',
+    prompt: 'STM32 nối cảm biến BME280 qua I2C nhưng lệnh I2C Scanner không tìm thấy địa chỉ nào. Hãy NHẤP VÀO vùng thiếu linh kiện bắt buộc!',
+    bugTarget: 'bug',
+    diagnosis: 'Đường I2C_SDA và I2C_SCL nối thẳng giữa MCU và cảm biến mà KHÔNG CÓ điện trở kéo lên (Pull-up 4.7kΩ lên +3V3)!',
+    consequence: 'Ngõ ra Open-Drain chỉ kéo xuống 0V chứ không tự đẩy lên 3.3V được → tín hiệu chết cứng ở mức LOW.',
+    fix: 'Thêm 2 điện trở 4.7kΩ nối từ SDA → +3V3 và SCL → +3V3.',
+    zones: [
+      { id: 'ok1', label: 'STM32 U1 (3.3V)', x: 35, y: 80, w: 120, h: 95, sub: 'VDD + 100nF OK' },
+      { id: 'bug', label: 'Dây SDA & SCL trần (Thiếu Pull-up)', x: 185, y: 88, w: 185, h: 76, sub: 'SDA ───────\nSCL ───────' },
+      { id: 'ok2', label: 'Cảm biến BME280', x: 400, y: 80, w: 125, h: 95, sub: 'ADDR = 0x76 OK' }
+    ]
+  },
+  {
+    id: 'sbug-4',
+    track: 'Track 2',
+    title: 'Vụ án #4: Kết nối UART với IC USB-UART CH340 không nhận dữ liệu',
+    prompt: 'Mở Terminal 115200 bps nhưng không thấy bất kỳ ký tự nào từ STM32 gửi lên máy tính dù code đã chạy đúng. Soi ngay sơ đồ nối dây!',
+    bugTarget: 'bug',
+    diagnosis: 'Đấu thẳng TX → TX và RX → RX giữa STM32 và CH340!',
+    consequence: 'Hai chân phát (TX) đụng nhau gây xung đột ngõ ra, còn hai chân nhận (RX) đều không nhận được dữ liệu.',
+    fix: 'Luôn đấu chéo UART: MCU_TX → CH340_RX và MCU_RX → CH340_TX (và nối chung GND).',
+    zones: [
+      { id: 'ok1', label: 'IC CH340G (3.3V)', x: 35, y: 82, w: 120, h: 90, sub: 'USB ↔ UART' },
+      { id: 'bug', label: 'TX ── TX  &  RX ── RX', x: 185, y: 88, w: 180, h: 76, sub: 'Đấu thẳng cùng tên!' },
+      { id: 'ok2', label: 'STM32 UART1', x: 395, y: 82, w: 125, h: 90, sub: '115200 8N1' }
+    ]
+  },
+  {
+    id: 'sbug-5',
+    track: 'Track 3',
+    title: 'Vụ án #5: MOSFET nóng rực và quạt 12V chỉ quay lờ đờ',
+    prompt: 'Dùng GPIO 3.3V của STM32 kích N-MOSFET đóng cắt quạt 12V/1A. Quạt quay rất yếu còn MOSFET bốc khói sau 10 giây. Bấm vào lỗi chọn linh kiện!',
+    bugTarget: 'bug',
+    diagnosis: 'Chọn nhầm MOSFET công nghiệp IRF540N (yêu cầu V_GS = 10V mới mở bão hòa) để kích trực tiếp bằng GPIO 3.3V!',
+    consequence: 'Ở V_GS = 3.3V, IRF540N chỉ mở nửa vời trong vùng tuyến tính (R_DS lớn hàng chục Ω) → đốt nhiệt P = I²R làm cháy MOSFET.',
+    fix: 'Thay bằng Logic-Level MOSFET có R_DS(on) cam kết tại V_GS = 2.5V–3.3V (như AO3400A, IRLZ44N) hoặc dùng IC Gate Driver.',
+    zones: [
+      { id: 'ok1', label: 'R_gate 100Ω + R_pd 10kΩ', x: 35, y: 92, w: 145, h: 74, sub: 'GPIO 3.3V → Gate' },
+      { id: 'bug', label: 'Q1: IRF540N (V_GS = 10V)', x: 205, y: 88, w: 165, h: 82, sub: 'Kích bởi 3.3V!' },
+      { id: 'ok2', label: 'Quạt 12V + Diode Flyback', x: 395, y: 88, w: 135, h: 82, sub: '1N5819 ngược chiều OK' }
+    ]
+  },
+  {
+    id: 'sbug-6',
+    track: 'Track 3',
+    title: 'Vụ án #6: LDO AMS1117 vừa bật nguồn 12V lên 5 giây đã bốc khói',
+    prompt: 'Bo mạch chạy nguồn đầu vào 12V cấp cho ESP32 (hút dòng đỉnh 400 mA) qua IC ổn áp AMS1117-3.3 vỏ SOT-223. Bấm vào nguyên nhân vật lý!',
+    bugTarget: 'bug',
+    diagnosis: 'Tổn hao công suất nhiệt trên LDO quá khủng khiếp: P = (12 − 3.3) × 0.4A = 3.48W → T_J > 330°C!',
+    consequence: 'Vỏ SOT-223 (θ_JA ≈ 90°C/W) chỉ tản an toàn được ~0.8–1.0W. Hạ áp sâu 12V→3.3V bằng LDO sẽ lập tức kích hoạt ngắt nhiệt hoặc cháy nổ.',
+    fix: 'Thay bằng mạch nguồn xung Buck Converter (12V → 3.3V hoặc 12V → 5V → LDO 3.3V) đạt hiệu suất > 90%.',
+    zones: [
+      { id: 'ok1', label: 'Cầu chì & Tụ 25V C_in', x: 35, y: 90, w: 130, h: 78, sub: '12V DC ổn định' },
+      { id: 'bug', label: 'AMS1117: 12V → 3.3V @ 0.4A', x: 192, y: 84, w: 185, h: 90, sub: 'P_loss = 3.48 W (Quá nhiệt!)' },
+      { id: 'ok2', label: 'ESP32 + Tụ 10µF/100nF', x: 404, y: 90, w: 125, h: 78, sub: '3.3V / 400 mA' }
+    ]
+  },
+  {
+    id: 'sbug-7',
+    track: 'Track 3',
+    title: 'Vụ án #7: Op-Amp đo cảm biến bị kẹt đỉnh ở 1.8V không lên nổi 3.3V',
+    prompt: 'Mạch khuếch đại tín hiệu cảm biến chạy nguồn đơn +3.3V/GND nhưng dù tăng tín hiệu vào, V_out luôn bị cắt bằng ở ~1.8V. Bấm vào lỗi chọn IC!',
+    bugTarget: 'bug',
+    diagnosis: 'Dùng Op-Amp LM358 đời cũ (KHÔNG phải Rail-to-Rail) ở nguồn đơn thấp 3.3V!',
+    consequence: 'Ngõ ra dương tối đa của LM358 bị hụt khoảng 1.5V so với VCC (3.3 − 1.5 = 1.8V), làm mất gần một nửa dải đo ADC.',
+    fix: 'Chuyển sang Op-Amp Rail-to-Rail Input/Output (RRIO) như MCP6002, LMV358 hoặc TLV9002.',
+    zones: [
+      { id: 'ok1', label: 'Cảm biến + Trở Gain 1%', x: 35, y: 88, w: 135, h: 80, sub: 'G = 10× chuẩn' },
+      { id: 'bug', label: 'U1: LM358 (Nguồn đơn 3.3V)', x: 196, y: 84, w: 178, h: 88, sub: 'V_OH(max) = VCC − 1.5V!' },
+      { id: 'ok2', label: 'Lọc RC 1kΩ + 100nF → ADC', x: 400, y: 88, w: 130, h: 80, sub: 'VREF = 3.3V' }
+    ]
+  },
+  {
+    id: 'sbug-8',
+    track: 'Track 3–4',
+    title: 'Vụ án #8: Tắt quạt 12V làm chết ngay chân MOSFET điều khiển',
+    prompt: 'Mạch dùng AO3400A Logic-Level rất mát khi quạt đang quay, nhưng cứ gửi lệnh tắt PWM vài lần là MOSFET chập cứng D–S vĩnh viễn. Tìm thủ phạm!',
+    bugTarget: 'bug',
+    diagnosis: 'Thiếu Diode Flyback (dập xung cảm ứng) mắc song song ngược chiều với cuộn dây quạt 12V!',
+    consequence: 'Khi MOSFET ngắt đột ngột dòng qua cuộn dây quạt, suất điện động tự cảm V = L·(dI/dt) vọt lên > 60–100V đánh thủng ngưỡng V_DS = 30V của AO3400A.',
+    fix: 'Mắc thêm Diode Schottky (vd 1N5819 / SS14) song song ngược chiều (Cathode lên +12V, Anode xuống Drain) ngay sát cổng nối quạt.',
+    zones: [
+      { id: 'ok1', label: 'AO3400A Logic-Level', x: 35, y: 88, w: 140, h: 80, sub: 'V_GS 3.3V mở tốt' },
+      { id: 'bug', label: 'Cuộn dây Quạt 12V (Trần!)', x: 200, y: 84, w: 175, h: 88, sub: 'Không có Diode Flyback!' },
+      { id: 'ok2', label: 'R_gate 100Ω + R_pd 10kΩ', x: 400, y: 88, w: 130, h: 80, sub: 'Kéo tắt an toàn OK' }
+    ]
+  }
+];
