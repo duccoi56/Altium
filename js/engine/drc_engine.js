@@ -382,8 +382,73 @@ export function evaluateEngineeringQuality(comps, traces, vias, options = {}, dr
     }
   }
 
+  if (levelId === 'lvl-5') {
+    // V7 Senior Lab: TVS SM712 must be placed right next to RS-485 connector J1, and RF_50 trace kept short & clean
+    const j1 = comps.find(c => c.id === 'J1');
+    const d1 = comps.find(c => c.id === 'D1');
+    if (j1 && d1) {
+      const distMm = Math.hypot(j1.x - d1.x, j1.y - d1.y) * PX_TO_MM;
+      const ok = distMm <= 20;
+      if (!ok) score -= 22;
+      checks.push({
+        ok,
+        label: ok
+          ? `Diode TVS SM712 (D1) đặt sát đầu nối RS-485 J1 (${distMm.toFixed(1)} mm ≤ 20 mm) — xả ESD ngay cửa ngõ!`
+          : `Diode TVS D1 đặt quá xa đầu nối J1 (${distMm.toFixed(1)} mm > 20 mm) — hãy kéo D1 lại ngay sát J1 trước khi vào MAX485!`,
+        metric: `${distMm.toFixed(1)} mm`
+      });
+    }
+
+    const rfLen = netTotalLengthMm(traces, 'RF_50');
+    if (rfLen > 0) {
+      const okRf = rfLen <= 45;
+      if (!okRf) score -= 18;
+      checks.push({
+        ok: okRf,
+        label: okRf
+          ? `Đường dẫn sóng RF_50 ngắn gọn chuẩn 50 Ω (${rfLen.toFixed(1)} mm ≤ 45 mm)`
+          : `Đường dẫn sóng RF_50 quá dài ngoằn ngoèo (${rfLen.toFixed(1)} mm > 45 mm) — hãy đi thẳng ngắn nhất tới Anten!`,
+        metric: `${rfLen.toFixed(1)} mm`
+      });
+    }
+
+    if (planeSplitSlot) {
+      let rsInKeepout = false;
+      const rsTraces = traces.filter(t => t.net === 'RS485_A' || t.net === 'RS485_B');
+      for (const tr of rsTraces) {
+        for (let i = 0; i < tr.points.length - 1; i++) {
+          const hit = segmentsIntersect(
+            tr.points[i].x, tr.points[i].y, tr.points[i + 1].x, tr.points[i + 1].y,
+            planeSplitSlot.x1, planeSplitSlot.y1, planeSplitSlot.x2, planeSplitSlot.y2
+          );
+          if (hit.hit) {
+            rsInKeepout = true;
+            drcErrors.push({
+              type: 'RF Keepout Violation',
+              severity: 'error',
+              msg: `Dây [${tr.net}] đi xâm lấn vùng Antenna Keepout 2.4 GHz — gây nhiễu & lệch cộng hưởng Anten!`,
+              x: hit.x,
+              y: hit.y
+            });
+          }
+        }
+      }
+      if (rsTraces.length > 0) {
+        if (rsInKeepout) score -= 25;
+        checks.push({
+          ok: !rsInKeepout,
+          label: !rsInKeepout
+            ? 'Vùng Antenna Keepout 2.4 GHz sạch sẽ, không bị dây RS-485 xâm lấn'
+            : 'Vi phạm Antenna Keepout: dây RS-485 chạy vào vùng cấm của Anten 2.4 GHz!',
+          metric: rsInKeepout ? 'Vi phạm RF!' : 'Sạch RF'
+        });
+      }
+    }
+  }
+
   return {
     score: Math.max(0, Math.min(100, Math.round(score))),
     checks
   };
 }
+
