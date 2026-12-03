@@ -9,6 +9,7 @@ import {
   computeSkillRadar,
   computeGlobalStats,
   recordQuestionOutcome,
+  getSrsDueIds,
   escapeHtml
 } from '../store.js';
 
@@ -39,14 +40,14 @@ export function resetAssessmentSession() {
 function buildSession(shuffle = false) {
   let pool = QUIZ_QUESTIONS.slice();
   if (smartReviewMode) {
-    const missedIds = Object.keys(appState.missedQuestions || {});
-    pool = pool.filter(q => missedIds.includes(q.id));
+    const dueIds = getSrsDueIds();
+    pool = pool.filter(q => dueIds.includes(q.id));
   } else {
     if (activeTrackFilter !== 'all') pool = pool.filter(q => q.track === activeTrackFilter);
     if (activeAxis !== 'all') pool = pool.filter(q => q.axis === activeAxis);
   }
   if (shuffle) pool.sort(() => Math.random() - 0.5);
-  // Keep sessions crisp (up to 12 questions per run unless reviewing missed)
+  // Keep sessions crisp (up to 12 questions per run unless reviewing SRS queue)
   sessionPool = smartReviewMode ? pool : pool.slice(0, 12);
   currentIdx = 0;
   sessionScore = 0;
@@ -106,7 +107,8 @@ export function renderAssessmentView() {
   const radar = computeSkillRadar();
   const stats = computeGlobalStats();
   const weakest = radar.slice().sort((a, b) => a.pct - b.pct)[0];
-  const missedCount = Object.keys(appState.missedQuestions || {}).length;
+  const srsDueIds = getSrsDueIds();
+  const srsMasteredCount = Object.values(appState.srsCards || {}).filter(c => c && c.box >= 3).length;
 
   sec.innerHTML = `
     <!-- Skill Radar & Mastery Overview -->
@@ -131,7 +133,7 @@ export function renderAssessmentView() {
         <div class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-base font-bold text-white">Chi tiết 6 Trục Năng lực &amp; Ngân hàng ${QUIZ_QUESTIONS.length} Câu hỏi</h3>
-            <span class="text-xs font-mono text-amber-400">Kỷ lục Quiz: <strong>${appState.quizBest}</strong></span>
+            <span class="text-xs font-mono text-amber-400">Kỷ lục Quiz: <strong>${appState.quizBest}</strong> • Nhớ vững SRS: <strong class="text-emerald-400">${srsMasteredCount}</strong></span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
             ${radar.map(r => `
@@ -148,7 +150,7 @@ export function renderAssessmentView() {
           </div>
         </div>
 
-        <!-- Quiz Filters & Smart Review Queue -->
+        <!-- Quiz Filters & Spaced Repetition (SRS) Review Queue -->
         <div class="pt-3 border-t border-cad-border space-y-2.5 text-xs">
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="font-mono text-slate-400 mr-1">Cấp độ:</span>
@@ -156,7 +158,7 @@ export function renderAssessmentView() {
               <button type="button" data-q-track="${id}" class="q-track-btn px-2.5 py-1 rounded-lg font-semibold border ${!smartReviewMode && activeTrackFilter === id ? 'bg-amber-500/20 text-amber-300 border-amber-400' : 'bg-cad-bg text-slate-300 border-cad-border'}">${lbl}</button>
             `).join('')}
             <button type="button" id="btn-smart-review" class="ml-auto px-3 py-1 rounded-lg font-bold border transition ${smartReviewMode ? 'bg-rose-500 text-white border-rose-400' : 'bg-rose-500/15 text-rose-300 border-rose-500/40 hover:bg-rose-500/25'}">
-              Ôn câu từng sai (${missedCount})
+              Ôn tập SRS đến hạn (${srsDueIds.length})
             </button>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -185,7 +187,7 @@ function renderQuizCardHtml() {
   if (sessionPool.length === 0) {
     return `
       <div class="py-8 text-center space-y-3">
-        <div class="text-base font-bold text-emerald-400">${smartReviewMode ? 'Tuyệt vời! Bạn không còn câu hỏi nào trong hàng đợi câu sai.' : 'Không có câu hỏi khớp bộ lọc hiện tại.'}</div>
+        <div class="text-base font-bold text-emerald-400">${smartReviewMode ? 'Tuyệt vời! Bạn đã dọn sạch hàng đợi Ôn tập Ngắt quãng (SRS) hôm nay.' : 'Không có câu hỏi khớp bộ lọc hiện tại.'}</div>
         <button type="button" id="btn-reset-qfilter" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">Quay lại toàn bộ ${QUIZ_QUESTIONS.length} câu hỏi</button>
       </div>
     `;
@@ -223,6 +225,10 @@ function renderQuizCardHtml() {
   const bloomMap = { remember: ['Nhớ / Hiểu', 'text-sky-300 border-sky-500/40 bg-sky-500/15'], calculate: ['Tính toán', 'text-amber-300 border-amber-500/40 bg-amber-500/15'], analyze: ['Phân tích lỗi', 'text-purple-300 border-purple-500/40 bg-purple-500/15'] };
   const [bLbl, bCls] = bloomMap[q.bloom] || bloomMap.remember;
   const axLbl = QUIZ_AXES.find(a => a.id === q.axis)?.label || q.axis;
+  const srsCard = appState.srsCards?.[q.id];
+  const srsBadge = srsCard
+    ? `<span class="px-2 py-0.5 rounded font-mono text-[10px] border ${srsCard.box <= 1 ? 'border-rose-500/40 bg-rose-500/15 text-rose-300' : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'}">SRS Hộp ${srsCard.box}/5</span>`
+    : '';
 
   return `
     <div class="space-y-4">
@@ -231,6 +237,7 @@ function renderQuizCardHtml() {
           <span class="font-mono font-bold text-amber-400">Câu ${currentIdx + 1}/${sessionPool.length}</span>
           <span class="px-2 py-0.5 rounded font-mono text-[10px] border ${bCls}">${bLbl}</span>
           <span class="px-2 py-0.5 rounded font-mono text-[10px] border border-cad-border bg-cad-bg text-slate-300">${escapeHtml(axLbl)}</span>
+          ${srsBadge}
         </div>
         <span class="font-mono text-emerald-400">Điểm phiên: <strong>${sessionScore}</strong></span>
       </div>

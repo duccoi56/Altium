@@ -11,15 +11,19 @@ import {
   computeCrystalLoadCaps,
   formatOhm
 } from '../engine/calculators.js';
-import { computeBatteryRuntime, computePowerBudget } from '../engine/sandbox_sim.js';
-import { escapeHtml } from '../store.js';
+import { computeBatteryRuntime, computePowerBudget, DESIGN_CHALLENGES, evaluateDesignChallenge } from '../engine/sandbox_sim.js';
+import { appState, saveState, showToast, escapeHtml } from '../store.js';
 
-let activeCalcTab = 'ipc'; // 'ipc' | 'thermal' | 'analog' | 'impedance' | 'stackup' | 'power_sys'
+let activeCalcTab = 'ipc'; // 'ipc' | 'thermal' | 'analog' | 'impedance' | 'power_sys' | 'design_labs' | 'stackup'
 let activeStackPreset = '7628';
 let activeStackLayerId = 'l1';
 let activeFabTier = 'standard';
 let thermalMode = 'ldo';
 let opAmpTopo = 'noninv';
+let activeDesignId = 'dc-adc-div';
+let designDraftInputs = {};
+let designResults = {};
+let showWorkedExample = {};
 let powerBudgetLoads = [
   { id: 'pb-mcu', name: 'STM32 / ESP32 (Wi-Fi)', railV: 3.3, avgMa: 80, peakMa: 400, enabled: true },
   { id: 'pb-sens', name: 'Cảm biến I2C/SPI (BME280/IMU)', railV: 3.3, avgMa: 15, peakMa: 30, enabled: true },
@@ -37,31 +41,40 @@ export function handleCalcSubAction(sub) {
   if (sub.startsWith('tab:')) {
     activeCalcTab = sub.slice(4);
     renderCalcView();
+  } else if (sub.startsWith('design:')) {
+    activeCalcTab = 'design_labs';
+    const targetId = sub.slice(7);
+    if (DESIGN_CHALLENGES.some(c => c.id === targetId)) activeDesignId = targetId;
+    renderCalcView();
   }
 }
 
 export function renderCalcView() {
   const sec = document.getElementById('view-calculators');
   if (!sec) return;
+  const solvedDesignCnt = DESIGN_CHALLENGES.filter(c => appState.solvedDesignChallenges?.[c.id]).length;
 
   sec.innerHTML = `
-    <div class="rounded-2xl border border-cad-border bg-cad-panel p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-      <div class="space-y-1">
-        <span class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
-          <i data-lucide="calculator" class="w-3.5 h-3.5"></i> Engineering Workbench • 10 Công cụ Thiết kế Phần cứng
-        </span>
-        <h2 class="text-xl font-bold text-white">Bộ Công cụ Tính toán Kỹ thuật Điện tử &amp; PCB</h2>
+    <div class="rounded-2xl border border-cad-border bg-cad-panel p-4 sm:p-5 space-y-3">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+        <div class="space-y-1">
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
+            <i data-lucide="calculator" class="w-3.5 h-3.5"></i> Engineering Workbench • 10 Công cụ + ${DESIGN_CHALLENGES.length} Thử thách Thiết kế Tự chấm
+          </span>
+          <h2 class="text-lg sm:text-xl font-bold text-white">Bộ Công cụ Tính toán &amp; Chấm điểm Thiết kế Mạch</h2>
+        </div>
       </div>
       <div class="flex flex-wrap gap-1.5">
         ${[
           ['ipc', 'IPC-2221 & Via'],
-          ['thermal', 'Nhiệt LDO / MOSFET'],
+          ['thermal', 'Nhiệt LDO/MOS'],
           ['analog', 'Op-Amp & Buck'],
-          ['impedance', 'Trở kháng 50/90Ω & XTAL'],
-          ['power_sys', 'Pin Li-ion & Hệ thống'],
-          ['stackup', 'Stackup 4L & Xưởng']
+          ['impedance', '50/90Ω & XTAL'],
+          ['power_sys', 'Pin & Hệ thống'],
+          ['design_labs', `Thử thách (${solvedDesignCnt}/${DESIGN_CHALLENGES.length})`],
+          ['stackup', 'Stackup 4L']
         ].map(([id, lbl]) => `
-          <button type="button" data-calc-tab="${id}" class="calc-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+          <button type="button" data-calc-tab="${id}" class="calc-tab-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold border transition whitespace-nowrap ${
             activeCalcTab === id ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-cad-elevated text-slate-300 border-cad-border hover:text-white'
           }">${lbl}</button>
         `).join('')}
@@ -524,6 +537,130 @@ function renderCalcBody() {
       });
     });
     runPowerSys();
+  } else if (activeCalcTab === 'design_labs') {
+    const ch = DESIGN_CHALLENGES.find(c => c.id === activeDesignId) || DESIGN_CHALLENGES[0];
+    if (!designDraftInputs[ch.id]) {
+      designDraftInputs[ch.id] = Object.fromEntries(ch.fields.map(f => [f.id, f.defaultVal]));
+    }
+    const vals = designDraftInputs[ch.id];
+    const res = designResults[ch.id] || null;
+    const isSolved = !!appState.solvedDesignChallenges?.[ch.id];
+
+    body.innerHTML = `
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start text-xs">
+        <div class="lg:col-span-4 space-y-2">
+          <div class="font-mono uppercase text-amber-400 font-bold px-1">${DESIGN_CHALLENGES.length} Bài Thiết kế Tự chấm bằng Vật lý (+40 XP)</div>
+          ${DESIGN_CHALLENGES.map((item, idx) => {
+            const done = !!appState.solvedDesignChallenges?.[item.id];
+            const act = item.id === ch.id;
+            return `
+              <button type="button" data-dc-id="${item.id}" class="dc-select-btn w-full text-left p-3 rounded-xl border transition flex items-start gap-2.5 ${
+                act ? 'bg-cad-elevated border-amber-500/60 shadow' : 'bg-cad-panel border-cad-border hover:border-slate-500'
+              }">
+                <span class="w-6 h-6 rounded-lg font-mono text-[11px] font-bold flex items-center justify-center shrink-0 ${
+                  done ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-amber-500/15 text-amber-300 border border-amber-500/35'
+                }">${done ? '✓' : idx + 1}</span>
+                <div class="min-w-0">
+                  <div class="font-bold text-white leading-snug">${escapeHtml(item.title)}</div>
+                  <div class="text-[10px] font-mono text-slate-400 mt-0.5">${escapeHtml(item.track)}</div>
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="lg:col-span-8 rounded-2xl border border-cad-border bg-cad-panel p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cad-border pb-3">
+            <div>
+              <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/35">${escapeHtml(ch.track)} • CHẤM ĐIỂM VẬT LÝ</span>
+              <h3 class="text-base sm:text-lg font-bold text-white mt-1">${escapeHtml(ch.title)}</h3>
+            </div>
+            ${isSolved ? '<span class="text-xs font-mono font-bold text-emerald-400 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40">✓ Đã đạt (+40 XP)</span>' : ''}
+          </div>
+          <p class="text-xs sm:text-sm text-sky-100 bg-sky-500/10 border border-sky-500/30 rounded-xl p-3.5 leading-relaxed">${escapeHtml(ch.brief)}</p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${ch.fields.map(f => `
+              <div class="space-y-1.5">
+                <label for="dc-f-${f.id}" class="text-slate-300 font-semibold block">${escapeHtml(f.label)}</label>
+                ${f.type === 'select' ? `
+                  <select id="dc-f-${f.id}" data-dc-field="${f.id}" class="dc-field-in w-full px-3 py-2 rounded-xl bg-cad-bg border border-cad-border font-mono text-white">
+                    ${f.options.map(o => `<option value="${escapeHtml(o.val)}" ${String(vals[f.id]) === String(o.val) ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}
+                  </select>
+                ` : `
+                  <input id="dc-f-${f.id}" data-dc-field="${f.id}" type="number" step="${f.step || 1}" value="${escapeHtml(vals[f.id])}" class="dc-field-in w-full px-3 py-2 rounded-xl bg-cad-bg border border-cad-border font-mono text-white" />
+                `}
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-grade-design" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow transition">
+              <span>Chấm điểm Thiết kế ngay</span>
+            </button>
+            ${ch.workedExample ? `
+              <button type="button" id="btn-toggle-worked" class="px-3.5 py-2.5 rounded-xl border border-sky-500/40 bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 font-bold text-xs transition">
+                ${showWorkedExample[ch.id] ? 'Ẩn lời giải từng bước' : '📖 Xem lời giải từng bước'}
+              </button>
+            ` : ''}
+          </div>
+
+          ${showWorkedExample[ch.id] && ch.workedExample ? `
+            <div id="dc-worked-box" class="p-4 rounded-xl bg-sky-500/10 border border-sky-500/35 space-y-2 text-xs">
+              <div class="font-mono font-bold text-sky-300 uppercase">Bài giải mẫu từng bước (Worked Example — Chuẩn Kỹ sư)</div>
+              <ol class="space-y-1.5 text-slate-200 leading-relaxed">
+                ${ch.workedExample.map(step => `<li class="flex items-start gap-2"><span class="text-sky-400 font-bold">▸</span><span>${escapeHtml(step)}</span></li>`).join('')}
+              </ol>
+            </div>
+          ` : ''}
+
+          ${res ? `
+            <div id="dc-grade-result" class="p-4 rounded-xl border space-y-2.5 ${res.pass ? 'bg-emerald-500/10 border-emerald-500/45' : 'bg-rose-500/10 border-rose-500/45'}">
+              <div class="font-mono font-bold text-sm ${res.pass ? 'text-emerald-400' : 'text-rose-400'}">
+                ${res.pass ? '✓ PASS — ĐẠT CHUẨN KỸ SƯ' : '✕ FAIL — CHƯA ĐẠT RÀNG BUỘC VẬT LÝ'}
+              </div>
+              <div class="space-y-1.5">
+                ${res.checks.map(ck => `
+                  <div class="flex items-start gap-2 text-xs ${ck.ok ? 'text-emerald-200' : 'text-rose-200'}">
+                    <span class="font-mono font-bold">${ck.ok ? '✓' : '✕'}</span>
+                    <span>${escapeHtml(ck.label)}</span>
+                  </div>
+                `).join('')}
+              </div>
+              <p class="text-xs text-slate-200 pt-1 border-t border-cad-border leading-relaxed">${escapeHtml(res.summary)}</p>
+            </div>
+          ` : '<div class="text-slate-400 font-mono text-[11px]">Hãy chọn giá trị linh kiện phía trên rồi bấm "Chấm điểm Thiết kế ngay" để động cơ vật lý kiểm tra dòng, áp, nhiệt và biên an toàn!</div>'}
+        </div>
+      </div>
+    `;
+
+    body.querySelectorAll('.dc-select-btn').forEach(b => {
+      b.addEventListener('click', () => { activeDesignId = b.dataset.dcId; renderCalcBody(); });
+    });
+    body.querySelectorAll('.dc-field-in').forEach(el => {
+      const sync = () => { designDraftInputs[ch.id][el.dataset.dcField] = el.value; };
+      el.addEventListener('input', sync);
+      el.addEventListener('change', sync);
+    });
+    body.querySelector('#btn-toggle-worked')?.addEventListener('click', () => {
+      showWorkedExample[ch.id] = !showWorkedExample[ch.id];
+      renderCalcBody();
+    });
+    body.querySelector('#btn-grade-design')?.addEventListener('click', () => {
+      const graded = evaluateDesignChallenge(ch.id, designDraftInputs[ch.id]);
+      designResults[ch.id] = graded;
+      if (graded.pass) {
+        const first = !appState.solvedDesignChallenges?.[ch.id];
+        if (!appState.solvedDesignChallenges) appState.solvedDesignChallenges = {};
+        appState.solvedDesignChallenges[ch.id] = true;
+        saveState();
+        if (first) showToast(`Hoàn thành ${ch.title}! (+40 XP)`, 'success');
+        renderCalcView();
+      } else {
+        showToast('Chưa đạt đủ tiêu chí vật lý — hãy xem chi tiết lỗi và điều chỉnh linh kiện!', 'warn');
+        renderCalcBody();
+      }
+    });
   } else {
     const preset = STACKUP_PRESETS[activeStackPreset];
     const selLayer = preset.layers.find(l => l.id === activeStackLayerId) || preset.layers[0];

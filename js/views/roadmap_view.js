@@ -1,12 +1,13 @@
-// View 1: 5-Track Academy Roadmap (Zero -> Mastery), Guided Next-Lesson Card, Focus Mode, Inline Tooltips, Capstones & 300k Bench Companion
+// View 1: 5-Track Academy Roadmap (Zero -> Mastery), Guided Next-Lesson Card, Focus Mode, 12-Week Plan, Prev/Next Nav, Inline Tooltips, Capstones & 300k Bench Companion
 
-import { TRACKS, ONBOARDING_QUESTIONS, CURRICULUM_STAGES, CAPSTONE_PROJECTS, BENCH_COMPANION } from '../data/roadmap.js';
+import { TRACKS, ONBOARDING_QUESTIONS, CURRICULUM_STAGES, CAPSTONE_PROJECTS, BENCH_COMPANION, STUDY_PLAN_12W, STUDY_PLANS } from '../data/roadmap.js';
 import {
   appState,
   saveState,
   showToast,
   switchView,
   computeGlobalStats,
+  getTrackMasteryStatus,
   escapeHtml,
   annotateGlossaryHtml
 } from '../store.js';
@@ -14,6 +15,8 @@ import {
 let onboardingAnswers = {};
 let showOnboardingPanel = false;
 let showBenchPanel = false;
+let showPlanPanel = false;
+let activePlanPace = 'standard_6m';
 
 export function initRoadmapView() {
   const sec = document.getElementById('view-curriculum');
@@ -63,6 +66,9 @@ export function renderRoadmapView() {
             <span class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/35">
               ${escapeHtml(stats.rankTitle)}
             </span>
+            <span class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
+              🔥 Chuỗi ${appState.studyStreakDays || 1} ngày
+            </span>
           </div>
           <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">
             Học tiếp hôm nay: <span class="text-amber-300">Chặng ${nextRec.num} — ${escapeHtml(nextRec.title)}</span>
@@ -91,7 +97,7 @@ export function renderRoadmapView() {
 
     ${showOnboardingPanel ? renderOnboardingHtml() : ''}
 
-    <!-- Track Bar Header + Beginner Focus Mode Toggle -->
+    <!-- Track Bar Header + Beginner Focus Mode + Mastery Gate + 12-Week Study Plan + 300k Bench -->
     <div class="flex flex-wrap items-center justify-between gap-2 px-1">
       <div class="text-xs font-mono uppercase tracking-wider text-slate-400">
         Chọn cấp độ học (${visibleTracks.length}/${TRACKS.length} Cấp hiển thị)
@@ -103,7 +109,19 @@ export function renderRoadmapView() {
             : 'bg-cad-panel border-cad-border text-slate-300 hover:text-white'
         }">
           <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-          <span>${appState.focusMode ? 'Chế độ Tập trung: Đang bật (Hiện tất cả 5 cấp)' : 'Đang hiện đủ 5 Cấp (Bật Tập trung)'}</span>
+          <span>${appState.focusMode ? 'Tập trung: BẬT (Hiện 5 cấp)' : 'Đang hiện 5 Cấp'}</span>
+        </button>
+        <button type="button" id="btn-toggle-mastery" class="px-2.5 py-1 rounded-lg border text-xs font-semibold transition flex items-center gap-1.5 ${
+          appState.masteryMode
+            ? 'bg-purple-500/20 border-purple-400 text-purple-200'
+            : 'bg-cad-panel border-cad-border text-slate-300 hover:text-white'
+        }" title="Khi bật, cần đạt ≥ 60% cấp trước mới mở khóa cấp tiếp theo (chống nhảy cóc)">
+          <i data-lucide="${appState.masteryMode ? 'lock' : 'unlock'}" class="w-3.5 h-3.5"></i>
+          <span>Kỷ luật mở cấp: ${appState.masteryMode ? 'BẬT' : 'TẮT'}</span>
+        </button>
+        <button type="button" id="btn-toggle-plan" class="px-2.5 py-1 rounded-lg border border-sky-500/40 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 text-xs font-semibold flex items-center gap-1.5 transition">
+          <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i>
+          <span>Lịch học 12 tuần</span>
         </button>
         <button type="button" id="btn-toggle-bench" class="px-2.5 py-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 text-xs font-semibold flex items-center gap-1.5 transition">
           <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
@@ -120,16 +138,19 @@ export function renderRoadmapView() {
         const doneSt = stages.reduce((a, s) => a + s.steps.filter(st => appState.completedSteps[st.id]).length + (appState.solvedStageChecks[s.id] ? 1 : 0), 0);
         const pct = Math.round((doneSt / Math.max(1, totalSt)) * 100);
         const isAct = tr.id === activeTrack.id;
+        const gate = getTrackMasteryStatus(tr.id, CURRICULUM_STAGES);
         return `
-          <button type="button" data-track-id="${tr.id}" class="track-card-btn text-left p-3.5 rounded-2xl border transition flex flex-col justify-between gap-2 ${
-            isAct
+          <button type="button" data-track-id="${tr.id}" data-locked="${gate.unlocked ? '0' : '1'}" class="track-card-btn text-left p-3.5 rounded-2xl border transition flex flex-col justify-between gap-2 ${
+            !gate.unlocked
+              ? 'bg-cad-panel/60 border-cad-border/60 opacity-70 hover:border-purple-400/50'
+              : isAct
               ? 'bg-cad-elevated border-amber-500/60 ring-1 ring-amber-500/30 shadow-lg'
               : 'bg-cad-panel border-cad-border hover:border-slate-500'
           }">
             <div class="space-y-1">
               <div class="flex items-center justify-between gap-1">
                 <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${tr.badgeClass}">${tr.num}</span>
-                <span class="text-xs font-mono font-bold ${pct === 100 ? 'text-emerald-400' : 'text-slate-400'}">${pct}%</span>
+                <span class="text-xs font-mono font-bold ${!gate.unlocked ? 'text-purple-300' : pct === 100 ? 'text-emerald-400' : 'text-slate-400'}">${!gate.unlocked ? '🔒 Khóa' : pct + '%'}</span>
               </div>
               <div class="font-bold text-xs sm:text-sm text-white leading-snug">${escapeHtml(tr.name)}</div>
               <p class="text-[11px] text-slate-400 leading-relaxed line-clamp-2">${escapeHtml(tr.desc)}</p>
@@ -142,6 +163,7 @@ export function renderRoadmapView() {
       }).join('')}
     </div>
 
+    ${showPlanPanel ? renderStudyPlanHtml() : ''}
     ${showBenchPanel ? renderBenchCompanionHtml() : ''}
 
     <!-- Track Workspace: Stage List + Active Stage Detail -->
@@ -244,6 +266,27 @@ export function renderRoadmapView() {
               ${appState.solvedStageChecks[activeStage.id] ? `<strong>Chính xác:</strong> ${annotateGlossaryHtml(activeStage.check.explain)}` : ''}
             </div>
           </div>
+
+          <!-- Seamless Prev / Next Stage Navigation -->
+          ${(() => {
+            const idx = CURRICULUM_STAGES.findIndex(s => s.id === activeStage.id);
+            const prevSt = idx > 0 ? CURRICULUM_STAGES[idx - 1] : null;
+            const nextSt = idx >= 0 && idx < CURRICULUM_STAGES.length - 1 ? CURRICULUM_STAGES[idx + 1] : null;
+            return `
+              <div class="pt-3 border-t border-cad-border flex flex-wrap items-center justify-between gap-2 text-xs">
+                ${prevSt ? `
+                  <button type="button" id="btn-prev-stage" data-st-id="${prevSt.id}" data-tr-id="${prevSt.trackId}" class="px-3 py-2 rounded-xl border border-cad-border bg-cad-bg hover:border-slate-400 text-slate-300 hover:text-white font-semibold transition">
+                    ← Chặng ${prevSt.num}: ${escapeHtml(prevSt.title.slice(0, 26))}${prevSt.title.length > 26 ? '…' : ''}
+                  </button>
+                ` : '<span></span>'}
+                ${nextSt ? `
+                  <button type="button" id="btn-next-stage" data-st-id="${nextSt.id}" data-tr-id="${nextSt.trackId}" class="px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/45 text-sky-300 font-bold transition ml-auto">
+                    Chặng kế (${nextSt.num}): ${escapeHtml(nextSt.title.slice(0, 26))}${nextSt.title.length > 26 ? '…' : ''} →
+                  </button>
+                ` : '<span class="font-mono text-emerald-400 font-bold">★ Chặng cuối Mastery!</span>'}
+              </div>
+            `;
+          })()}
         </div>
 
         ${trackCapstones.map(cap => {
@@ -258,6 +301,11 @@ export function renderRoadmapView() {
                 <span class="text-xs font-mono font-bold text-emerald-400">${capDone}/${cap.checklist.length} tiêu chí</span>
               </div>
               <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${annotateGlossaryHtml(cap.spec)}</p>
+              ${cap.toolRubric ? `
+                <div class="p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 text-xs text-sky-100 leading-relaxed">
+                  <strong class="text-sky-300">🛠️ Bài tập Thực hành Công cụ thật:</strong> ${annotateGlossaryHtml(cap.toolRubric)}
+                </div>
+              ` : ''}
               <div class="space-y-2">
                 ${cap.checklist.map(item => {
                   const ck = !!appState.completedCapstones[item.id];
@@ -280,6 +328,44 @@ export function renderRoadmapView() {
 
   bindRoadmapEvents(activeStage);
   if (window.lucide) lucide.createIcons();
+}
+
+function renderStudyPlanHtml() {
+  const plan = STUDY_PLANS[activePlanPace] || STUDY_PLANS.standard_6m;
+  return `
+    <div id="study-plan-panel" class="rounded-2xl border border-sky-500/40 bg-cad-panel p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cad-border pb-3">
+        <div>
+          <span class="text-[11px] font-mono uppercase tracking-wider text-sky-400">Lộ trình Tự học Thực tế • ${escapeHtml(plan.effort)}</span>
+          <h3 class="text-base font-bold text-white mt-0.5">${escapeHtml(plan.label)} — từ Mất gốc → Senior</h3>
+          <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(plan.desc)}</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          ${Object.values(STUDY_PLANS).map(sp => `
+            <button type="button" data-plan-pace="${sp.id}" class="plan-pace-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition ${
+              activePlanPace === sp.id ? 'bg-sky-500 text-slate-950 border-sky-400' : 'bg-cad-bg text-slate-300 border-cad-border hover:text-white'
+            }">${escapeHtml(sp.label.split('(')[0].trim())}</button>
+          `).join('')}
+          <button type="button" id="btn-close-plan" class="ml-1 text-xs text-slate-400 hover:text-white underline">Thu gọn</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+        ${plan.phases.map(p => `
+          <div class="p-3.5 rounded-xl bg-cad-bg border border-cad-border flex flex-col justify-between gap-2.5">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono font-bold text-amber-400">${escapeHtml(p.weeks)}</span>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/35">${escapeHtml(p.badge)}</span>
+              </div>
+              <div class="font-bold text-white">${escapeHtml(p.title)}</div>
+              <p class="text-slate-400 leading-relaxed">${escapeHtml(p.goal)}</p>
+            </div>
+            <button type="button" data-plan-track="${p.trackId}" class="plan-jump-btn self-start text-[11px] font-mono font-bold text-sky-400 hover:text-amber-300">Mở cấp độ này →</button>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
 }
 
 function renderBenchCompanionHtml() {
@@ -397,6 +483,51 @@ function bindRoadmapEvents(activeStage) {
     renderRoadmapView();
   });
 
+  sec.querySelector('#btn-toggle-plan')?.addEventListener('click', () => {
+    showPlanPanel = !showPlanPanel;
+    renderRoadmapView();
+  });
+  sec.querySelector('#btn-close-plan')?.addEventListener('click', () => {
+    showPlanPanel = false;
+    renderRoadmapView();
+  });
+  sec.querySelectorAll('.plan-jump-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tid = btn.dataset.planTrack;
+      const gate = getTrackMasteryStatus(tid, CURRICULUM_STAGES);
+      if (!gate.unlocked) {
+        showToast(`Chế độ Kỷ luật đang bật: cần ≥ 60% cấp trước (hiện ${gate.prevPct}%)${gate.milestoneHint || ''} — hoặc tắt "Kỷ luật mở cấp"!`, 'warn');
+        return;
+      }
+      appState.focusMode = false;
+      appState.activeTrackId = tid;
+      const first = CURRICULUM_STAGES.find(s => s.trackId === tid);
+      if (first) appState.activeStageId = first.id;
+      showPlanPanel = false;
+      saveState();
+      renderRoadmapView();
+      document.getElementById('stage-workspace-anchor')?.scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+
+  ['#btn-prev-stage', '#btn-next-stage'].forEach(sel => {
+    sec.querySelector(sel)?.addEventListener('click', e => {
+      const trId = e.currentTarget.dataset.trId;
+      const stId = e.currentTarget.dataset.stId;
+      const gate = getTrackMasteryStatus(trId, CURRICULUM_STAGES);
+      if (!gate.unlocked) {
+        showToast(`Chế độ Kỷ luật đang bật: cần ≥ 60% cấp trước (hiện ${gate.prevPct}%)${gate.milestoneHint || ''} để sang cấp tiếp theo!`, 'warn');
+        return;
+      }
+      if (['track-3', 'track-4'].includes(trId)) appState.focusMode = false;
+      appState.activeTrackId = trId;
+      appState.activeStageId = stId;
+      saveState();
+      renderRoadmapView();
+      document.getElementById('stage-workspace-anchor')?.scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+
   sec.querySelector('#btn-toggle-bench')?.addEventListener('click', () => {
     showBenchPanel = !showBenchPanel;
     renderRoadmapView();
@@ -462,9 +593,29 @@ function bindRoadmapEvents(activeStage) {
     showToast(msg, 'success');
   });
 
+  sec.querySelectorAll('.plan-pace-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activePlanPace = btn.dataset.planPace;
+      renderRoadmapView();
+    });
+  });
+
+  sec.querySelector('#btn-toggle-mastery')?.addEventListener('click', () => {
+    appState.masteryMode = !appState.masteryMode;
+    saveState();
+    renderRoadmapView();
+    showToast(appState.masteryMode ? 'Đã bật Kỷ luật mở cấp (cần ≥ 60% cấp trước + mốc thực hành)!' : 'Đã tắt Kỷ luật mở cấp — tự do truy cập mọi cấp độ.', 'info');
+  });
+
   sec.querySelectorAll('.track-card-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      appState.activeTrackId = btn.dataset.trackId;
+      const targetId = btn.dataset.trackId;
+      const gate = getTrackMasteryStatus(targetId, CURRICULUM_STAGES);
+      if (!gate.unlocked) {
+        showToast(`Chế độ Kỷ luật đang bật: cần ≥ 60% cấp trước (hiện ${gate.prevPct}%)${gate.milestoneHint || ''} — hoặc tắt "Kỷ luật mở cấp"!`, 'warn');
+        return;
+      }
+      appState.activeTrackId = targetId;
       const first = CURRICULUM_STAGES.find(s => s.trackId === appState.activeTrackId);
       if (first) appState.activeStageId = first.id;
       saveState();

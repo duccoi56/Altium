@@ -1,6 +1,7 @@
-// View 3: Multi-Level PCB CAD Lab (4 Levels + Polygon Pour GND + Engineering Score + 3D) & 5 PCB Review Bug Hunts
+// View 3: Multi-Level PCB CAD Lab (4 Levels + Auto-Save + Tap-to-Route + Ghost Guide + 3D), 5 PCB Bug Hunts & 12-Point Pre-Fab Sign-off
 
 import { LAB_MISSIONS, LAB_LEVELS, PCB_BUG_HUNTS } from '../data/lab_levels.js';
+import { PREFAB_CHECKLIST } from '../data/roadmap.js';
 import {
   BOARD_RECT,
   GRID_PX,
@@ -17,7 +18,7 @@ import { runDrcEngine } from '../engine/drc_engine.js';
 import { drawPcb3D } from '../engine/pcb_3d.js';
 import { appState, saveState, showToast, escapeHtml } from '../store.js';
 
-let labMode = 'cad'; // 'cad' | 'bughunt'
+let labMode = 'cad'; // 'cad' | 'bughunt' | 'prefab'
 let activeLevelId = 'lvl-1';
 let activePcbBugIdx = 0;
 
@@ -33,6 +34,7 @@ export const pcb = {
   gridStepPx: 10,
   gndPourActive: false,
   showGhostGuide: false,
+  tapRouteMode: false,
   selectedCompId: null,
   draggingCompId: null,
   dragOffset: { x: 0, y: 0 },
@@ -75,6 +77,12 @@ function cloneState() {
   };
 }
 
+function persistLabDraft() {
+  if (!appState.labDrafts) appState.labDrafts = {};
+  appState.labDrafts[activeLevelId] = cloneState();
+  saveState();
+}
+
 function pushUndo() {
   pcb.undoStack.push(cloneState());
   if (pcb.undoStack.length > 40) pcb.undoStack.shift();
@@ -100,6 +108,7 @@ export function undoLab() {
   pcb.routing = null;
   pcb.drcStale = true;
   syncConnectivity();
+  persistLabDraft();
   syncUndoButtons();
   updateRouteActionBar();
   drawPcb();
@@ -116,23 +125,36 @@ export function redoLab() {
   pcb.routing = null;
   pcb.drcStale = true;
   syncConnectivity();
+  persistLabDraft();
   syncUndoButtons();
   updateRouteActionBar();
   drawPcb();
 }
 
-export function loadLevel(levelId, silent = false) {
+export function loadLevel(levelId, silent = false, forceReset = false) {
   activeLevelId = levelId;
   const lvl = getLevelObj();
-  pcb.components = lvl.createComponents();
-  pcb.traces = [];
-  pcb.vias = [];
+  if (forceReset && appState.labDrafts?.[levelId]) {
+    delete appState.labDrafts[levelId];
+    saveState();
+  }
+  const saved = !forceReset ? appState.labDrafts?.[levelId] : null;
+  if (saved && Array.isArray(saved.components) && saved.components.length > 0) {
+    pcb.components = JSON.parse(JSON.stringify(saved.components));
+    pcb.traces = JSON.parse(JSON.stringify(saved.traces || []));
+    pcb.vias = JSON.parse(JSON.stringify(saved.vias || []));
+    pcb.gndPourActive = !!saved.gndPourActive;
+  } else {
+    pcb.components = lvl.createComponents();
+    pcb.traces = [];
+    pcb.vias = [];
+    pcb.gndPourActive = !!lvl.defaultGndPour;
+  }
   pcb.routing = null;
   pcb.selectedCompId = null;
   pcb.drcErrors = [];
   pcb.drcStale = true;
   pcb.focusedDrcIdx = -1;
-  pcb.gndPourActive = !!lvl.defaultGndPour;
   pcb.engScore = null;
   pcb.engChecks = [];
   pcb.undoStack = [];
@@ -229,6 +251,9 @@ export function handleLabSubAction(sub) {
   if (sub === 'mode:bughunt') {
     labMode = 'bughunt';
     renderLabView();
+  } else if (sub === 'mode:prefab') {
+    labMode = 'prefab';
+    renderLabView();
   } else if (sub.startsWith('level:')) {
     labMode = 'cad';
     loadLevel(sub.slice(6), false);
@@ -239,31 +264,37 @@ export function renderLabView() {
   const sec = document.getElementById('view-lab');
   if (!sec) return;
   const solvedPcbBugs = PCB_BUG_HUNTS.filter(b => appState.solvedPcbBugs?.[b.id]).length;
+  const donePrefab = PREFAB_CHECKLIST.filter(p => appState.prefabChecks?.[p.id]).length;
 
   sec.innerHTML = `
     <!-- Lab Mode Switcher -->
     <div class="rounded-2xl border border-cad-border bg-cad-panel p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
       <div>
         <span class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/35">
-          <i data-lucide="circuit-board" class="w-3.5 h-3.5"></i> Multi-Level CAD Lab • DRC 6 Luật + Chấm điểm Kỹ thuật
+          <i data-lucide="circuit-board" class="w-3.5 h-3.5"></i> Multi-Level CAD Lab • Auto-Save • DRC 6 Luật + Xuất xưởng
         </span>
-        <h2 class="text-lg sm:text-xl font-bold text-white mt-1">Phòng Lab Thiết kế PCB &amp; Duyệt Lỗi Layout</h2>
+        <h2 class="text-lg sm:text-xl font-bold text-white mt-1">Phòng Lab Thiết kế PCB, Duyệt Lỗi &amp; Pre-Fab</h2>
       </div>
       <div class="flex flex-wrap items-center gap-2 shrink-0">
-        <button type="button" data-lab-mode="cad" class="lab-mode-btn px-3.5 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+        <button type="button" data-lab-mode="cad" class="lab-mode-btn px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
           labMode === 'cad' ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-cad-elevated text-slate-300 border-cad-border hover:text-white'
         }">
-          <i data-lucide="cpu" class="w-4 h-4"></i> 4 Màn Thực hành CAD
+          <i data-lucide="cpu" class="w-4 h-4"></i> ${LAB_LEVELS.length} Màn CAD
         </button>
-        <button type="button" data-lab-mode="bughunt" class="lab-mode-btn px-3.5 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+        <button type="button" data-lab-mode="bughunt" class="lab-mode-btn px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
           labMode === 'bughunt' ? 'bg-rose-500 text-white border-rose-400' : 'bg-cad-elevated text-slate-300 border-cad-border hover:text-white'
         }">
-          <i data-lucide="scan-search" class="w-4 h-4"></i> Duyệt Lỗi PCB (${solvedPcbBugs}/${PCB_BUG_HUNTS.length})
+          <i data-lucide="scan-search" class="w-4 h-4"></i> Duyệt Lỗi (${solvedPcbBugs}/${PCB_BUG_HUNTS.length})
+        </button>
+        <button type="button" data-lab-mode="prefab" class="lab-mode-btn px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+          labMode === 'prefab' ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-cad-elevated text-slate-300 border-cad-border hover:text-white'
+        }">
+          <i data-lucide="clipboard-check" class="w-4 h-4"></i> Pre-Fab (${donePrefab}/${PREFAB_CHECKLIST.length})
         </button>
       </div>
     </div>
 
-    ${labMode === 'cad' ? renderCadLabHtml() : renderPcbBugHuntHtml()}
+    ${labMode === 'cad' ? renderCadLabHtml() : labMode === 'bughunt' ? renderPcbBugHuntHtml() : renderPrefabChecklistHtml()}
   `;
 
   sec.querySelectorAll('.lab-mode-btn').forEach(btn => {
@@ -273,9 +304,11 @@ export function renderLabView() {
   if (labMode === 'cad') {
     bindCadLabEvents();
     requestAnimationFrame(() => { resizePcbCanvas(); drawPcb(); });
-  } else {
+  } else if (labMode === 'bughunt') {
     bindPcbBugHuntEvents();
     requestAnimationFrame(() => drawPcbBugCanvas());
+  } else {
+    bindPrefabEvents();
   }
   if (window.lucide) lucide.createIcons();
 }
@@ -283,18 +316,19 @@ export function renderLabView() {
 function renderCadLabHtml() {
   const lvl = getLevelObj();
   return `
-    <!-- 4-Level Selector -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+    <!-- 5-Level Selector -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
       ${LAB_LEVELS.map(lv => {
         const act = lv.id === lvl.id;
         const best = appState.completedLabLevels?.[lv.id];
+        const hasDraft = (appState.labDrafts?.[lv.id]?.traces?.length || 0) > 0;
         return `
           <button type="button" data-lvl-id="${lv.id}" class="lab-lvl-btn text-left p-3 rounded-xl border transition ${
             act ? 'bg-cad-elevated border-amber-500/60 shadow' : 'bg-cad-panel border-cad-border hover:border-slate-500'
           }">
             <div class="flex items-center justify-between gap-1 text-[10px] font-mono">
               <span class="font-bold text-amber-400">${lv.num} • ${lv.track}</span>
-              ${best != null ? `<span class="text-emerald-400 font-bold">✓ ${best}/100</span>` : ''}
+              ${best != null ? `<span class="text-emerald-400 font-bold">✓ ${best}/100</span>` : hasDraft ? `<span class="text-sky-400">● Đã lưu</span>` : ''}
             </div>
             <div class="text-xs font-bold text-white mt-0.5 leading-snug">${escapeHtml(lv.title)}</div>
           </button>
@@ -310,6 +344,11 @@ function renderCadLabHtml() {
         </button>
         <button type="button" id="tool-route" class="lab-tool-btn px-2.5 py-1.5 rounded-lg border font-semibold flex items-center gap-1.5 transition">
           <i data-lucide="spline" class="w-3.5 h-3.5"></i><span>Đi dây</span><kbd class="kbd-key hidden sm:inline-flex">Ctrl+W</kbd>
+        </button>
+        <button type="button" id="btn-tap-route" class="px-2.5 py-1.5 rounded-lg border font-semibold flex items-center gap-1 transition ${
+          pcb.tapRouteMode ? 'bg-teal-500/20 text-teal-300 border-teal-400/60' : 'border-cad-border bg-cad-bg text-slate-300 hover:text-white'
+        }" title="Chế độ đi dây 2 chạm mượt cho cảm ứng/iPhone">
+          <i data-lucide="hand" class="w-3.5 h-3.5"></i><span>2 Chạm: ${pcb.tapRouteMode ? 'BẬT' : 'TẮT'}</span>
         </button>
         <button type="button" id="tool-measure" class="lab-tool-btn px-2.5 py-1.5 rounded-lg border font-semibold flex items-center gap-1.5 transition">
           <i data-lucide="ruler" class="w-3.5 h-3.5"></i><span>Đo</span><kbd class="kbd-key hidden sm:inline-flex">Ctrl+M</kbd>
@@ -583,6 +622,7 @@ export function rotateSelectedComp() {
   pcb.drcStale = true;
   completeLabMission('m-rotate');
   syncConnectivity();
+  persistLabDraft();
   drawPcb();
 }
 
@@ -594,6 +634,7 @@ export function flipSelectedComp() {
   c.layer = c.layer === 'top' ? 'bot' : 'top';
   pcb.drcStale = true;
   syncConnectivity();
+  persistLabDraft();
   drawPcb();
   showToast(`Đã lật ${c.id} sang lớp ${c.layer === 'top' ? 'Top' : 'Bottom'}`, 'info');
 }
@@ -619,6 +660,7 @@ export function dropViaAndSwitchLayer() {
   pcb.drcStale = true;
   updateToolbarActiveStyles();
   syncConnectivity();
+  persistLabDraft();
   drawPcb();
   showToast(`Thả Via [${pcb.routing.net}] & chuyển sang ${pcb.layer.toUpperCase()}`, 'info');
 }
@@ -635,6 +677,7 @@ export function toggleGndPour() {
   pcb.gndPourActive = !pcb.gndPourActive;
   pcb.drcStale = true;
   syncConnectivity();
+  persistLabDraft();
   drawPcb();
   showToast(pcb.gndPourActive ? 'Đã phủ đồng Polygon Pour GND (T+G+A)!' : 'Đã tắt vùng phủ đồng GND.', 'info');
 }
@@ -764,16 +807,17 @@ function screenToBoard(clientX, clientY) {
 }
 
 function findHitTarget(bx, by) {
+  const padTol = pcb.tapRouteMode ? 14 : 5;
   for (const p of getAllPads(pcb.components)) {
-    if (Math.hypot(bx - p.x, by - p.y) <= PAD_RADIUS + 5) return { kind: 'pad', obj: p, x: p.x, y: p.y, net: p.net };
+    if (Math.hypot(bx - p.x, by - p.y) <= PAD_RADIUS + padTol) return { kind: 'pad', obj: p, x: p.x, y: p.y, net: p.net };
   }
   for (const v of pcb.vias) {
-    if (Math.hypot(bx - v.x, by - v.y) <= VIA_RADIUS + 5) return { kind: 'via', obj: v, x: v.x, y: v.y, net: v.net };
+    if (Math.hypot(bx - v.x, by - v.y) <= VIA_RADIUS + padTol) return { kind: 'via', obj: v, x: v.x, y: v.y, net: v.net };
   }
   for (const tr of pcb.traces) {
     if (tr.layer !== pcb.layer) continue;
     for (let i = 0; i < tr.points.length - 1; i++) {
-      if (distPtToSeg(bx, by, tr.points[i].x, tr.points[i].y, tr.points[i + 1].x, tr.points[i + 1].y) <= traceWidthPx(tr.widthMil) / 2 + 5) {
+      if (distPtToSeg(bx, by, tr.points[i].x, tr.points[i].y, tr.points[i + 1].x, tr.points[i + 1].y) <= traceWidthPx(tr.widthMil) / 2 + padTol) {
         return { kind: 'trace', obj: tr, x: snap(bx), y: snap(by), net: tr.net };
       }
     }
@@ -798,6 +842,7 @@ function finishActiveRoute() {
     pcb.traces.push({ net: pcb.routing.net, layer: pcb.routing.layer, widthMil: pcb.widthMil, points: [...pcb.routing.points] });
     pcb.drcStale = true;
     syncConnectivity();
+    persistLabDraft();
   }
   pcb.routing = null;
   updateRouteActionBar();
@@ -816,6 +861,19 @@ function bindCadLabEvents() {
 
   sec.querySelector('#tool-select')?.addEventListener('click', () => setLabTool('select'));
   sec.querySelector('#tool-route')?.addEventListener('click', () => setLabTool('route'));
+  sec.querySelector('#btn-tap-route')?.addEventListener('click', () => {
+    pcb.tapRouteMode = !pcb.tapRouteMode;
+    if (pcb.tapRouteMode) setLabTool('route');
+    const b = document.getElementById('btn-tap-route');
+    if (b) {
+      b.className = `px-2.5 py-1.5 rounded-lg border font-semibold flex items-center gap-1 transition ${
+        pcb.tapRouteMode ? 'bg-teal-500/20 text-teal-300 border-teal-400/60' : 'border-cad-border bg-cad-bg text-slate-300 hover:text-white'
+      }`;
+      b.innerHTML = `<i data-lucide="hand" class="w-3.5 h-3.5"></i><span>2 Chạm: ${pcb.tapRouteMode ? 'BẬT' : 'TẮT'}</span>`;
+      if (window.lucide) lucide.createIcons();
+    }
+    showToast(pcb.tapRouteMode ? 'Đã bật Đi dây 2 Chạm (chạm Pad 1 → chạm Pad 2 tự nối 45° siêu mượt cho iPhone!)' : 'Đã tắt chế độ Đi dây 2 Chạm.', 'info');
+  });
   sec.querySelector('#tool-measure')?.addEventListener('click', () => setLabTool('measure'));
   sec.querySelector('#btn-rotate')?.addEventListener('click', rotateSelectedComp);
   sec.querySelector('#btn-flip')?.addEventListener('click', flipSelectedComp);
@@ -854,11 +912,11 @@ function bindCadLabEvents() {
     if (pcb.traces.length || pcb.vias.length) {
       pushUndo();
       pcb.traces = []; pcb.vias = []; pcb.routing = null; pcb.drcStale = true;
-      syncConnectivity(); updateRouteActionBar(); drawPcb();
+      syncConnectivity(); persistLabDraft(); updateRouteActionBar(); drawPcb();
       showToast('Đã xóa toàn bộ dây & Via.', 'info');
     }
   });
-  sec.querySelector('#btn-reset-lab')?.addEventListener('click', () => { loadLevel(activeLevelId, false); showToast('Đã đặt lại bài Lab.', 'info'); });
+  sec.querySelector('#btn-reset-lab')?.addEventListener('click', () => { loadLevel(activeLevelId, false, true); showToast('Đã đặt lại bài Lab & xóa bản nháp.', 'info'); });
   sec.querySelector('#btn-route-via')?.addEventListener('click', dropViaAndSwitchLayer);
   sec.querySelector('#btn-route-finish')?.addEventListener('click', finishActiveRoute);
   sec.querySelector('#btn-route-cancel')?.addEventListener('click', () => { pcb.routing = null; updateRouteActionBar(); drawPcb(); });
@@ -894,7 +952,9 @@ function bindCadLabEvents() {
         if (!pcb.routing) {
           if (hit) {
             pcb.routing = { net: hit.net, layer: pcb.layer, points: [{ x: hit.x, y: hit.y }] };
-            setStatusText(`Đang đi dây [${hit.net}] trên ${pcb.layer.toUpperCase()} — nhấp Pad/Via/Dây cùng Net để chốt, nhấn * thả Via.`);
+            setStatusText(pcb.tapRouteMode
+              ? `[2 Chạm] Đã chọn nguồn [${hit.net}] — chạm tiếp vào Pad đích cùng Net để tự nối 45°!`
+              : `Đang đi dây [${hit.net}] trên ${pcb.layer.toUpperCase()} — nhấp Pad/Via/Dây cùng Net để chốt, nhấn * thả Via.`);
             updateRouteActionBar();
           } else {
             showToast('Hãy nhấp vào Pad, Via hoặc đoạn dây có sẵn để bắt đầu đi dây!', 'warn');
@@ -907,11 +967,12 @@ function bindCadLabEvents() {
             pcb.routing = null;
             pcb.drcStale = true;
             syncConnectivity();
+            persistLabDraft();
             updateRouteActionBar();
-            setStatusText('Đã nối dây thành công! Tiếp tục đi dây hoặc bấm Chạy DRC.');
+            setStatusText('Đã nối dây & tự động lưu! Tiếp tục đi dây hoặc bấm Chạy DRC.');
           } else if (hit && hit.net !== pcb.routing.net) {
             showToast(`Sai Net! Đang đi [${pcb.routing.net}], không thể nối vào [${hit.net}].`, 'error');
-          } else {
+          } else if (!pcb.tapRouteMode) {
             const snapped = { x: snap(pt.x), y: snap(pt.y) };
             const seg = computeOrthogonal(pcb.routing.points[pcb.routing.points.length - 1], snapped);
             pcb.routing.points.push(...seg);
@@ -964,7 +1025,11 @@ function bindCadLabEvents() {
       drawPcb();
     });
 
-    pcbCanvas.addEventListener('pointerup', () => { pcb.draggingCompId = null; pcb.orbitDragging = false; });
+    pcbCanvas.addEventListener('pointerup', () => {
+      if (pcb.draggingCompId && pcb.dragMoved) persistLabDraft();
+      pcb.draggingCompId = null;
+      pcb.orbitDragging = false;
+    });
     pcbCanvas.addEventListener('contextmenu', e => e.preventDefault());
   }
 
@@ -1073,8 +1138,8 @@ export function drawPcb() {
     ctx.fillStyle = '#fb923c';
     ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('KHE CẮT L2 GND', s.x1, s.y1 - 8);
-    ctx.fillText('(ĐI VÒNG PHÍA TRÊN!)', s.x1, s.y2 + 14);
+    ctx.fillText(s.label ? s.label.split('(')[0].trim() : 'KHE CẮT L2 GND', s.x1, s.y1 - 8);
+    ctx.fillText(s.subLabel || '(ĐI VÒNG PHÍA TRÊN!)', s.x1, s.y2 + 14);
     ctx.restore();
   }
 
@@ -1304,6 +1369,12 @@ function drawGhostGuide(ctx, lvl) {
     drawPath([[133, 194], [220, 194], [260, 194], [286, 102], [358, 102], [408, 194], [451, 194]], 3.2, 'rgba(34, 211, 238, 0.75)', 'USB_DP (VÒNG LÊN TRÊN)');
     drawPath([[133, 226], [220, 226], [268, 226], [296, 118], [348, 118], [398, 226], [451, 226]], 3.2, 'rgba(56, 189, 248, 0.75)', 'USB_DM (SONG SONG)');
     drawBanner('GỢI Ý MẪU BÀI 4: Đi cặp USB D+/D− song song vòng LÊN TRÊN khe cắt cam (Y < 145) để ΔL ≤ 1.8 mm');
+  } else if (lvl.id === 'lvl-5') {
+    drawTargetZone(186, 270, 56, 66, 'KÉO TVS D1 SÁT J1');
+    drawPath([[284, 125], [507, 125]], 4.0, 'rgba(192, 132, 252, 0.8)', 'RF_50 NGẮN (50Ω)');
+    drawPath([[128, 256], [186, 256], [400, 256]], 3.2, 'rgba(34, 211, 238, 0.75)', 'RS485_A');
+    drawPath([[128, 284], [186, 284], [400, 284]], 3.2, 'rgba(56, 189, 248, 0.75)', 'RS485_B');
+    drawBanner('GỢI Ý MẪU BÀI 5: Kéo TVS D1 sát J1 (≤ 20mm) → Đi RF_50 thẳng ra ANT1 → Đi RS-485 phía dưới');
   }
   ctx.restore();
 }
@@ -1434,4 +1505,90 @@ function drawPcbBugCanvas() {
     ctx.stroke();
   }
   ctx.restore();
+}
+
+// ==================== V5: REAL-WORLD PRE-FAB SIGN-OFF CHECKLIST ====================
+function renderPrefabChecklistHtml() {
+  const doneCnt = PREFAB_CHECKLIST.filter(p => appState.prefabChecks?.[p.id]).length;
+  const pct = Math.round((doneCnt / PREFAB_CHECKLIST.length) * 100);
+  const groups = [...new Set(PREFAB_CHECKLIST.map(p => p.group))];
+
+  return `
+    <div id="prefab-checklist-panel" class="rounded-2xl border border-emerald-500/40 bg-cad-panel p-5 space-y-5 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cad-border pb-4">
+        <div>
+          <span class="text-[10px] font-mono uppercase tracking-wider text-emerald-400">Hồ sơ Nghiệm thu Trước khi Đặt xưởng (JLCPCB / PCBWay)</span>
+          <h3 class="text-base sm:text-lg font-bold text-white mt-0.5">12 Tiêu chí Vàng Pre-Fab Sign-off (${doneCnt}/${PREFAB_CHECKLIST.length} — ${pct}%)</h3>
+          <p class="text-slate-400 mt-0.5">Dùng bảng này kiểm tra chính bo mạch thật của bạn trước khi nén file Gerber gửi nhà máy!</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-export-prefab-md" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition">
+            Tải Báo cáo Review (.md)
+          </button>
+          <button type="button" id="btn-reset-prefab" class="px-3 py-2 rounded-xl border border-cad-border bg-cad-bg text-slate-300 hover:text-rose-300 font-semibold transition">
+            Bỏ tích tất cả
+          </button>
+        </div>
+      </div>
+
+      <div class="w-full h-2 rounded-full bg-cad-bg overflow-hidden">
+        <div class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all" style="width:${pct}%"></div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        ${groups.map(grp => `
+          <div class="p-4 rounded-xl bg-cad-bg border border-cad-border space-y-2.5">
+            <div class="font-mono font-bold text-amber-400 uppercase text-[11px]">${escapeHtml(grp)}</div>
+            ${PREFAB_CHECKLIST.filter(p => p.group === grp).map(item => {
+              const ok = !!appState.prefabChecks?.[item.id];
+              return `
+                <label class="flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition ${
+                  ok ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200' : 'bg-cad-panel border-cad-border text-slate-300 hover:border-slate-500'
+                }">
+                  <input type="checkbox" class="prefab-cb mt-0.5 accent-emerald-500 w-4 h-4 shrink-0" data-pf-id="${item.id}" ${ok ? 'checked' : ''} />
+                  <span class="leading-relaxed">${escapeHtml(item.text)}</span>
+                </label>
+              `;
+            }).join('')}
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function bindPrefabEvents() {
+  const sec = document.getElementById('view-lab');
+  if (!sec) return;
+  sec.querySelectorAll('.prefab-cb').forEach(cb => {
+    cb.addEventListener('change', () => {
+      if (!appState.prefabChecks) appState.prefabChecks = {};
+      appState.prefabChecks[cb.dataset.pfId] = cb.checked;
+      saveState();
+      renderLabView();
+    });
+  });
+  sec.querySelector('#btn-reset-prefab')?.addEventListener('click', () => {
+    appState.prefabChecks = {};
+    saveState();
+    renderLabView();
+    showToast('Đã đặt lại Checklist Pre-Fab cho dự án bo mạch mới.', 'info');
+  });
+  sec.querySelector('#btn-export-prefab-md')?.addEventListener('click', () => {
+    const lines = [
+      '# AltiumLab — PCB Pre-Fab Sign-off Report',
+      `Ngày kiểm tra: ${new Date().toISOString().slice(0, 10)}`,
+      ''
+    ];
+    PREFAB_CHECKLIST.forEach(p => {
+      lines.push(`- [${appState.prefabChecks?.[p.id] ? 'x' : ' '}] **${p.group}**: ${p.text}`);
+    });
+    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'pcb-prefab-review-checklist.md';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    showToast('Đã tải file Báo cáo Review (pcb-prefab-review-checklist.md)!', 'success');
+  });
 }

@@ -217,7 +217,7 @@ function renderShortcutTable() {
   const q = searchQuery.trim().toLowerCase();
   const list = getPool().filter(s => {
     const catOk = activeCat === 'all' || s.cat === activeCat;
-    const qOk = !q || s.keys.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q) || s.tip.toLowerCase().includes(q);
+    const qOk = !q || s.keys.toLowerCase().includes(q) || (s.kicad || '').toLowerCase().includes(q) || s.desc.toLowerCase().includes(q) || s.tip.toLowerCase().includes(q);
     return catOk && qOk;
   });
 
@@ -229,15 +229,16 @@ function renderShortcutTable() {
   wrap.innerHTML = `
     <table class="w-full text-left text-xs border-collapse">
       <thead class="bg-cad-elevated text-slate-300 font-mono uppercase">
-        <tr><th class="py-2.5 px-3">Phím tắt</th><th class="py-2.5 px-3">Cấp</th><th class="py-2.5 px-3">Chức năng</th><th class="py-2.5 px-3 hidden md:table-cell">Mẹo kỹ sư</th></tr>
+        <tr><th class="py-2.5 px-3">Altium</th><th class="py-2.5 px-3">Tương đương KiCad</th><th class="py-2.5 px-3">Cấp</th><th class="py-2.5 px-3">Chức năng</th><th class="py-2.5 px-3 hidden lg:table-cell">Mẹo kỹ sư</th></tr>
       </thead>
       <tbody class="divide-y divide-cad-border bg-cad-bg text-slate-300">
         ${list.map(s => `
           <tr class="hover:bg-cad-elevated/40">
             <td class="py-2.5 px-3 whitespace-nowrap"><kbd class="kbd-key">${escapeHtml(s.keys)}</kbd></td>
+            <td class="py-2.5 px-3 whitespace-nowrap font-mono text-[11px] text-sky-300">${escapeHtml(s.kicad || '—')}</td>
             <td class="py-2.5 px-3 whitespace-nowrap"><span class="text-[10px] font-mono px-1.5 py-0.5 rounded border ${s.tier === 'advanced' ? 'border-purple-500/40 bg-purple-500/15 text-purple-300' : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'}">${s.tier === 'advanced' ? 'PRO' : 'BASIC'}</span></td>
             <td class="py-2.5 px-3 font-medium text-white">${escapeHtml(s.desc)}</td>
-            <td class="py-2.5 px-3 text-slate-400 hidden md:table-cell">${escapeHtml(s.tip)}</td>
+            <td class="py-2.5 px-3 text-slate-400 hidden lg:table-cell">${escapeHtml(s.tip)}</td>
           </tr>
         `).join('')}
       </tbody>

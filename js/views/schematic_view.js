@@ -15,6 +15,10 @@ import {
   simulateDcLed,
   simulateSeriesParallel,
   simulateRcCurve,
+  simulatePwmMosfet,
+  simulateDividerPullup,
+  simulateRcFilterBode,
+  generateProtocolWaveforms,
   RESISTOR_COLORS,
   decodeResistorColor4,
   decodeSmdResistor,
@@ -23,8 +27,9 @@ import {
 } from '../engine/sandbox_sim.js';
 import { appState, saveState, showToast, escapeHtml, annotateGlossaryHtml } from '../store.js';
 
-let studioMode = 'sandbox';     // 'sandbox' | 'sheets' | 'bughunt'
-let sandboxTab = 'dc_led';      // 'dc_led' | 'series' | 'decoder'
+let studioMode = 'sandbox';     // 'sandbox' | 'sheets' | 'theory' | 'bench'
+let schSubMode = 'sheets';      // 'sheets' | 'bughunt' (inside studioMode === 'sheets')
+let sandboxTab = 'dc_led';      // 'dc_led' | 'series' | 'pwm_mosfet' | 'pullup_div' | 'decoder' | 'rc_bode'
 let sbVolt = 5.0;
 let sbRes = 330;
 let spMode = 'series';
@@ -33,6 +38,22 @@ let spR2 = 2000;
 let rcSimMode = 'charge';
 let rcSimR = 10;
 let rcSimC = 100;
+let pwmDuty = 60;
+let pwmFreq = 1000;
+let pwmFlyback = true;
+let pwmMosType = 'logic';
+let dpMode = 'pullup';
+let dpHasPullup = true;
+let dpBtnPressed = false;
+let dpR1K = 33;
+let dpR2K = 10;
+let dpRLoadK = 1000;
+let bodeMode = 'lowpass';
+let bodeR = 1000;
+let bodeCNf = 100;
+let bodeFTest = 50000;
+let protoKind = 'uart';
+let protoChar = 'A';
 let colorBand = { b1: 'brown', b2: 'black', mult: 'red', tol: 'gold' };
 let smdCodeInput = '103';
 let capCodeInput = '104';
@@ -76,10 +97,15 @@ export function handleSchematicSubAction(sub) {
     sandboxTab = sub.slice(8);
     renderSchematicView();
   } else if (sub === 'mode:bughunt') {
-    studioMode = 'bughunt';
+    studioMode = 'sheets';
+    schSubMode = 'bughunt';
+    renderSchematicView();
+  } else if (sub === 'mode:bench') {
+    studioMode = 'bench';
     renderSchematicView();
   } else if (sub.startsWith('sheet:')) {
     studioMode = 'sheets';
+    schSubMode = 'sheets';
     const sid = sub.slice(6);
     const sheet = SCHEMATIC_SHEETS.find(s => s.id === sid);
     if (sheet) {
@@ -89,9 +115,14 @@ export function handleSchematicSubAction(sub) {
     }
     renderSchematicView();
   } else if (sub.startsWith('theory:')) {
-    activeTheoryTab = sub.slice(7);
+    const t = sub.slice(7);
+    if (t === 'bringup') {
+      studioMode = 'bench';
+    } else {
+      studioMode = 'theory';
+      activeTheoryTab = t;
+    }
     renderSchematicView();
-    setTimeout(() => document.getElementById('theory-hub-anchor')?.scrollIntoView({ behavior: 'smooth' }), 80);
   }
 }
 
@@ -104,45 +135,76 @@ export function renderSchematicView() {
     <div class="rounded-2xl border border-cad-border bg-cad-panel p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
       <div class="space-y-1.5 max-w-2xl">
         <span class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/35">
-          <i data-lucide="git-branch" class="w-3.5 h-3.5"></i> Circuit Studio • Mạch Sống, Đọc Sơ đồ &amp; Săn Lỗi Thực Chiến
+          <i data-lucide="git-branch" class="w-3.5 h-3.5"></i> Circuit Studio v7 • 4 Phân khu • 6 Mạch sống &amp; ${SCHEMATIC_SHEETS.length} Sơ đồ Mẫu
         </span>
-        <h2 class="text-xl sm:text-2xl font-bold text-white">Phòng Thí nghiệm Mạch Sống &amp; Đọc Sơ đồ Nguyên lý</h2>
-        <p class="text-xs sm:text-sm text-slate-300">Tự vặn nguồn thử LED sống &amp; giải mã linh kiện thật (Cấp 0), đọc 4 sơ đồ mẫu (Cấp 1–4) và thử thách 8 vụ án <strong>Săn lỗi sơ đồ thật không gợi ý</strong>.</p>
+        <h2 class="text-xl sm:text-2xl font-bold text-white">Phòng Thí nghiệm Mạch Sống, Sơ đồ &amp; Phân tích Sóng</h2>
+        <p class="text-xs sm:text-sm text-slate-300">Chuyển nhanh giữa 4 không gian độc lập: Mạch Sống (LED/PWM/MOSFET/Pull-up/Breadboard/Bode), Sơ đồ &amp; Săn lỗi thật, Lý thuyết &amp; Datasheet, và Giao tiếp UART/I2C/SPI + Oscilloscope.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2 shrink-0">
         <button type="button" data-studio-mode="sandbox" class="studio-mode-btn px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
           studioMode === 'sandbox' ? 'bg-teal-500 text-slate-950 border-teal-400' : 'bg-cad-elevated text-slate-300 border-cad-border hover:text-white'
         }">
-          <i data-lucide="zap" class="w-4 h-4"></i> Mạch Sống (Cấp 0)
+          <i data-lucide="zap" class="w-4 h-4"></i> 1. Mạch Sống
         </button>
         <button type="button" data-studio-mode="sheets" class="studio-mode-btn px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
           studioMode === 'sheets' ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-cad-elevated text-slate-300 border-cad-border hover:text-white'
         }">
-          <i data-lucide="file-code-2" class="w-4 h-4"></i> 4 Mạch Mẫu
+          <i data-lucide="file-code-2" class="w-4 h-4"></i> 2. Sơ đồ &amp; Săn lỗi (${solvedBugsCount}/${SCH_BUG_HUNTS.length})
         </button>
-        <button type="button" data-studio-mode="bughunt" class="studio-mode-btn px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
-          studioMode === 'bughunt' ? 'bg-rose-500 text-white border-rose-400' : 'bg-cad-elevated text-slate-300 border-cad-border hover:text-white'
+        <button type="button" data-studio-mode="theory" class="studio-mode-btn px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+          studioMode === 'theory' ? 'bg-sky-500 text-slate-950 border-sky-400' : 'bg-cad-elevated text-slate-300 border-cad-border hover:text-white'
         }">
-          <i data-lucide="bug" class="w-4 h-4"></i> Săn lỗi (${solvedBugsCount}/${SCH_BUG_HUNTS.length})
+          <i data-lucide="book-open-check" class="w-4 h-4"></i> 3. Lý thuyết &amp; Datasheet
+        </button>
+        <button type="button" data-studio-mode="bench" class="studio-mode-btn px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+          studioMode === 'bench' ? 'bg-purple-500 text-white border-purple-400' : 'bg-cad-elevated text-slate-300 border-cad-border hover:text-white'
+        }">
+          <i data-lucide="activity" class="w-4 h-4"></i> 4. Giao tiếp &amp; Scope
         </button>
       </div>
     </div>
 
     <div id="sch-studio-workspace">
-      ${studioMode === 'sandbox' ? renderSandboxWorkspace() : studioMode === 'sheets' ? renderSheetsWorkspace() : renderBugHuntWorkspace()}
+      ${studioMode === 'sandbox' ? renderSandboxWorkspace()
+        : studioMode === 'sheets' ? renderSchematicsAndBugsContainer(solvedBugsCount)
+        : studioMode === 'theory' ? renderTheoryContainer()
+        : renderBenchProtocolWorkspace()}
     </div>
+  `;
 
+  bindStudioEvents();
+  if (studioMode === 'theory') renderTheoryTabContent();
+  if (studioMode === 'bench') bindBenchProtocolEvents();
+  if (window.lucide) lucide.createIcons();
+}
+
+function renderSchematicsAndBugsContainer(solvedBugsCount) {
+  return `
+    <div class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-cad-border bg-cad-panel px-4 py-2.5 text-xs">
+        <span class="font-mono text-slate-400">Chọn chế độ thực hành Sơ đồ Nguyên lý:</span>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-sch-sub="sheets" class="sch-sub-btn px-3 py-1.5 rounded-lg font-bold border transition ${schSubMode === 'sheets' ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-cad-bg text-slate-300 border-cad-border hover:text-white'}">${SCHEMATIC_SHEETS.length} Sơ đồ Mẫu tương tác</button>
+          <button type="button" data-sch-sub="bughunt" class="sch-sub-btn px-3 py-1.5 rounded-lg font-bold border transition ${schSubMode === 'bughunt' ? 'bg-rose-500 text-white border-rose-400' : 'bg-cad-bg text-slate-300 border-cad-border hover:text-white'}">${SCH_BUG_HUNTS.length} Vụ án Săn lỗi thật (${solvedBugsCount}/${SCH_BUG_HUNTS.length})</button>
+        </div>
+      </div>
+      ${schSubMode === 'sheets' ? renderSheetsWorkspace() : renderBugHuntWorkspace()}
+    </div>
+  `;
+}
+
+function renderTheoryContainer() {
+  return `
     <div id="theory-hub-anchor" class="rounded-2xl border border-cad-border bg-cad-panel p-4 sm:p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cad-border pb-3">
         <div>
-          <div class="text-[11px] font-mono uppercase tracking-wider text-amber-400">Trung tâm Kiến thức &amp; Kỹ năng Bench</div>
-          <h3 class="text-base sm:text-lg font-bold text-white">Điện tử Nền tảng • Datasheet Lab • Bring-up &amp; Oscilloscope</h3>
+          <div class="text-[11px] font-mono uppercase tracking-wider text-sky-400">Kho Kiến thức Nền tảng &amp; Tra cứu Kỹ sư</div>
+          <h3 class="text-base sm:text-lg font-bold text-white">Điện tử Nền tảng • Datasheet Lab • Từ điển &amp; Chọn MCU</h3>
         </div>
         <div class="flex flex-wrap gap-1.5">
           ${[
             ['basics', '10 Chủ đề Nền tảng'],
             ['datasheet', 'Datasheet Lab'],
-            ['bringup', 'Bring-up & Scope'],
             ['math', 'Tính mạch nhanh'],
             ['glossary', 'Từ điển (' + GLOSSARY_TERMS.length + ')'],
             ['mcu', 'Chọn MCU'],
@@ -157,36 +219,44 @@ export function renderSchematicView() {
       <div id="theory-content" class="space-y-4"></div>
     </div>
   `;
-
-  bindStudioEvents();
-  renderTheoryTabContent();
-  if (window.lucide) lucide.createIcons();
 }
 
-// ==================== NEW: LIVE ANIMATED CIRCUIT SANDBOX (TRACK 0) ====================
+// ==================== LIVE ANIMATED CIRCUIT SANDBOX (5 INTERACTIVE LABS) ====================
 function renderSandboxWorkspace() {
   return `
     <div class="rounded-2xl border border-teal-500/40 bg-cad-panel p-4 sm:p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cad-border pb-3">
         <div>
-          <span class="text-[10px] font-mono uppercase tracking-wider text-teal-400">Phòng Thí nghiệm Mạch Sống • Dành cho Người Mất Gốc</span>
-          <h3 class="text-base font-bold text-white">Nhìn tận mắt Dòng điện, Thử cháy LED, Tụ RC &amp; Giải mã Linh kiện thật</h3>
+          <span class="text-[10px] font-mono uppercase tracking-wider text-teal-400">Phòng Thí nghiệm Mạch Sống • Trực quan hóa Vật lý</span>
+          <h3 class="text-base font-bold text-white">Tự tay vặn thông số — thấy ngay Dòng điện, Cháy LED, PWM/Flyback, Pull-up &amp; Giải mã thật</h3>
         </div>
         <div class="flex flex-wrap gap-1.5">
           ${[
-            ['dc_led', '1. Mạch DC & LED sống'],
-            ['series', '2. Nối tiếp/Song song & Tụ RC'],
-            ['decoder', '3. Vạch màu, Mã 103/104 & Breadboard']
+            ['dc_led', '1. DC & LED sống'],
+            ['series', '2. Nối tiếp & Tụ RC'],
+            ['pwm_mosfet', '3. PWM + MOSFET & Flyback'],
+            ['pullup_div', '4. Pull-up & Loading Effect'],
+            ['decoder', '5. Mã 103/104 & Breadboard'],
+            ['rc_bode', '6. Lọc RC & Bode Plot']
           ].map(([id, lbl]) => `
-            <button type="button" data-sb-tab="${id}" class="sb-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+            <button type="button" data-sb-tab="${id}" class="sb-tab-btn px-2.5 py-1.5 rounded-xl text-xs font-bold border transition ${
               sandboxTab === id ? 'bg-teal-500 text-slate-950 border-teal-400' : 'bg-cad-bg text-slate-300 border-cad-border hover:text-white'
             }">${lbl}</button>
           `).join('')}
         </div>
       </div>
-      <div id="sandbox-body">${sandboxTab === 'dc_led' ? renderSandboxDcLed() : sandboxTab === 'series' ? renderSandboxSeriesRc() : renderSandboxDecoder()}</div>
+      <div id="sandbox-body">${renderActiveSandboxTab()}</div>
     </div>
   `;
+}
+
+function renderActiveSandboxTab() {
+  if (sandboxTab === 'dc_led') return renderSandboxDcLed();
+  if (sandboxTab === 'series') return renderSandboxSeriesRc();
+  if (sandboxTab === 'pwm_mosfet') return renderSandboxPwmMosfet();
+  if (sandboxTab === 'pullup_div') return renderSandboxPullupDiv();
+  if (sandboxTab === 'rc_bode') return renderSandboxRcBode();
+  return renderSandboxDecoder();
 }
 
 function renderSandboxDcLed() {
@@ -345,6 +415,257 @@ function renderSandboxSeriesRc() {
             <text x="${(tau1X + 8).toFixed(1)}" y="${(tau1Y - 4).toFixed(1)}" font-family="JetBrains Mono, monospace" font-size="9" fill="#fde047">1τ = ${rc.tauSec.toFixed(2)}s (${rc.vAt1Tau.toFixed(2)}V)</text>
             <text x="386" y="147" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9" fill="#94a3b8">5τ = ${(rc.tauSec * 5).toFixed(2)}s (≈100%)</text>
           </svg>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderSandboxPwmMosfet() {
+  const sim = simulatePwmMosfet({ vSupply: 12, dutyPct: pwmDuty, freqHz: pwmFreq, hasFlyback: pwmFlyback, mosfetType: pwmMosType });
+  // Build 3 cycles of PWM square wave SVG path
+  const cycW = 110;
+  let d = 'M 36 112';
+  for (let c = 0; c < 3; c++) {
+    const x0 = 36 + c * cycW;
+    const onW = (sim.duty / 100) * cycW;
+    if (sim.duty === 0) {
+      d += ` L ${x0 + cycW} 112`;
+    } else if (sim.duty === 100) {
+      d += c === 0 ? ` L ${x0} 34 L ${x0 + cycW} 34` : ` L ${x0 + cycW} 34`;
+    } else {
+      d += ` L ${x0} 34 L ${(x0 + onW).toFixed(1)} 34 L ${(x0 + onW).toFixed(1)} 112 L ${x0 + cycW} 112`;
+    }
+  }
+  const avgY = 112 - (sim.duty / 100) * 78;
+  const alertCls = sim.status === 'ok' ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-200'
+    : sim.status === 'off' ? 'bg-cad-bg border-cad-border text-slate-300'
+    : 'bg-rose-500/15 border-rose-500/50 text-rose-200';
+
+  return `
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 text-xs items-start">
+      <div class="lg:col-span-7 space-y-3">
+        <div class="rounded-xl bg-slate-950 border border-slate-700 p-3 space-y-2">
+          <div class="flex items-center justify-between font-mono text-[10px]">
+            <span class="text-sky-400 font-bold">SÓNG PWM ĐIỀU KHIỂN GATE (3.3V) • T = ${sim.periodMs.toFixed(2)} ms</span>
+            <span class="text-amber-300">V_avg = ${sim.vAvg.toFixed(1)}V • Đỉnh Drain = ${sim.vSpike.toFixed(0)}V</span>
+          </div>
+          <svg viewBox="0 0 400 140" class="w-full h-auto select-none">
+            <line x1="36" y1="22" x2="36" y2="116" stroke="#475569" stroke-width="1.5" />
+            <line x1="36" y1="112" x2="380" y2="112" stroke="#475569" stroke-width="1.5" />
+            <text x="28" y="38" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9" fill="#38bdf8">3.3V</text>
+            <text x="28" y="115" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9" fill="#94a3b8">0V</text>
+            <line x1="36" y1="${avgY.toFixed(1)}" x2="372" y2="${avgY.toFixed(1)}" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="5 4" />
+            <path d="${d}" fill="none" stroke="${sim.status === 'ok' || sim.status === 'off' ? '#34d399' : '#fb7185'}" stroke-width="2.6" />
+            ${(!sim.hasFlyback && sim.duty > 0 && sim.duty < 100) ? `
+              <path d="M ${(36 + (sim.duty / 100) * cycW).toFixed(1)} 34 L ${(36 + (sim.duty / 100) * cycW + 5).toFixed(1)} 8 L ${(36 + (sim.duty / 100) * cycW + 10).toFixed(1)} 34" fill="none" stroke="#ef4444" stroke-width="2.5" />
+              <text x="${(36 + (sim.duty / 100) * cycW + 16).toFixed(1)}" y="18" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#fb7185">GAI ÁP +${sim.vSpike.toFixed(0)}V!</text>
+            ` : ''}
+            <text x="372" y="132" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9" fill="#fbbf24">Duty ${sim.duty}% → Tốc độ quạt ≈ ${sim.duty}%</text>
+          </svg>
+        </div>
+        <div id="pwm-sim-msg" class="p-3 rounded-xl border leading-relaxed ${alertCls}">${escapeHtml(sim.msg)}</div>
+      </div>
+
+      <div class="lg:col-span-5 p-4 rounded-xl bg-cad-bg border border-cad-border space-y-3.5">
+        <div class="font-mono uppercase text-amber-400 font-bold text-[11px]">Bảng điều khiển Quạt 12V / 1A (PWM)</div>
+        <div>
+          <div class="flex justify-between mb-1"><label for="pwm-duty-in" class="text-slate-300">Duty Cycle (% thời gian BẬT)</label><strong class="font-mono text-amber-400">${pwmDuty}%</strong></div>
+          <input id="pwm-duty-in" type="range" min="0" max="100" step="5" value="${pwmDuty}" class="w-full accent-amber-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="btn-pwm-flyback" class="p-2.5 rounded-xl border font-bold text-center transition ${pwmFlyback ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-300' : 'bg-rose-500/20 border-rose-500/50 text-rose-300'}">
+            Diode Flyback: ${pwmFlyback ? 'ĐANG LẮP ✓' : 'ĐÃ THÁO ⚠'}
+          </button>
+          <button type="button" id="btn-pwm-mos" class="p-2.5 rounded-xl border font-bold text-center transition ${pwmMosType === 'logic' ? 'bg-sky-500/15 border-sky-500/45 text-sky-300' : 'bg-rose-500/20 border-rose-500/50 text-rose-300'}">
+            ${pwmMosType === 'logic' ? 'AO3400A (Logic 3.3V)' : 'IRF540N (Cần 10V ⚠)'}
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-2 font-mono text-center">
+          <div class="p-2 rounded-lg bg-cad-panel border border-cad-border"><div class="text-[10px] text-slate-400">Áp TB</div><strong class="text-amber-400">${sim.vAvg.toFixed(1)}V</strong></div>
+          <div class="p-2 rounded-lg bg-cad-panel border border-cad-border"><div class="text-[10px] text-slate-400">Nhiệt Q1</div><strong class="${sim.pMosW > 0.5 ? 'text-rose-400' : 'text-emerald-400'}">${sim.pMosW >= 1 ? sim.pMosW.toFixed(2) + 'W' : Math.round(sim.pMosW * 1000) + 'mW'}</strong></div>
+          <div class="p-2 rounded-lg bg-cad-panel border border-cad-border"><div class="text-[10px] text-slate-400">Đỉnh Drain</div><strong class="${sim.vSpike > sim.vDsMax ? 'text-rose-400' : 'text-sky-400'}">${sim.vSpike.toFixed(0)}V</strong></div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderSandboxPullupDiv() {
+  const pu = simulateDividerPullup({ mode: 'pullup', vcc: 3.3, btnPressed: dpBtnPressed, hasPullup: dpHasPullup });
+  const dv = simulateDividerPullup({ mode: 'divider', vcc: 12, r1K: dpR1K, r2K: dpR2K, rLoadK: dpRLoadK });
+  return `
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs">
+      <!-- Interactive Pull-up & Floating Noise Simulator -->
+      <div class="p-4 rounded-xl bg-cad-bg border border-cad-border space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="font-mono uppercase text-teal-400 font-bold">1. Nút nhấn Pull-up &amp; Nhiễu Thả nổi (3.3V)</div>
+          <span id="pu-logic-badge" class="font-mono font-bold px-2.5 py-1 rounded-lg border ${
+            pu.status === 'floating' ? 'bg-rose-500/20 border-rose-500/50 text-rose-300' :
+            pu.status === 'high' ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-300' :
+            'bg-sky-500/15 border-sky-500/45 text-sky-300'
+          }">${escapeHtml(pu.logic)}</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" id="btn-dp-pullup" class="p-2.5 rounded-xl border font-bold transition ${dpHasPullup ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-300' : 'bg-rose-500/20 border-rose-500/50 text-rose-300'}">
+            Trở Pull-up 10kΩ: ${dpHasPullup ? 'CÓ ✓' : 'KHÔNG ⚠'}
+          </button>
+          <button type="button" id="btn-dp-press" class="p-2.5 rounded-xl border font-bold transition ${dpBtnPressed ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-cad-panel text-slate-200 border-cad-border'}">
+            Nút nhấn: ${dpBtnPressed ? 'ĐANG NHẤN (0V)' : 'ĐANG NHẢ'}
+          </button>
+        </div>
+        <div id="pu-sim-msg" class="p-3 rounded-xl border leading-relaxed ${pu.status === 'floating' ? 'bg-rose-500/15 border-rose-500/45 text-rose-200' : 'bg-cad-panel border-cad-border text-slate-200'}">${escapeHtml(pu.msg)}</div>
+      </div>
+
+      <!-- Interactive Voltage Divider Loading Effect Simulator -->
+      <div class="p-4 rounded-xl bg-cad-bg border border-cad-border space-y-3">
+        <div class="font-mono uppercase text-amber-400 font-bold">2. Cầu phân áp 12V &amp; Hiệu ứng Sụt áp Tải (Loading Effect)</div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="text-slate-400 block mb-1">R1 (kΩ)</label><input id="dp-r1" type="number" min="1" step="1" value="${dpR1K}" class="w-full px-2 py-1.5 rounded bg-cad-panel border border-cad-border font-mono text-white" /></div>
+          <div><label class="text-slate-400 block mb-1">R2 (kΩ)</label><input id="dp-r2" type="number" min="1" step="1" value="${dpR2K}" class="w-full px-2 py-1.5 rounded bg-cad-panel border border-cad-border font-mono text-white" /></div>
+          <div><label class="text-slate-400 block mb-1">Tải R_load (kΩ)</label><input id="dp-rl" type="number" min="1" step="10" value="${dpRLoadK}" class="w-full px-2 py-1.5 rounded bg-cad-panel border border-cad-border font-mono text-white" /></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 font-mono text-center">
+          <div class="p-2 rounded-lg bg-cad-panel border border-cad-border"><div class="text-[10px] text-slate-400">Áp không tải</div><strong class="text-slate-300">${dv.vIdeal.toFixed(2)}V</strong></div>
+          <div class="p-2 rounded-lg bg-cad-panel border border-amber-500/40"><div class="text-[10px] text-slate-400">Áp thực có tải</div><strong class="text-amber-400">${dv.vLoaded.toFixed(2)}V</strong></div>
+          <div class="p-2 rounded-lg bg-cad-panel border border-cad-border"><div class="text-[10px] text-slate-400">R_th ADC</div><strong class="${dv.rThK > 10 ? 'text-rose-400' : 'text-emerald-400'}">${dv.rThK.toFixed(1)}kΩ</strong></div>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-dp-preset="bad" class="dp-preset-btn px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 font-semibold">Thử lỗi R lớn (300k/100k, tải 100k)</button>
+          <button type="button" data-dp-preset="good" class="dp-preset-btn px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-semibold">Chuẩn ADC (33k/10k, tải 1MΩ)</button>
+        </div>
+        <div class="p-2.5 rounded-lg border leading-relaxed ${dv.status === 'warn' ? 'bg-amber-500/15 border-amber-500/40 text-amber-100' : 'bg-emerald-500/10 border-emerald-500/35 text-emerald-200'}">${escapeHtml(dv.msg)}</div>
+      </div>
+    </div>
+  `;
+}
+
+// ==================== V6: INTERACTIVE RC FILTER & BODE PLOT LAB ====================
+function renderSandboxRcBode() {
+  const sim = simulateRcFilterBode({ rOhm: bodeR, cNf: bodeCNf, mode: bodeMode, fTestHz: bodeFTest });
+  const xOfF = (f) => {
+    const lf = Math.log10(Math.max(sim.fMin, Math.min(sim.fMax, f)));
+    const frac = (lf - Math.log10(sim.fMin)) / (Math.log10(sim.fMax) - Math.log10(sim.fMin));
+    return 54 + frac * 468;
+  };
+  const yMag = (db) => {
+    const clamped = Math.max(-60, Math.min(0, db));
+    return 26 + ((-clamped) / 60) * 116; // 0dB -> 26, -60dB -> 142
+  };
+  const yPhase = (deg) => {
+    // Lowpass: 0..-90, Highpass: +90..0 -> map [-90..+90] to [224..166]
+    const clamped = Math.max(-90, Math.min(90, deg));
+    return 195 - (clamped / 90) * 26;
+  };
+
+  const magPath = sim.points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xOfF(p.freq).toFixed(1)} ${yMag(p.db).toFixed(1)}`).join(' ');
+  const phasePath = sim.points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xOfF(p.freq).toFixed(1)} ${yPhase(p.phaseDeg).toFixed(1)}`).join(' ');
+  const fcX = xOfF(sim.fc);
+  const fTestX = xOfF(sim.fTestHz);
+  const fTestY = yMag(sim.atTest.db);
+  const fcLabel = sim.fc >= 1000 ? `${(sim.fc / 1000).toFixed(2)} kHz` : `${sim.fc.toFixed(1)} Hz`;
+  const fTestLabel = sim.fTestHz >= 1000 ? `${(sim.fTestHz / 1000).toFixed(1)} kHz` : `${sim.fTestHz} Hz`;
+  const logTestVal = Math.log10(Math.max(10, Math.min(1e6, bodeFTest))).toFixed(2);
+
+  return `
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start text-xs">
+      <!-- Live Bode Plot SVG (Magnitude dB + Phase deg) -->
+      <div class="lg:col-span-7 space-y-3">
+        <div class="rounded-xl bg-slate-950 border border-slate-700 p-3 overflow-hidden">
+          <svg id="bode-plot-svg" viewBox="0 0 550 248" class="w-full h-auto select-none">
+            <!-- Decade vertical grid lines (10Hz..1MHz) -->
+            ${[10, 100, 1000, 10000, 100000, 1000000].map(f => {
+              const x = xOfF(f);
+              const lbl = f >= 1e6 ? '1M' : f >= 1e3 ? `${f / 1000}k` : `${f}`;
+              return `
+                <line x1="${x.toFixed(1)}" y1="22" x2="${x.toFixed(1)}" y2="226" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3 3" />
+                <text x="${x.toFixed(1)}" y="241" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8">${lbl}Hz</text>
+              `;
+            }).join('')}
+
+            <!-- Magnitude horizontal grid lines (0, -20, -40, -60 dB) -->
+            ${[0, -20, -40, -60].map(db => {
+              const y = yMag(db);
+              return `
+                <line x1="54" y1="${y.toFixed(1)}" x2="522" y2="${y.toFixed(1)}" stroke="rgba(148,163,184,0.14)" />
+                <text x="48" y="${(y + 3).toFixed(1)}" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8">${db}dB</text>
+              `;
+            }).join('')}
+
+            <!-- -3dB reference line -->
+            <line x1="54" y1="${yMag(-3).toFixed(1)}" x2="522" y2="${yMag(-3).toFixed(1)}" stroke="rgba(250,204,21,0.35)" stroke-dasharray="4 4" />
+            <!-- Divider between Magnitude & Phase -->
+            <line x1="54" y1="154" x2="522" y2="154" stroke="rgba(148,163,184,0.3)" />
+            <text x="48" y="172" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#c084fc">+90°</text>
+            <text x="48" y="198" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#94a3b8">0°</text>
+            <text x="48" y="224" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#c084fc">-90°</text>
+            <line x1="54" y1="195" x2="522" y2="195" stroke="rgba(148,163,184,0.16)" stroke-dasharray="2 3" />
+
+            <!-- Cut-off f_c vertical marker -->
+            ${sim.fc >= sim.fMin && sim.fc <= sim.fMax ? `
+              <line x1="${fcX.toFixed(1)}" y1="22" x2="${fcX.toFixed(1)}" y2="226" stroke="#facc15" stroke-width="1.4" stroke-dasharray="4 3" />
+              <circle cx="${fcX.toFixed(1)}" cy="${yMag(-3).toFixed(1)}" r="4" fill="#facc15" />
+              <text x="${Math.min(445, fcX + 6).toFixed(1)}" y="36" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#fde047">f_c = ${fcLabel} (−3dB)</text>
+            ` : ''}
+
+            <!-- Bode Magnitude & Phase Curves -->
+            <path d="${magPath}" fill="none" stroke="#38bdf8" stroke-width="2.6" />
+            <path d="${phasePath}" fill="none" stroke="#c084fc" stroke-width="2.2" />
+
+            <!-- Test frequency marker -->
+            <line x1="${fTestX.toFixed(1)}" y1="22" x2="${fTestX.toFixed(1)}" y2="150" stroke="#34d399" stroke-width="1.3" stroke-dasharray="3 2" />
+            <circle cx="${fTestX.toFixed(1)}" cy="${fTestY.toFixed(1)}" r="4.5" fill="#34d399" stroke="#022c22" stroke-width="1.5" />
+
+            <text x="58" y="14" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#38bdf8">BIÊN ĐỘ |H(jω)| (dB)</text>
+            <text x="522" y="14" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9" fill="#c084fc">PHA ∠H (°) • −20 dB/dec</text>
+          </svg>
+        </div>
+        <div id="bode-verdict" class="p-3 rounded-xl border leading-relaxed ${sim.status === 'warn' ? 'bg-amber-500/15 border-amber-500/45 text-amber-100' : 'bg-emerald-500/10 border-emerald-500/40 text-emerald-100'}">${escapeHtml(sim.verdict)}</div>
+      </div>
+
+      <!-- Interactive Controls & Presets -->
+      <div class="lg:col-span-5 p-4 rounded-xl bg-cad-bg border border-cad-border space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-mono uppercase text-sky-400 font-bold">Thiết kế Mạch lọc RC Bậc 1</span>
+          <div class="flex gap-1.5">
+            <button type="button" data-bode-mode="lowpass" class="bode-mode-btn px-2.5 py-1 rounded-lg font-bold border ${bodeMode === 'lowpass' ? 'bg-sky-500 text-slate-950 border-sky-400' : 'bg-cad-panel text-slate-300 border-cad-border'}">Low-Pass</button>
+            <button type="button" data-bode-mode="highpass" class="bode-mode-btn px-2.5 py-1 rounded-lg font-bold border ${bodeMode === 'highpass' ? 'bg-purple-500 text-white border-purple-400' : 'bg-cad-panel text-slate-300 border-cad-border'}">High-Pass</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="bode-r-in" class="text-slate-400 block mb-1">Điện trở R (Ω)</label>
+            <input id="bode-r-in" type="number" min="10" step="100" value="${bodeR}" class="w-full px-2.5 py-1.5 rounded-lg bg-cad-panel border border-cad-border font-mono text-white" />
+          </div>
+          <div>
+            <label for="bode-c-in" class="text-slate-400 block mb-1">Tụ điện C (nF)</label>
+            <input id="bode-c-in" type="number" min="1" step="10" value="${bodeCNf}" class="w-full px-2.5 py-1.5 rounded-lg bg-cad-panel border border-cad-border font-mono text-white" />
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between font-mono">
+            <label for="bode-ftest-slider" class="text-slate-300">Tần số tín hiệu thử (f_test)</label>
+            <strong class="text-emerald-400">${fTestLabel}</strong>
+          </div>
+          <input id="bode-ftest-slider" type="range" min="1" max="6" step="0.05" value="${logTestVal}" class="w-full accent-emerald-400" />
+          <div class="flex justify-between text-[10px] font-mono text-slate-500"><span>10 Hz</span><span>1 kHz</span><span>100 kHz</span><span>1 MHz</span></div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-center font-mono">
+          <div class="p-2 rounded-lg bg-cad-panel border border-amber-500/40"><div class="text-[10px] text-slate-400">Tần số cắt f_c</div><strong id="bode-fc-out" class="text-amber-300">${fcLabel}</strong></div>
+          <div class="p-2 rounded-lg bg-cad-panel border border-sky-500/40"><div class="text-[10px] text-slate-400">Suy hao @ f_test</div><strong id="bode-db-out" class="text-sky-300">${sim.atTest.db.toFixed(1)} dB</strong></div>
+          <div class="p-2 rounded-lg bg-cad-panel border border-purple-500/40"><div class="text-[10px] text-slate-400">Lệch pha</div><strong class="text-purple-300">${sim.atTest.phaseDeg.toFixed(0)}°</strong></div>
+        </div>
+
+        <div class="space-y-1.5 pt-1">
+          <div class="text-[10px] font-mono uppercase text-slate-400">Mẫu thiết kế kỹ sư thực chiến:</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-bode-preset="adc" class="bode-preset-btn px-2 py-1 rounded-lg bg-sky-500/15 border border-sky-500/40 text-sky-300 font-semibold">Lọc ADC (1kΩ / 100nF)</button>
+            <button type="button" data-bode-preset="pwm" class="bode-preset-btn px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-semibold">Lọc PWM→DC (10kΩ / 100nF)</button>
+            <button type="button" data-bode-preset="audio" class="bode-preset-btn px-2 py-1 rounded-lg bg-purple-500/15 border border-purple-500/40 text-purple-300 font-semibold">Chặn DC Audio (10kΩ / 1µF HPF)</button>
+          </div>
         </div>
       </div>
     </div>
@@ -650,6 +971,9 @@ function bindStudioEvents() {
   sec.querySelectorAll('.studio-mode-btn').forEach(btn => {
     btn.addEventListener('click', () => { studioMode = btn.dataset.studioMode; renderSchematicView(); });
   });
+  sec.querySelectorAll('.sch-sub-btn').forEach(btn => {
+    btn.addEventListener('click', () => { schSubMode = btn.dataset.schSub; renderSchematicView(); });
+  });
 
   // Sandbox events
   sec.querySelectorAll('.sb-tab-btn').forEach(btn => {
@@ -670,6 +994,43 @@ function bindStudioEvents() {
   });
   sec.querySelector('#rc-sim-r')?.addEventListener('input', e => { rcSimR = Math.max(1, parseFloat(e.target.value) || 10); updateSandboxBody(); });
   sec.querySelector('#rc-sim-c')?.addEventListener('input', e => { rcSimC = Math.max(1, parseFloat(e.target.value) || 100); updateSandboxBody(); });
+  // PWM + MOSFET + Flyback events
+  sec.querySelector('#pwm-duty-in')?.addEventListener('input', e => { pwmDuty = Number(e.target.value); updateSandboxBody(); });
+  sec.querySelector('#btn-pwm-flyback')?.addEventListener('click', () => { pwmFlyback = !pwmFlyback; updateSandboxBody(); });
+  sec.querySelector('#btn-pwm-mos')?.addEventListener('click', () => { pwmMosType = pwmMosType === 'logic' ? 'standard' : 'logic'; updateSandboxBody(); });
+  // Pull-up & Divider Loading events
+  sec.querySelector('#btn-dp-pullup')?.addEventListener('click', () => { dpHasPullup = !dpHasPullup; updateSandboxBody(); });
+  sec.querySelector('#btn-dp-press')?.addEventListener('click', () => { dpBtnPressed = !dpBtnPressed; updateSandboxBody(); });
+  sec.querySelector('#dp-r1')?.addEventListener('input', e => { dpR1K = Math.max(1, parseFloat(e.target.value) || 33); updateSandboxBody(); });
+  sec.querySelector('#dp-r2')?.addEventListener('input', e => { dpR2K = Math.max(1, parseFloat(e.target.value) || 10); updateSandboxBody(); });
+  sec.querySelector('#dp-rl')?.addEventListener('input', e => { dpRLoadK = Math.max(1, parseFloat(e.target.value) || 1000); updateSandboxBody(); });
+  sec.querySelectorAll('.dp-preset-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      if (b.dataset.dpPreset === 'bad') { dpR1K = 300; dpR2K = 100; dpRLoadK = 100; }
+      else { dpR1K = 33; dpR2K = 10; dpRLoadK = 1000; }
+      updateSandboxBody();
+    });
+  });
+  // V6: RC Filter & Bode Plot events
+  sec.querySelectorAll('.bode-mode-btn').forEach(b => {
+    b.addEventListener('click', () => { bodeMode = b.dataset.bodeMode; updateSandboxBody(); });
+  });
+  sec.querySelector('#bode-r-in')?.addEventListener('input', e => { bodeR = Math.max(10, parseFloat(e.target.value) || 1000); updateSandboxBody(); });
+  sec.querySelector('#bode-c-in')?.addEventListener('input', e => { bodeCNf = Math.max(0.1, parseFloat(e.target.value) || 100); updateSandboxBody(); });
+  sec.querySelector('#bode-ftest-slider')?.addEventListener('input', e => {
+    bodeFTest = Math.round(Math.pow(10, parseFloat(e.target.value) || 3));
+    updateSandboxBody();
+  });
+  sec.querySelectorAll('.bode-preset-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      const p = b.dataset.bodePreset;
+      if (p === 'adc') { bodeMode = 'lowpass'; bodeR = 1000; bodeCNf = 100; bodeFTest = 50000; }
+      else if (p === 'pwm') { bodeMode = 'lowpass'; bodeR = 10000; bodeCNf = 100; bodeFTest = 10000; }
+      else if (p === 'audio') { bodeMode = 'highpass'; bodeR = 10000; bodeCNf = 1000; bodeFTest = 1000; }
+      updateSandboxBody();
+    });
+  });
+
   sec.querySelectorAll('.res-band-sel').forEach(sel => {
     sel.addEventListener('change', e => { colorBand[sel.dataset.band] = e.target.value; updateSandboxBody(); });
   });
@@ -803,8 +1164,132 @@ function bindStudioEvents() {
 function updateSandboxBody() {
   const wrap = document.getElementById('sandbox-body');
   if (!wrap) return;
-  wrap.innerHTML = sandboxTab === 'dc_led' ? renderSandboxDcLed() : sandboxTab === 'series' ? renderSandboxSeriesRc() : renderSandboxDecoder();
+  wrap.innerHTML = renderActiveSandboxTab();
   bindStudioEvents();
+}
+
+// ==================== TAB 4: PROTOCOL VISUALIZER (UART/I2C/SPI) + BRING-UP & SCOPE ====================
+function renderBenchProtocolWorkspace() {
+  const byteVal = (protoChar && protoChar.length > 0) ? protoChar.charCodeAt(0) : 0x41;
+  const wf = generateProtocolWaveforms({ protocol: protoKind, byteVal });
+  const totalSteps = wf.tracks[0].levels.length;
+  const stepW = Math.floor(540 / totalSteps);
+  const svgH = 38 + wf.tracks.length * 46;
+  const curScope = SCOPE_WAVEFORMS.find(w => w.id === activeScopeId) || SCOPE_WAVEFORMS[0];
+
+  return `
+    <div class="space-y-5">
+      <!-- Interactive Protocol Visualizer (UART / I2C / SPI) -->
+      <div class="rounded-2xl border border-purple-500/40 bg-cad-panel p-5 space-y-4 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cad-border pb-3">
+          <div>
+            <span class="text-[10px] font-mono uppercase tracking-wider text-purple-400">Trình Giải mã Xung Giao tiếp Số (Logic Analyzer Simulator)</span>
+            <h3 class="text-base font-bold text-white mt-0.5">${escapeHtml(wf.title)}</h3>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            ${[['uart', 'UART 8N1'], ['i2c', 'I2C (SDA/SCL)'], ['spi', 'SPI Mode 0']].map(([id, lbl]) => `
+              <button type="button" data-proto="${id}" class="proto-kind-btn px-3 py-1.5 rounded-lg font-bold border transition ${
+                protoKind === id ? 'bg-purple-500 text-white border-purple-400' : 'bg-cad-bg text-slate-300 border-cad-border hover:text-white'
+              }">${lbl}</button>
+            `).join('')}
+            <div class="flex items-center gap-1.5 bg-cad-bg border border-cad-border rounded-lg px-2 py-1 font-mono">
+              <label for="proto-char-in" class="text-slate-400">Ký tự:</label>
+              <input id="proto-char-in" type="text" maxlength="1" value="${escapeHtml(protoChar)}" class="w-8 text-center bg-cad-panel border border-cad-border rounded text-amber-300 font-bold" />
+              <span class="text-sky-300">${wf.hex2} (${wf.bin8})</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-950 border border-slate-700 p-3 overflow-x-auto">
+          <svg id="proto-wave-svg" viewBox="0 0 600 ${svgH}" class="w-full min-w-[520px] h-auto select-none">
+            ${wf.labels.map((lbl, i) => `
+              <line x1="${52 + i * stepW}" y1="18" x2="${52 + i * stepW}" y2="${svgH - 8}" stroke="rgba(148,163,184,0.12)" stroke-dasharray="3 3" />
+              ${lbl ? `<text x="${52 + i * stepW + stepW / 2}" y="13" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#94a3b8">${escapeHtml(lbl)}</text>` : ''}
+            `).join('')}
+            ${wf.tracks.map((tr, ti) => {
+              const yHi = 30 + ti * 46;
+              const yLo = yHi + 24;
+              let d = '';
+              tr.levels.forEach((lv, i) => {
+                const x1 = 52 + i * stepW;
+                const x2 = x1 + stepW;
+                const y = lv ? yHi : yLo;
+                d += i === 0 ? `M ${x1} ${y} L ${x2} ${y}` : ` L ${x1} ${y} L ${x2} ${y}`;
+              });
+              return `
+                <text x="44" y="${yHi + 16}" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="${tr.color}">${tr.name}</text>
+                <path d="${d}" fill="none" stroke="${tr.color}" stroke-width="2.4" />
+              `;
+            }).join('')}
+          </svg>
+        </div>
+        <div class="p-3 rounded-xl bg-purple-500/10 border border-purple-500/30 text-slate-200 leading-relaxed">${annotateGlossaryHtml(wf.note)}</div>
+      </div>
+
+      <!-- Board Bring-up 6 Steps + Oscilloscope Waveform Lab -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 text-xs">
+        <div class="lg:col-span-5 rounded-2xl border border-cad-border bg-cad-panel p-5 space-y-3">
+          <div class="font-mono uppercase text-amber-400 font-bold">Quy trình Board Bring-up 6 bước (Tránh nổ bo)</div>
+          <div class="space-y-2">
+            ${BRINGUP_STEPS.map(s => `
+              <div class="p-3 rounded-xl bg-cad-bg border border-cad-border flex items-start gap-2.5">
+                <span class="font-mono font-bold text-amber-400 shrink-0">${s.num}</span>
+                <div>
+                  <div class="font-bold text-white">${escapeHtml(s.title)}</div>
+                  <p class="text-slate-400 mt-0.5 leading-relaxed">${annotateGlossaryHtml(s.desc)}</p>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 rounded-2xl border border-cad-border bg-cad-panel p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-mono uppercase text-sky-400 font-bold">Phòng Lab Soi Sóng Oscilloscope (Chuẩn vs Lỗi)</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${SCOPE_WAVEFORMS.map(w => `
+                <button type="button" data-scope-id="${w.id}" class="scope-sel-btn px-2.5 py-1 rounded-lg font-semibold border ${w.id === curScope.id ? 'bg-sky-500/20 text-sky-300 border-sky-400' : 'bg-cad-bg text-slate-400 border-cad-border'}">${escapeHtml(w.title.split('(')[0].trim())}</button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" id="scope-bad-btn" class="px-3 py-1.5 rounded-lg font-bold border ${scopeShowBad ? 'bg-rose-500 text-white border-rose-400' : 'bg-cad-bg text-slate-300 border-cad-border'}">${escapeHtml(curScope.badLabel)}</button>
+            <button type="button" id="scope-good-btn" class="px-3 py-1.5 rounded-lg font-bold border ${!scopeShowBad ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-cad-bg text-slate-300 border-cad-border'}">${escapeHtml(curScope.goodLabel)}</button>
+          </div>
+          <div class="rounded-xl bg-[#04100d] border border-emerald-500/30 p-3">
+            <svg viewBox="0 0 460 165" class="w-full h-auto">
+              ${[35, 70, 105, 140].map(y => `<line x1="15" y1="${y}" x2="445" y2="${y}" stroke="rgba(16,185,129,0.14)" />`).join('')}
+              ${[60, 120, 180, 240, 300, 360, 420].map(x => `<line x1="${x}" y1="15" x2="${x}" y2="150" stroke="rgba(16,185,129,0.14)" />`).join('')}
+              ${curScope.vIhY ? `<line x1="15" y1="${curScope.vIhY}" x2="445" y2="${curScope.vIhY}" stroke="#fbbf24" stroke-dasharray="5 4" stroke-width="1.2" /><text x="440" y="${curScope.vIhY - 4}" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#fbbf24">Ngưỡng V_IH / 3.3V</text>` : ''}
+              <path d="${scopeShowBad ? curScope.badPath : curScope.goodPath}" fill="none" stroke="${scopeShowBad ? '#fb7185' : '#34d399'}" stroke-width="2.8" />
+            </svg>
+          </div>
+          <div class="p-3.5 rounded-xl border ${scopeShowBad ? 'bg-rose-500/10 border-rose-500/35 text-rose-100' : 'bg-emerald-500/10 border-emerald-500/35 text-emerald-100'} space-y-1.5 leading-relaxed">
+            <div class="font-mono font-bold ${scopeShowBad ? 'text-rose-400' : 'text-emerald-400'}">${scopeShowBad ? 'DẠNG SÓNG LỖI' : 'DẠNG SÓNG CHUẨN'}</div>
+            <p>${annotateGlossaryHtml(scopeShowBad ? curScope.badDesc : curScope.goodDesc)}</p>
+            <p class="text-sky-300 pt-1"><strong>Cách xử lý:</strong> ${annotateGlossaryHtml(curScope.fix)}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function bindBenchProtocolEvents() {
+  const sec = document.getElementById('view-schematic');
+  if (!sec) return;
+  sec.querySelectorAll('.proto-kind-btn').forEach(b => {
+    b.addEventListener('click', () => { protoKind = b.dataset.proto; renderSchematicView(); });
+  });
+  sec.querySelector('#proto-char-in')?.addEventListener('input', e => {
+    const v = e.target.value;
+    if (v && v.length > 0) { protoChar = v[0]; renderSchematicView(); }
+  });
+  sec.querySelectorAll('.scope-sel-btn').forEach(b => {
+    b.addEventListener('click', () => { activeScopeId = b.dataset.scopeId; renderSchematicView(); });
+  });
+  sec.querySelector('#scope-bad-btn')?.addEventListener('click', () => { scopeShowBad = true; renderSchematicView(); });
+  sec.querySelector('#scope-good-btn')?.addEventListener('click', () => { scopeShowBad = false; renderSchematicView(); });
 }
 
 function renderTheoryTabContent() {
