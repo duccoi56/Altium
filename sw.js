@@ -1,41 +1,84 @@
-const CACHE_NAME = 'altiumlab-v1';
-const ASSETS = [
+const CACHE_NAME = 'altiumlab-v2';
+const PRECACHE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './favicon.svg',
   './favicon.ico',
   './apple-touch-icon.png',
+  './icons/icon-120.png',
+  './icons/icon-152.png',
+  './icons/icon-167.png',
+  './icons/icon-180.png',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
 
+const CDN_HOSTS = ['cdn.tailwindcss.com', 'unpkg.com'];
+
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME)
+      .then(cache => cache.addAll(PRECACHE_ASSETS))
+      .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET') return;
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  let url;
+  try {
+    url = new URL(req.url);
+  } catch (e) {
+    return;
+  }
+
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
+  const isSameOrigin = url.origin === self.location.origin;
+  const isAllowedCdn = CDN_HOSTS.includes(url.hostname);
+  if (!isSameOrigin && !isAllowedCdn) return;
+
+  // Network-first for HTML navigation so GitHub Pages updates appear immediately
+  const isNav = req.mode === 'navigate' || (isSameOrigin && (url.pathname.endsWith('/') || url.pathname.endsWith('.html')));
+  if (isNav) {
+    event.respondWith(
+      fetch(req)
+        .then(resp => {
+          if (resp && resp.status === 200) {
+            const copy = resp.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
+          }
+          return resp;
+        })
+        .catch(() => caches.match(req).then(cached => cached || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Stale-while-revalidate for static assets & CDN libraries
   event.respondWith(
-    caches.match(event.request).then(cached => {
-      const fetchPromise = fetch(event.request).then(resp => {
-        if (resp && resp.status === 200) {
-          const copy = resp.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
-        }
-        return resp;
-      }).catch(() => cached);
-      return cached || fetchPromise;
+    caches.match(req).then(cached => {
+      const networkFetch = fetch(req)
+        .then(resp => {
+          if (resp && (resp.status === 200 || resp.type === 'opaque')) {
+            const copy = resp.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
+          }
+          return resp;
+        })
+        .catch(() => cached);
+      return cached || networkFetch;
     })
   );
 });
