@@ -1,15 +1,17 @@
-// AltiumLab v3 (Zero -> Mastery) Application Bootstrap & Global Keyboard Orchestrator
+// AltiumLab v4 (Mất gốc -> Kỹ sư Thành thạo) Application Bootstrap & Global Keyboard Orchestrator
 
-import { CURRICULUM_STAGES, CAPSTONE_PROJECTS } from './data/roadmap.js';
+import { CURRICULUM_STAGES, CAPSTONE_PROJECTS, BENCH_COMPANION } from './data/roadmap.js';
 import { SCHEMATIC_SHEETS, SCH_BUG_HUNTS } from './data/schematics.js';
 import { LAB_MISSIONS, LAB_LEVELS, PCB_BUG_HUNTS } from './data/lab_levels.js';
 import { QUIZ_QUESTIONS } from './data/quiz_bank.js';
 import * as calculators from './engine/calculators.js';
+import * as sandboxSim from './engine/sandbox_sim.js';
 import * as cadGeometry from './engine/cad_geometry.js';
 import * as drcEngine from './engine/drc_engine.js';
 import {
   appState,
   progressMeta,
+  INLINE_TIPS,
   loadState,
   saveState,
   updateGlobalProgress,
@@ -49,6 +51,7 @@ import { initAssessmentView, renderAssessmentView, resetAssessmentSession } from
 // Register metadata counts for progress & skill radar
 progressMeta.stages = CURRICULUM_STAGES;
 progressMeta.capstones = CAPSTONE_PROJECTS;
+progressMeta.benchLabsCount = BENCH_COMPANION.labs.length;
 progressMeta.schMissionsCount = SCHEMATIC_SHEETS.reduce((a, s) => a + s.missions.length, 0);
 progressMeta.schBugsCount = SCH_BUG_HUNTS.length;
 progressMeta.labMissionsCount = LAB_MISSIONS.length;
@@ -56,11 +59,51 @@ progressMeta.labLevelsCount = LAB_LEVELS.length;
 progressMeta.pcbBugsCount = PCB_BUG_HUNTS.length;
 progressMeta.quizQuestions = QUIZ_QUESTIONS;
 
+// Inline Glossary Tooltip Popover Controller
+let glossaryOpenedAt = 0;
+let glossaryOpenScrollY = 0;
+
+function closeGlossaryPopover() {
+  const pop = document.getElementById('glossary-popover');
+  if (pop) pop.classList.add('hidden');
+}
+
+function openGlossaryPopover(anchorBtn, term) {
+  const pop = document.getElementById('glossary-popover');
+  const titleEl = document.getElementById('glossary-popover-title');
+  const bodyEl = document.getElementById('glossary-popover-body');
+  if (!pop || !titleEl || !bodyEl) return;
+  const def = INLINE_TIPS[term];
+  if (!def) return;
+
+  titleEl.textContent = term;
+  bodyEl.textContent = def;
+  pop.classList.remove('hidden');
+  glossaryOpenedAt = performance.now();
+  glossaryOpenScrollY = window.scrollY;
+
+  const rect = anchorBtn.getBoundingClientRect();
+  const popW = Math.min(320, window.innerWidth - 24);
+  pop.style.width = `${popW}px`;
+  const popH = pop.offsetHeight || 110;
+
+  let left = rect.left + rect.width / 2 - popW / 2;
+  left = Math.max(12, Math.min(window.innerWidth - popW - 12, left));
+
+  let top = rect.bottom + 8;
+  if (top + popH > window.innerHeight - 16) {
+    top = Math.max(12, rect.top - popH - 8);
+  }
+  pop.style.left = `${Math.round(left)}px`;
+  pop.style.top = `${Math.round(top)}px`;
+}
+
 // Lab multi-key sequence buffer (V+B, T+G+A, T+D+R)
 let labSeq = [];
 let labSeqTimer = null;
 
 function handleGlobalKeydown(e) {
+  if (e.key === 'Escape') closeGlossaryPopover();
   const tag = (e.target?.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
 
@@ -107,6 +150,7 @@ function boot() {
 
   // Route view switches & deep links from Roadmap / Skill Radar
   setViewChangeCallback((viewName, subAction) => {
+    closeGlossaryPopover();
     if (viewName === 'curriculum') renderRoadmapView();
     if (viewName === 'schematic') {
       if (subAction) handleSchematicSubAction(subAction);
@@ -151,6 +195,29 @@ function boot() {
     showToast(`Đã chuyển sang giao diện ${next === 'light' ? 'Sáng' : 'Tối'}.`, 'info');
   });
 
+  // Global Inline Glossary Tooltip delegation
+  document.addEventListener('click', e => {
+    const tipBtn = e.target?.closest?.('.glossary-tip');
+    if (tipBtn) {
+      e.stopPropagation();
+      const term = tipBtn.dataset.tipTerm;
+      openGlossaryPopover(tipBtn, term);
+      return;
+    }
+    const closeBtn = e.target?.closest?.('#glossary-popover-close');
+    if (closeBtn) {
+      closeGlossaryPopover();
+      return;
+    }
+    if (!e.target?.closest?.('#glossary-popover')) {
+      closeGlossaryPopover();
+    }
+  });
+  window.addEventListener('scroll', () => {
+    if (performance.now() - glossaryOpenedAt < 250) return;
+    if (Math.abs(window.scrollY - glossaryOpenScrollY) > 28) closeGlossaryPopover();
+  }, { passive: true });
+
   // Reset Progress Modal
   const modal = document.getElementById('reset-modal');
   document.getElementById('btn-open-reset-modal')?.addEventListener('click', () => modal?.classList.remove('hidden'));
@@ -169,6 +236,7 @@ function boot() {
 
   window.addEventListener('keydown', handleGlobalKeydown);
   window.addEventListener('resize', () => {
+    closeGlossaryPopover();
     if (appState.activeView === 'lab') {
       resizePcbCanvas();
       drawPcb();
@@ -182,8 +250,9 @@ function boot() {
 
   // Expose testable engine handle for QA automation
   window.__AltiumLabEngine = {
-    version: '3.0.0',
+    version: '4.0.0',
     calculators,
+    sandboxSim,
     cadGeometry,
     drcEngine,
     appState,
