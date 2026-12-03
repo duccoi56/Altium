@@ -187,6 +187,51 @@ export const LAB_LEVELS = [
         ]
       }
     ]
+  },
+  {
+    id: 'lvl-5',
+    num: 'BÀI 5',
+    track: 'Track 4 • RF & Công nghiệp',
+    title: 'RF Anten Keepout 2.4 GHz & Cổng RS-485 + TVS',
+    desc: 'Đi dây đường RF_ANT 50 Ω ngắn nhất ra Anten (tránh vùng Keepout cấm đi dây/phủ đồng khác!) và đặt Diode TVS SM712 NGAY SÁT đầu nối RS-485 trước khi vào chip thu phát U2!',
+    is4Layer: true,
+    defaultGndPour: true,
+    planeSplitSlot: { x1: 455, y1: 84, x2: 455, y2: 195, label: 'ANTENNA KEEPOUT (CẤM DÂY RS-485/ĐỒNG!)', subLabel: '(CẤM DÂY RS-485!)' },
+    createComponents: () => [
+      {
+        id: 'J1', name: 'RS-485', type: 'CONN', x: 110, y: 270, w: 54, h: 80, rot: 0, layer: 'top',
+        pads: [
+          { id: 'J1-A', num: 'A+', dx: 18, dy: -14, net: 'RS485_A' },
+          { id: 'J1-B', num: 'B-', dx: 18, dy: 14,  net: 'RS485_B' }
+        ]
+      },
+      {
+        id: 'D1', name: 'SM712 TVS', type: 'TVS', x: 265, y: 315, w: 48, h: 58, rot: 0, layer: 'top',
+        pads: [
+          { id: 'D1-A', num: 'A+', dx: 0, dy: -14, net: 'RS485_A' },
+          { id: 'D1-B', num: 'B-', dx: 0, dy: 14,  net: 'RS485_B' }
+        ]
+      },
+      {
+        id: 'U2', name: 'MAX485', type: 'IC', x: 430, y: 270, w: 80, h: 76, rot: 0, layer: 'top',
+        pads: [
+          { id: 'U2-A', num: 'A+', dx: -30, dy: -14, net: 'RS485_A' },
+          { id: 'U2-B', num: 'B-', dx: -30, dy: 14,  net: 'RS485_B' }
+        ]
+      },
+      {
+        id: 'U1', name: 'ESP32 RF', type: 'IC', x: 250, y: 125, w: 86, h: 74, rot: 0, layer: 'top',
+        pads: [
+          { id: 'U1-RF', num: 'RF', dx: 34, dy: 0, net: 'RF_50' }
+        ]
+      },
+      {
+        id: 'ANT1', name: 'ANT 2.4G', type: 'CONN', x: 525, y: 125, w: 56, h: 64, rot: 0, layer: 'top',
+        pads: [
+          { id: 'ANT-1', num: '50Ω', dx: -18, dy: 0, net: 'RF_50' }
+        ]
+      }
+    ]
   }
 ];
 

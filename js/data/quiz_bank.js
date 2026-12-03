@@ -527,6 +527,242 @@ export const QUIZ_QUESTIONS = [
     options: ['Active / In Production', 'NRND (Not Recommended for New Designs) hoặc EOL / Obsolete', 'RoHS Compliant', 'Tape & Reel'],
     answer: 1,
     explain: 'Linh kiện mang nhãn NRND/EOL sắp ngừng sản xuất và sẽ nhanh chóng cháy hàng hoặc đội giá gấp nhiều lần khi đặt lô hàng thứ hai.'
+  },
+  // ==================== V5: PWM, PROTOCOLS, LEVEL SHIFTING & 220V AC ISOLATION (+8 -> 80 Total) ====================
+  {
+    id: 'q-pwm1', track: 'track-1', axis: 'basics', bloom: 'calculate',
+    q: 'Một tín hiệu PWM điều khiển quạt 12V có tần số 1 kHz và Duty Cycle = 25%. Điện áp trung bình cấp cho quạt và chu kỳ T của một xung là bao nhiêu?',
+    options: ['V_avg = 6V, T = 10 ms', 'V_avg = 3V, T = 1 ms', 'V_avg = 9V, T = 1 ms', 'V_avg = 12V, T = 0.25 ms'],
+    answer: 1,
+    explain: 'V_avg = V_supply × Duty = 12V × 0.25 = 3.0V. Chu kỳ T = 1 / f = 1 / 1000 Hz = 1 ms.'
+  },
+  {
+    id: 'q-pwm2', track: 'track-1', axis: 'basics', bloom: 'analyze',
+    q: 'Trong mạch điện xoay chiều (AC 220V RMS lưới điện Việt Nam), điện áp đỉnh V_peak của sóng sin thực tế cao khoảng bao nhiêu Volt?',
+    options: ['220 V', 'Khoảng 311 V (220 × √2)', '110 V', '440 V'],
+    answer: 1,
+    explain: 'Với sóng hình sin, V_peak = V_RMS × √2 ≈ 220 × 1.414 ≈ 311V (đỉnh-đỉnh ~622V)! Đó là lý do tụ lọc sơ cấp nguồn xung sau chỉnh lưu cầu phải chịu áp tối thiểu 400V.'
+  },
+  {
+    id: 'q-proto1', track: 'track-1', axis: 'schematic_ds', bloom: 'remember',
+    q: 'Trong khung truyền chuẩn UART 8N1, trạng thái nhàn rỗi (Idle) của dây TX là mức nào và bit bắt đầu (Start Bit) chuyển sang mức nào?',
+    options: ['Idle LOW (0) → Start HIGH (1)', 'Idle HIGH (1) → Start kéo xuống LOW (0)', 'Luôn ở mức 0V', 'Dùng dây Clock riêng'],
+    answer: 1,
+    explain: 'UART giữ đường TX ở mức HIGH khi rảnh; khi bắt đầu gửi 1 byte sẽ kéo xuống LOW trong 1 chu kỳ bit (Start Bit), rồi gửi 8 bit dữ liệu (LSB trước) và chốt bằng Stop Bit mức HIGH.'
+  },
+  {
+    id: 'q-proto2', track: 'track-2', axis: 'schematic_ds', bloom: 'analyze',
+    q: 'Vì sao bus SPI thường chạy được tốc độ 10–50 MHz trong khi bus I2C chuẩn chỉ chạy 100–400 kHz?',
+    options: ['SPI dùng ngõ ra Push-Pull chủ động đẩy cả mức HIGH và LOW (không phụ thuộc điện trở Pull-up kéo lên chậm như Open-Drain của I2C)', 'SPI không cần dây GND', 'I2C chỉ chạy điện áp 12V', 'SPI không có dây Clock'],
+    answer: 0,
+    explain: 'Ngõ ra Push-Pull nạp/xả điện dung dây cực nhanh cả hai chiều lên và xuống, giúp SPI đạt tốc độ hàng chục MHz.'
+  },
+  {
+    id: 'q-proto3', track: 'track-2', axis: 'schematic_ds', bloom: 'analyze',
+    q: 'Khi nối cảm biến I2C 3.3V với vi điều khiển 5V (hoặc ngược lại), giải pháp phần cứng gọn nhẹ nhất cho giao tiếp hai chiều là gì?',
+    options: ['Nối thẳng không cần chuyển mức', 'Mạch dịch mức hai chiều dùng 1 N-MOSFET nhỏ (như BSS138/2N7002) + 2 trở Pull-up mỗi bên cho từng dây SDA/SCL', 'Dùng cầu phân áp 2 điện trở cho cả 2 chiều', 'Mắc nối tiếp 1 tụ 100nF'],
+    answer: 1,
+    explain: 'Mạch dịch mức bằng N-MOSFET (Gate nối 3.3V, Source nối bên 3.3V, Drain nối bên 5V) tự động truyền tín hiệu Open-Drain hai chiều chuẩn xác.'
+  },
+  {
+    id: 'q-iso1', track: 'track-3', axis: 'analog_power', bloom: 'remember',
+    q: 'Trên PCB điều khiển tải lưới 220V AC (như mạch Relay/Triac), sự khác biệt giữa Creepage và Clearance là gì?',
+    options: ['Creepage là khoảng cách ngắn nhất chạy men theo BỀ MẶT nhựa FR-4; Clearance là khoảng cách đường chim bay qua KHÔNG KHÍ', 'Hai khái niệm giống hệt nhau', 'Creepage là độ dày lớp đồng', 'Clearance là kích thước lỗ khoan'],
+    answer: 0,
+    explain: 'Bụi ẩm bám trên bề mặt PCB dễ dẫn điện gây phóng hồ quang bề mặt → luôn cần Creepage đủ rộng (≥ 3–6 mm cho 220V AC) và có thể khoét rãnh Air Slot để kéo dài đường Creepage.'
+  },
+  {
+    id: 'q-iso2', track: 'track-3', axis: 'analog_power', bloom: 'analyze',
+    q: 'Linh kiện nào thường dùng để truyền tín hiệu điều khiển hoặc đọc trạng thái từ vùng điện áp cao/nhiễu mạnh (24V PLC, 220V AC) sang STM32 3.3V mà KHÔNG cần nối chung GND?',
+    options: ['Điện trở 0Ω', 'Optocoupler (Cách ly quang, vd PC817 / EL357) hoặc Digital Isolator', 'Tụ gốm 100nF', 'Cầu phân áp 2 điện trở'],
+    answer: 1,
+    explain: 'Optocoupler truyền tín hiệu bằng tia sáng hồng ngoại bên trong vỏ nhựa kín, cách ly hoàn toàn về điện lên tới 2.5–5 kV giữa 2 vùng mạch.'
+  },
+  {
+    id: 'q-iso3', track: 'track-3', axis: 'bringup_debug', bloom: 'analyze',
+    q: 'Trong mạch cầu phân áp đo pin 12V vào ADC 3.3V, nếu dùng cặp điện trở quá lớn (R1 = 3.3 MΩ, R2 = 1 MΩ) thì hiện tượng gì xảy ra khi nối vào chân ADC STM32?',
+    options: ['ADC đọc siêu chính xác hơn', 'Hiệu ứng Loading Effect (nội trở lấy mẫu ADC & dòng rò kéo sụt áp đọc xuống sai số lớn do R_th ≈ 767 kΩ >> 10 kΩ!)', 'Pin 12V bị chập cháy', 'Điện áp ra tăng vọt lên 12V'],
+    answer: 1,
+    explain: 'Tụ lấy mẫu nội bộ (S&H) của ADC cần dòng nạp nhanh trong vài micro-giây. Nếu R_th > 10 kΩ, tụ ADC nạp không kịp gây sai số lớn (hoặc phải thêm tụ 100nF + Op-Amp Buffer).'
+  },
+  // ==================== V6: ANALOG BODE, OP-AMP STABILITY, H-BRIDGE, RS-485/CAN, TVS & WORST-CASE (+10 -> 90 Total) ====================
+  {
+    id: 'q-bode1', track: 'track-3', axis: 'analog_power', bloom: 'calculate',
+    q: 'Mạch lọc thông thấp RC bậc 1 có R = 1 kΩ và C = 100 nF. Tần số cắt f_c (−3 dB) và độ dốc suy hao sau f_c của mạch là bao nhiêu?',
+    options: ['f_c ≈ 159 Hz, độ dốc −40 dB/decade', 'f_c ≈ 1.59 kHz, độ dốc −20 dB/decade (giảm 10 lần biên độ mỗi khi tần số tăng 10 lần)', 'f_c ≈ 15.9 kHz, độ dốc −6 dB/decade', 'f_c ≈ 100 kHz, không lệch pha'],
+    answer: 1,
+    explain: 'f_c = 1 / (2π · 1000 · 100×10⁻⁹) ≈ 1591.5 Hz ≈ 1.59 kHz. Mạch lọc bậc 1 có độ dốc −20 dB/decade và tại đúng f_c bị suy hao −3 dB (còn 70.7% biên độ) cùng lệch pha −45°.'
+  },
+  {
+    id: 'q-bode2', track: 'track-3', axis: 'analog_power', bloom: 'analyze',
+    q: 'Khi nối trực tiếp một tụ gốm lớn (vd 100 nF) thẳng vào ngõ ra của Op-Amp cấu hình Buffer (Voltage Follower), rủi ro nghiêm trọng nào thường xảy ra?',
+    options: ['Op-Amp tự kích dao động (Oscillation / Ringing) do tụ tải kết hợp trở kháng ngõ ra R_o tạo thêm cực (Pole) làm tụt Phase Margin về gần 0°', 'Điện áp ngõ ra tăng gấp đôi', 'Tụ gốm biến thành cuộn cảm ngay ở 0 Hz', 'Không có ảnh hưởng gì'],
+    answer: 0,
+    explain: 'Tải điện dung lớn ăn mòn dự trữ pha (Phase Margin) của vòng hồi tiếp Op-Amp. Giải pháp chuẩn: chèn 1 điện trở cách ly nhỏ R_iso (22Ω–100Ω) nối tiếp ở ngõ ra Op-Amp trước khi tới tụ tải!'
+  },
+  {
+    id: 'q-bode3', track: 'track-3', axis: 'analog_power', bloom: 'remember',
+    q: 'Tụ ghép nối tiếp (AC Coupling Capacitor) đặt ở đầu vào mạch khuếch đại âm thanh hoặc cảm biến AC đóng vai trò mạch lọc nào?',
+    options: ['Mạch lọc thông thấp (Low-Pass) chặn tần cao', 'Mạch lọc thông cao (High-Pass) chặn thành phần điện áp một chiều DC (0 Hz) và chỉ cho tín hiệu xoay chiều AC đi qua', 'Mạch tăng áp Boost', 'Mạch chỉnh lưu cầu'],
+    answer: 1,
+    explain: 'Tụ nối tiếp kết hợp với điện trở thiên áp đầu vào tạo thành bộ lọc thông cao RC, giúp chặn hoàn toàn điện áp DC lệch tầng trong khi truyền sạch sóng AC.'
+  },
+  {
+    id: 'q-ind1', track: 'track-3', axis: 'analog_power', bloom: 'analyze',
+    q: 'Trong mạch Cầu H (H-Bridge) dùng 4 N-MOSFET lái động cơ 24V, vì sao 2 MOSFET nhánh trên (High-Side) KHÔNG thể kích trực tiếp bằng nguồn 12V cố định giống nhánh dưới mà cần mạch Bootstrap?',
+    options: ['Vì khi N-MOSFET nhánh trên dẫn, chân Source của nó vọt lên gần 24V → chân Gate bắt buộc phải được nâng cao hơn Source (+10V, tức ~34V) nhờ tụ Bootstrap!', 'Vì N-MOSFET nhánh trên chạy ngược cực tính', 'Vì nguồn 24V không có GND', 'Vì động cơ không dùng PWM'],
+    answer: 0,
+    explain: 'N-MOSFET chỉ dẫn bão hòa khi V_GS ≈ 10V. Lúc nhánh trên dẫn, V_S ≈ 24V nên V_G phải đạt ~34V — tụ Bootstrap trong IC Gate Driver (IR2104/DRV8701) nạp khi nhánh dưới dẫn và "đội" áp lên khi nhánh trên mở.'
+  },
+  {
+    id: 'q-ind2', track: 'track-3', axis: 'analog_power', bloom: 'remember',
+    q: 'Trong mạch Cầu H điều khiển động cơ bằng PWM, mục đích bắt buộc của "Dead-Time" (thời gian chết vài trăm ns) là gì?',
+    options: ['Làm giảm tốc độ tối đa của động cơ', 'Đảm bảo MOSFET trên và dưới cùng một nhánh KHÔNG BAO GIỜ mở trùng thời điểm gây chập xuyên nguồn (Shoot-Through)', 'Tiết kiệm dung lượng Flash MCU', 'Giảm chiều rộng dây đồng PCB'],
+    answer: 1,
+    explain: 'Nếu 2 MOSFET cùng nhánh mở chồng chéo dù chỉ 100 ns, dòng ngắn mạch hàng chục Ampe chạy thẳng từ V_bus xuống GND sẽ đốt cháy MOSFET tức thì.'
+  },
+  {
+    id: 'q-ind3', track: 'track-3', axis: 'schematic_ds', bloom: 'remember',
+    q: 'Trên đường truyền công nghiệp RS-485 hoặc CAN Bus kéo cáp xoắn đôi dài hàng trăm mét, cần gắn điện trở đầu cuối (Termination Resistor) giá trị bao nhiêu và ở đâu?',
+    options: ['10 kΩ gắn ở mọi nút trên mạng', '120 Ω gắn tại ĐÚNG 2 đầu mút xa nhất của đường bus (khớp trở kháng đặc tính cáp xoắn đôi 120 Ω)', '0 Ω nối tắt A và B ở đầu nguồn', '4.7 kΩ kéo lên 5V ở giữa dây'],
+    answer: 1,
+    explain: 'Gắn đúng 2 điện trở 120 Ω ở 2 đầu cuối hấp thụ hoàn toàn năng lượng sóng tới, triệt tiêu phản xạ làm méo bit trên cáp dài.'
+  },
+  {
+    id: 'q-ind4', track: 'track-3', axis: 'schematic_ds', bloom: 'analyze',
+    q: 'Khi chọn Diode TVS chống ESD/Surge bảo vệ một đường tín hiệu hoạt động bình thường từ 0V đến 5V, thông số điện áp làm việc ngược V_RWM của TVS nên chọn thế nào?',
+    options: ['V_RWM = 3.3V để bảo vệ nhạy hơn', 'V_RWM ≥ 5.0V (vd 5.0V–5.5V) để TVS hoàn toàn "tàng hình" khi mạch chạy bình thường, và điện áp kẹp V_clamp phải thấp hơn ngưỡng chịu đựng tối đa của chân IC', 'V_RWM = 60V cho bền', 'Không quan trọng V_RWM, chỉ cần chọn kích thước lớn'],
+    answer: 1,
+    explain: 'Nếu V_RWM < 5V, TVS sẽ rò dòng và kẹp mất tín hiệu 5V bình thường; còn V_clamp quá cao sẽ khiến chân IC chết trước khi TVS kịp bảo vệ!'
+  },
+  {
+    id: 'q-ind5', track: 'track-4', axis: 'si_pi_4l', bloom: 'analyze',
+    q: 'Trên layout PCB, vị trí đặt Diode TVS chống tĩnh điện ESD (IEC 61000-4-2) đúng kỹ thuật nhất nằm ở đâu?',
+    options: ['Đặt ngay sát chân đầu nối (Connector USB / RS-485) và nối thẳng xuống mặt phẳng GND bằng đường đồng ngắn nhất trước khi dây đi tiếp vào IC', 'Đặt cạnh chân nguồn của IC sau khi đã đi qua cả bo mạch', 'Đặt ở góc xa nhất của bo PCB để tránh nhiễu', 'Nối qua một đoạn dây rẽ nhánh (Stub) dài 25 mm cho dễ layout'],
+    answer: 0,
+    explain: 'Xung ESD tăng cực nhanh (< 1 ns). Đặt TVS ngay cửa ngõ Connector theo kiểu đi thẳng (flow-through) giúp xả xung xuống GND ngay lập tức trước khi từ trường bức xạ lan sang toàn bo mạch.'
+  },
+  {
+    id: 'q-wc1', track: 'track-4', axis: 'analog_power', bloom: 'calculate',
+    q: 'Cầu hồi tiếp nguồn Buck có V_ref = 0.8V (±1%) và tỉ lệ R_top/R_bot thiết kế ra danh định 3.30V. Nếu bạn tiết kiệm dùng điện trở dung sai ±5% thay vì ±1%, điều gì xảy ra ở Trường hợp Xấu nhất (Worst-Case)?',
+    options: ['Điện áp ra chỉ lệch đúng ±1%', 'Khi R_top lệch +5% còn R_bot lệch −5%, tỉ số R_top/R_bot lệch tới ~+10.5% → V_out vọt lên > 3.60V có thể vượt ngưỡng tối đa 3.6V của STM32/ESP32!', 'Hai sai số tự triệt tiêu thành 0%', 'Nguồn Buck tự động chuyển sang 5V'],
+    answer: 1,
+    explain: 'Sai số chia nhau ở 2 biên ngược dấu cộng dồn: (1.05 / 0.95) ≈ 1.105 (+10.5%) cộng thêm ±1% của V_ref! Vì vậy cầu hồi tiếp nguồn xung BẮT BUỘC dùng điện trở ±1% (hoặc ±0.5%).'
+  },
+  {
+    id: 'q-wc2', track: 'track-4', axis: 'bringup_debug', bloom: 'analyze',
+    q: 'Trong mạng CAN Bus, vì sao nhiều nút cùng phát đồng thời vẫn phân xử quyền ưu tiên (Arbitration) mà KHÔNG làm chập cháy bộ thu phát như UART?',
+    options: ['Vì trạng thái Dominant (bit 0) áp đảo Recessive (bit 1) theo cơ chế Wired-AND mà không gây ngắn mạch giữa 2 chân kéo mạnh trái chiều', 'Vì CAN Bus chỉ cho phép 1 thiết bị gắn trên dây', 'Vì CAN Bus truyền bằng cáp quang', 'Vì tốc độ CAN Bus luôn nhỏ hơn 100 bps'],
+    answer: 0,
+    explain: 'Ở trạng thái Recessive (bit 1), bộ thu phát thả nổi để điện trở 120 Ω giữ V_diff ≈ 0V; ở trạng thái Dominant (bit 0), nút phát kéo CANH lên ~3.5V và CANL xuống ~1.5V — nút nào gửi bit 0 trước sẽ thắng quyền phát.'
+  },
+  // ==================== V7: BALANCED TRACK-0, PCB-2L & SENIOR RF / EMC / BOOST / SEQUENCING / LTSPICE (+15 -> 105 Total) ====================
+  {
+    id: 'q-t0-9', track: 'track-0', axis: 'basics', bloom: 'calculate',
+    q: 'Một pin 9V nối tiếp với một điện trở R = 1 kΩ và 1 LED đỏ (V_f = 2.0V). Dòng điện chạy qua LED xấp xỉ bao nhiêu mA?',
+    options: ['9.0 mA', '7.0 mA', '2.0 mA', '11.0 mA'],
+    answer: 1,
+    explain: 'Theo định luật Ohm: I = (V_pin − V_f) / R = (9V − 2V) / 1000 Ω = 0.007 A = 7.0 mA (sáng bền an toàn!).'
+  },
+  {
+    id: 'q-t0-10', track: 'track-0', axis: 'basics', bloom: 'calculate',
+    q: 'Trên vỏ một con tụ gốm dán ghi mã 3 số "105". Dung lượng của tụ này bằng bao nhiêu?',
+    options: ['105 pF', '100 nF (0.1 µF)', '1 µF (1000 nF)', '10 µF'],
+    answer: 2,
+    explain: '105 = 10 × 10⁵ pF = 1.000.000 pF = 1000 nF = 1 µF! (Nhớ nhanh: 103 = 10 nF, 104 = 100 nF, 105 = 1 µF).'
+  },
+  {
+    id: 'q-t0-11', track: 'track-0', axis: 'basics', bloom: 'remember',
+    q: 'Khi dùng Breadboard 830 lỗ cắm một con điện trở 330 Ω, cách cắm nào dưới đây là SAI (gây nối tắt 2 đầu điện trở)?',
+    options: ['Cắm 2 chân vào 2 cột đánh số khác nhau (vd cột 10 và cột 14)', 'Cắm 2 chân vắt qua rãnh chia ở giữa (hàng E sang hàng F)', 'Cắm cả 2 chân vào CÙNG 1 cột 5 lỗ (vd lỗ A10 và lỗ E10)', 'Cắm 1 chân vào thanh nguồn đỏ (+) và 1 chân vào lỗ A10'],
+    answer: 2,
+    explain: '5 lỗ A–E trên cùng 1 cột được nối liền bằng thanh đồng bên dưới — cắm cả 2 chân vào cùng 1 cột sẽ tự nối tắt linh kiện!'
+  },
+  {
+    id: 'q-t0-12', track: 'track-0', axis: 'basics', bloom: 'calculate',
+    q: 'Quy đổi đơn vị: dòng điện I = 250 µA tương đương bao nhiêu mA và công suất P khi nguồn là 4V bằng bao nhiêu mW?',
+    options: ['2.5 mA và 10 mW', '0.25 mA và 1.0 mW', '25 mA và 100 mW', '0.025 mA và 0.1 mW'],
+    answer: 1,
+    explain: '1 mA = 1000 µA ⇒ 250 µA = 0.25 mA. Công suất P = V × I = 4V × 0.25 mA = 1.0 mW.'
+  },
+  {
+    id: 'q-pcb2-1', track: 'track-2', axis: 'pcb_2l', bloom: 'calculate',
+    q: 'Trên bo mạch 2 lớp đồng 1 oz (35 µm), theo chuẩn IPC-2221 với độ tăng nhiệt cho phép ΔT = 10°C, đường nguồn 1.0 A ở lớp ngoài cần bề rộng tối thiểu khoảng bao nhiêu?',
+    options: ['6 mil (0.15 mm)', '12–15 mil (~0.35 mm)', '100 mil (2.54 mm)', '2 mil (0.05 mm)'],
+    answer: 1,
+    explain: 'Dòng 1A lớp ngoài 1 oz ΔT=10°C cần ~12 mil (~0.3 mm); thực tế kỹ sư thường lấy dư lên 20–25 mil (0.5–0.6 mm) để giảm sụt áp.'
+  },
+  {
+    id: 'q-pcb2-2', track: 'track-2', axis: 'pcb_2l', bloom: 'remember',
+    q: 'Trong Altium/KiCad, vì sao đường dây mạch in luôn nên bẻ góc 45° (Mitered) thay vì bẻ góc vuông 90° sắc nhọn?',
+    options: ['Giảm chiều dài dây, giảm hiện tượng ăn mòn acid tạo bẫy góc nhọn (Acid Trap) và giảm thay đổi điện dung cục bộ ở tần số cao', 'Vì xưởng PCB không thể in góc 90°', 'Vì góc 45° làm tăng dòng điện gấp đôi', 'Chỉ để cho đẹp mắt'],
+    answer: 0,
+    explain: 'Bẻ góc 45° vừa gọn, đẹp, tối ưu quá trình ăn mòn đồng (etching) vừa hạn chế gián đoạn trở kháng ở góc cua.'
+  },
+  {
+    id: 'q-pcb2-3', track: 'track-2', axis: 'pcb_2l', bloom: 'analyze',
+    q: 'Sau khi chỉnh sửa di chuyển dây trên PCB có phủ đồng Polygon Pour GND, thao tác nào BẮT BUỘC phải làm trước khi chạy DRC và xuất Gerber?',
+    options: ['Xóa toàn bộ lớp Silkscreen', 'Đổ lại toàn bộ vùng đồng (Repour All Polygons — phím T+G+A trong Altium / phím B trong KiCad)', 'Đổi sang chế độ 3D rồi tắt máy', 'Tắt luật Clearance'],
+    answer: 1,
+    explain: 'Nếu không Repour Polygon sau khi di dây, vùng đồng cũ vẫn đè lên dây mới gây hàng loạt lỗi chập Short-Circuit trên bo thật!'
+  },
+  {
+    id: 'q-pcb2-4', track: 'track-2', axis: 'pcb_2l', bloom: 'remember',
+    q: 'Khoảng cách an toàn tối thiểu từ đường đồng/Via tới mép cắt cơ khí (Board Edge Keep-Out) trên đa số xưởng PCB (như JLCPCB) là bao nhiêu?',
+    options: ['0.01 mm', '≥ 0.3 mm (thực tế kỹ sư thường giữ ≥ 0.5 mm cho an toàn dao phay V-Cut/Router)', '5.0 mm', 'Không cần giữ khoảng cách'],
+    answer: 1,
+    explain: 'Dao phay cắt bo (Routing/V-Cut) có dung sai cơ khí ±0.15–0.2 mm; giữ đồng cách mép ≥ 0.3–0.5 mm tránh dao phay cắt đứt hoặc làm lộ đồng chạm vỏ.'
+  },
+  {
+    id: 'q-rf1', track: 'track-4', axis: 'si_pi_4l', bloom: 'analyze',
+    q: 'Trên bo ESP32-C3 dùng anten PCB 2.4 GHz, nguyên tắc layout nào QUAN TRỌNG NHẤT để không bị tụt cự ly phát sóng Wi-Fi từ 50 m xuống còn 2 m?',
+    options: ['Phủ kín mặt phẳng GND dưới bụng anten để chống nhiễu', 'Đặt anten nhô sát mép/góc bo và XÓA TRẮNG hoàn toàn đồng trên mọi lớp bên dưới vùng anten (Antenna Keepout)', 'Đặt pin Li-ion bọc nhôm ngay bên trên anten', 'Đi đường RF 2.4 GHz dài 80 mm bằng dây 6 mil'],
+    answer: 1,
+    explain: 'Mặt phẳng đồng dưới bụng anten PCB phản xạ ngược từ trường bức xạ và làm lệch hẳn tần số cộng hưởng 2.4 GHz!'
+  },
+  {
+    id: 'q-rf2', track: 'track-4', axis: 'si_pi_4l', bloom: 'remember',
+    q: 'Mục đích của 3 pad linh kiện 0402 sắp xếp dạng hình chữ Pi (C1 – L1 – C2) đặt nối tiếp trên đường 50 Ω giữa chân RF IC và Anten là gì?',
+    options: ['Để hạ điện áp 5V xuống 3.3V', 'Mạng phối hợp trở kháng Pi-Matching giúp tinh chỉnh độ khớp 50 Ω (S11 < −10 dB) sau khi lắp bo vào vỏ hộp nhựa thật', 'Để làm cầu phân áp ADC', 'Để chống cắm ngược pin'],
+    answer: 1,
+    explain: 'Vỏ nhựa và linh kiện xung quanh luôn làm lệch nhẹ trở kháng anten; có sẵn 3 pad Pi-Matching giúp kỹ sư cân chỉnh lại 50 Ω nhanh chóng bằng VNA mà không phải vẽ lại PCB.'
+  },
+  {
+    id: 'q-emc1', track: 'track-4', axis: 'si_pi_4l', bloom: 'analyze',
+    q: 'Khi đo tiền kiểm định EMC thấy dây cáp USB phát xạ nhiễu đồng pha (Common-Mode Noise) mạnh ở dải 50–150 MHz, linh kiện nào đặt ngay sát cổng USB chặn nhiễu hiệu quả nhất?',
+    options: ['Điện trở 10 kΩ nối tiếp', 'Cuộn chặn đồng pha Common-Mode Choke (CMC) chuyên dụng cho USB 90 Ω', 'Tụ hóa 470 µF', 'Diode chỉnh lưu 1N4007'],
+    answer: 1,
+    explain: 'Common-Mode Choke cho dòng tín hiệu vi sai D+/D− đi qua gần như không suy hao (từ thông triệt tiêu nhau) nhưng tạo trở kháng cực cao chặn dòng nhiễu Common-Mode chạy cùng chiều!'
+  },
+  {
+    id: 'q-emc2', track: 'track-4', axis: 'analog_power', bloom: 'calculate',
+    q: 'Một nhánh nguồn 3.3V cấp cho module Wi-Fi có dòng đỉnh 450 mA cần gắn Ferrite Bead lọc nhiễu cao tần. Dòng định mức tối thiểu của Ferrite Bead nên chọn là bao nhiêu để tránh bão hòa lõi từ DC?',
+    options: ['200 mA', '500 mA (vừa sát dòng đỉnh)', '≥ 1000 mA (≥ 2× dòng đỉnh để lõi Ferrite không bị bão hòa mất trở kháng lọc)', '10 mA'],
+    answer: 2,
+    explain: 'Đồ thị DC Bias của Ferrite Bead cho thấy khi dòng DC chạm 50–80% I_rated, trở kháng lọc (Ω @ 100 MHz) tụt thảm hại — luôn chọn I_rated ≥ 2× đến 3× dòng đỉnh.'
+  },
+  {
+    id: 'q-pwr1', track: 'track-4', axis: 'analog_power', bloom: 'analyze',
+    q: 'Một thiết bị chạy Pin Li-ion 1S (điện áp biến thiên từ 4.2V lúc đầy xuống 3.0V lúc gần cạn) cần nguồn ổn định ĐÚNG 3.30V xuyên suốt vòng pin. Kiến trúc nguồn nào là tối ưu nhất?',
+    options: ['LDO AMS1117-3.3', 'Chỉ dùng Buck Converter hạ áp', 'Buck-Boost Converter (vd TPS63020 — tự động hạ áp khi pin > 3.3V và nâng áp khi pin < 3.3V!)', 'Cầu phân áp 2 điện trở'],
+    answer: 2,
+    explain: 'Vì 3.3V nằm giữa dải điện áp pin (3.0V–4.2V), Buck thuần sẽ tụt áp khi pin < 3.4V còn Boost thuần không hạ áp được khi pin 4.2V — Buck-Boost khai thác được 100% dung lượng pin!'
+  },
+  {
+    id: 'q-pwr2', track: 'track-4', axis: 'bringup_debug', bloom: 'calculate',
+    q: 'Nếu nối trực tiếp 1 tụ gốm 100 µF trống vào đường VBUS 5V của cổng USB (thời gian tăng áp lúc cắm cáp Δt ≈ 50 µs), dòng nạp đỉnh tức thời (Inrush Current) ước tính bằng I = C·ΔV/Δt là bao nhiêu?',
+    options: ['0.1 A (rất nhỏ)', '10 A (gây sụt áp VBUS & đánh lửa đầu cắm — vi phạm chuẩn USB ≤ 10 µF!)', '0.5 A', '0.01 A'],
+    answer: 1,
+    explain: 'I = 100×10⁻⁶ × 5 / (50×10⁻⁶) = 10 A! Do đó chuẩn USB giới hạn tổng tụ trực tiếp sau VBUS ≤ 10 µF, hoặc phải dùng IC Load Switch có Soft-Start.'
+  },
+  {
+    id: 'q-spice1', track: 'track-4', axis: 'bringup_debug', bloom: 'remember',
+    q: 'Trong phần mềm mô phỏng mạch miễn phí LTspice / KiCad ngspice, lệnh phân tích nào dùng để vẽ biểu đồ Bode (độ lợi dB và góc pha theo tần số) nhằm kiểm tra mạch lọc và Phase Margin Op-Amp?',
+    options: ['.tran (Transient — theo thời gian)', '.ac dec (AC Small-Signal Analysis — quét tần số logarit)', '.dc (DC Sweep)', '.op (DC Operating Point)'],
+    answer: 1,
+    explain: 'Lệnh `.ac dec 100 10 1Meg` quét 100 điểm mỗi decade từ 10 Hz đến 1 MHz và vẽ trực tiếp biểu đồ Bode Biên độ (dB) + Pha (°)!'
   }
 ];
+
+
 

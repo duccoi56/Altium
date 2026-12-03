@@ -607,7 +607,193 @@ export const SCHEMATIC_SHEETS = [
         <rect x="498" y="302" width="298" height="100" rx="4" fill="rgba(15,23,42,0.75)" stroke="#475569" />
         <text x="510" y="328" font-size="10" font-weight="700" fill="#38bdf8">TITLE: USBC_HIGHSPEED_4L.SchDoc</text>
         <text x="510" y="356" fill="#cbd5e1">TRACK 4 • USB-C 90Ω &amp; CRYSTAL</text>
-        <text x="510" y="384" fill="#38bdf8">SHEET 4 OF 4</text>
+        <text x="510" y="384" fill="#38bdf8">SHEET 4 OF 6</text>
+      </g>
+    `
+  },
+  {
+    id: 'liion_pp',
+    badge: 'TRACK 3',
+    title: 'Mạch 5: Sạc Pin Li-ion 1S (TP4056) + Power Path & BMS',
+    subtitle: 'LIION_POWER_PATH.SchDoc',
+    defaultComp: 'Q_PP',
+    nets: [
+      { id: 'VBUS_5V', cls: 'border-red-500/40 bg-red-500/15 text-red-300' },
+      { id: 'VBAT_1S', cls: 'border-amber-500/40 bg-amber-500/15 text-amber-300' },
+      { id: 'VSYS', cls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300' },
+      { id: '+3V3_LP', cls: 'border-sky-500/40 bg-sky-500/15 text-sky-300' }
+    ],
+    netInfo: {
+      'VBUS_5V': 'Net VBUS_5V: Khi cắm USB, 5V đi qua Diode Schottky D1 cấp thẳng VSYS, đồng thời kéo Gate P-MOSFET Q1 lên 5V để NGẮT pin khỏi tải!',
+      'VBAT_1S': 'Net VBAT_1S (3.0V–4.2V): Cực dương pin Li-ion sau bảo vệ BMS DW01A, chỉ nối vào tải khi rút cáp USB.',
+      'VSYS': 'Net VSYS (3.0V–4.7V): Đường nguồn hệ thống không gián đoạn, tự động chuyển mượt giữa USB và Pin Li-ion.',
+      '+3V3_LP': 'Net +3V3_LP: Đầu ra LDO Low-Iq (AP2112K / XC6206, Iq ~1–2 µA) nuôi MCU chạy nhiều tháng ở chế độ Deep Sleep.'
+    },
+    missions: [
+      { id: 'sm-pp1', targetComps: ['Q_PP'], text: 'Nhấp vào P-MOSFET chuyển mạch Power Path Q1 (AO3401A) để xem cách ngắt pin khi cắm USB.' },
+      { id: 'sm-pp2', targetComps: ['U_CHG'], text: 'Nhấp vào IC sạc TP4056 & trở R_PROG cài dòng sạc 500 mA.' },
+      { id: 'sm-pp3', targetComps: ['U_LDO'], text: 'Nhấp vào LDO Low-Iq (AP2112K) thay thế AMS1117 cho thiết bị chạy pin.' }
+    ],
+    components: {
+      U_CHG: { block: 'KHỐI 1: SẠC CC/CV LI-ION', title: 'U1 — IC Sạc TP4056 + R_PROG (2.4kΩ)', role: 'Sạc pin Li-ion 1S theo 2 giai đoạn CC (500 mA) → CV (4.20V ±1%) và tự ngắt khi dòng tụt < C/10.', theory: 'Nhờ mạch Power Path tách tải ra khỏi chân BAT, TP4056 đo đúng dòng sạc thực của pin mà không bị dòng tải MCU đánh lừa.', formula: 'I_chg = 1200 / R_PROG = 1200 / 2.4kΩ = 500 mA', pitfall: 'Không có Power Path mà vừa cắm USB vừa chạy tải > 100 mA sẽ làm TP4056 ép 4.2V mãi mãi gây phồng pin!' },
+      Q_PP: { block: 'KHỐI 2: POWER PATH TỰ ĐỘNG', title: 'Q1 (AO3401A P-MOSFET) + D1 (SS34) + R_PD (100kΩ)', role: 'Van chuyển nguồn tự động USB ↔ Pin trong < 1 µs không làm sập reset vi điều khiển.', theory: 'Cắm USB (5V): V_G = 5V ≥ V_S ⇒ Q1 KHÓA (tách pin), USB đi qua D1 nuôi VSYS. Rút USB: R_PD kéo V_G = 0V ⇒ V_GS = −3.7V ⇒ Q1 DẪN nối pin ra VSYS!', formula: 'R_DS(on) ≈ 50 mΩ → tổn hao pin chỉ 15 mV @ 300 mA', pitfall: 'Lắp ngược cực Drain–Source của P-MOSFET khiến Body Diode dẫn ngược áp 5V thẳng vào pin Li-ion cực kỳ nguy hiểm!' },
+      BMS: { block: 'KHỐI 2: BẢO VỆ PIN BMS', title: 'DW01A + FS8205A — Mạch bảo vệ Pin 1S', role: 'Cắt mạch tức thì khi pin tụt < 2.8V (quá xả), vượt > 4.28V (quá áp) hoặc chập tải quá dòng.', theory: 'Ngắt ở phía cực âm B− bằng cặp N-MOSFET đấu lưng chừng (Back-to-Back) chống cả dòng sạc lẫn dòng xả quá mức.', formula: 'V_UVLO ≈ 2.8V • V_OVP ≈ 4.28V', pitfall: 'Để pin Li-ion xả kiệt xuống dưới 2.0V sẽ phá hủy cấu trúc hóa học bên trong cell pin.' },
+      U_LDO: { block: 'KHỐI 3: ỔN ÁP SIÊU TIẾT KIỆM', title: 'U2 — LDO Low-Iq (AP2112K-3.3, Iq = 55µA / XC6206 1µA)', role: 'Hạ áp từ VSYS (3.5–4.7V) xuống +3.3V với điện áp rơi Dropout cực nhỏ (< 0.25V).', theory: 'Dòng tĩnh siêu nhỏ giúp thiết bị IoT ở chế độ ngủ Deep Sleep chạy bền 6–12 tháng trên 1 cục pin 18650.', formula: 'V_dropout ≈ 0.2V @ 300 mA', pitfall: 'Dùng AMS1117 (Dropout 1.2V, Iq 5 mA) sẽ sập nguồn ngay khi pin còn 80% và cạn sạch pin sau 2 tuần dù MCU ngủ!' }
+    },
+    svg: `
+      <defs><pattern id="sch-grid5" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.8" fill="rgba(148,163,184,0.22)" /></pattern></defs>
+      <rect x="6" y="6" width="808" height="418" rx="4" fill="url(#sch-grid5)" stroke="#475569" stroke-width="1.5" />
+      <g id="sch-blocks-layer" pointer-events="none">
+        <rect x="24" y="28" width="240" height="252" rx="8" fill="rgba(239,68,68,0.06)" stroke="rgba(239,68,68,0.4)" stroke-dasharray="5 4" />
+        <text x="34" y="46" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#f87171">1. USB 5V &amp; SẠC TP4056</text>
+        <rect x="276" y="28" width="270" height="252" rx="8" fill="rgba(245,158,11,0.07)" stroke="rgba(245,158,11,0.45)" stroke-dasharray="5 4" />
+        <text x="286" y="46" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#fbbf24">2. P-MOSFET POWER PATH &amp; BMS</text>
+        <rect x="558" y="28" width="238" height="252" rx="8" fill="rgba(16,185,129,0.06)" stroke="rgba(16,185,129,0.4)" stroke-dasharray="5 4" />
+        <text x="568" y="46" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#34d399">3. LDO LOW-IQ → +3V3_LP</text>
+      </g>
+      <g class="sch-net" data-net="VBUS_5V" stroke="#ef4444" stroke-width="2.4" fill="none">
+        <polyline class="net-hit" points="48,110 382,110" /><polyline points="48,110 382,110" />
+        <line x1="150" y1="110" x2="150" y2="150" /><circle class="net-junc" cx="150" cy="110" r="3.2" fill="#ef4444" />
+        <line x1="330" y1="110" x2="330" y2="164" /><circle class="net-junc" cx="330" cy="110" r="3.2" fill="#ef4444" />
+      </g>
+      <g class="sch-net" data-net="VBAT_1S" stroke="#f59e0b" stroke-width="2.4" fill="none">
+        <polyline class="net-hit" points="210,192 316,192" /><polyline points="210,192 316,192" />
+        <line x1="254" y1="192" x2="254" y2="232" /><circle class="net-junc" cx="254" cy="192" r="3.2" fill="#f59e0b" />
+      </g>
+      <g class="sch-net" data-net="VSYS" stroke="#10b981" stroke-width="2.4" fill="none">
+        <polyline class="net-hit" points="444,110 510,110 510,152 602,152" /><polyline points="444,110 510,110 510,152 602,152" />
+        <polyline points="404,192 510,192 510,152" /><circle class="net-junc" cx="510" cy="152" r="3.4" fill="#10b981" />
+      </g>
+      <g class="sch-net" data-net="+3V3_LP" stroke="#38bdf8" stroke-width="2.4" fill="none">
+        <polyline class="net-hit" points="706,152 778,152" /><polyline points="706,152 778,152" />
+      </g>
+      <g class="sch-comp" data-comp="U_CHG">
+        <rect class="comp-hit" x="92" y="150" width="118" height="74" rx="4" fill="#1e293b" stroke="#f87171" stroke-width="1.8" />
+        <text x="151" y="143" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#fde047">U1 • TP4056</text>
+        <text x="151" y="184" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#ffffff">CC/CV 4.2V</text>
+        <text x="151" y="200" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#fca5a5">R_PROG = 2.4kΩ</text>
+      </g>
+      <g class="sch-comp selected" data-comp="Q_PP">
+        <rect class="comp-hit" x="316" y="158" width="88" height="66" rx="4" fill="#1e293b" stroke="#fbbf24" stroke-width="1.8" />
+        <text x="360" y="186" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#ffffff">AO3401A</text>
+        <text x="360" y="202" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#fde047">P-MOSFET + D1</text>
+        <rect x="382" y="96" width="62" height="28" rx="4" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5" />
+        <text x="413" y="114" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#fde047">D1 SS34</text>
+      </g>
+      <g class="sch-comp" data-comp="BMS">
+        <rect class="comp-hit" x="286" y="232" width="160" height="36" rx="4" fill="#1e293b" stroke="#f59e0b" stroke-width="1.6" />
+        <text x="366" y="254" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#fde047">Li-ion 1S + BMS DW01A</text>
+      </g>
+      <g class="sch-comp" data-comp="U_LDO">
+        <rect class="comp-hit" x="602" y="114" width="104" height="78" rx="4" fill="#1e293b" stroke="#34d399" stroke-width="1.8" />
+        <text x="654" y="106" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#fde047">U2</text>
+        <text x="654" y="150" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#ffffff">AP2112K</text>
+        <text x="654" y="166" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#34d399">Low-Iq 3.3V</text>
+      </g>
+      <g font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8" pointer-events="none">
+        <rect x="24" y="302" width="460" height="100" rx="4" fill="rgba(15,23,42,0.55)" stroke="#334155" />
+        <text x="36" y="322" font-weight="700" fill="#e2e8f0">NGUYÊN LÝ POWER PATH CHUẨN IOT PIN LI-ION:</text>
+        <text x="36" y="342">• Cắm USB 5V → D1 nuôi trực tiếp tải VSYS, Q1 khóa cách ly pin giúp TP4056 ngắt sạc đúng điểm C/10.</text>
+        <text x="36" y="360">• Rút USB → R_PD 100kΩ kéo Gate Q1 về 0V, Q1 mở tức thì nối Pin sang VSYS không reset MCU.</text>
+        <text x="36" y="378" fill="#34d399">• Kết hợp LDO Low-Iq giúp mạch Deep Sleep chạy bền 6–12 tháng!</text>
+        <rect x="498" y="302" width="298" height="100" rx="4" fill="rgba(15,23,42,0.75)" stroke="#475569" />
+        <text x="510" y="328" font-size="10" font-weight="700" fill="#fbbf24">TITLE: LIION_POWER_PATH.SchDoc</text>
+        <text x="510" y="356" fill="#cbd5e1">TRACK 3 • TP4056 + POWER PATH</text>
+        <text x="510" y="384" fill="#38bdf8">SHEET 5 OF 6</text>
+      </g>
+    `
+  },
+  {
+    id: 'rs485_rf',
+    badge: 'TRACK 4 (SENIOR)',
+    title: 'Mạch 6: RS-485 Công nghiệp (SM712/120Ω) & RF 2.4G (Pi-Matching)',
+    subtitle: 'INDUSTRIAL_RS485_RF.SchDoc',
+    defaultComp: 'D_SM712',
+    nets: [
+      { id: 'RS485_AB', cls: 'border-amber-500/40 bg-amber-500/15 text-amber-300' },
+      { id: 'UART_MCU', cls: 'border-sky-500/40 bg-sky-500/15 text-sky-300' },
+      { id: 'RF_50', cls: 'border-purple-500/40 bg-purple-500/15 text-purple-300' }
+    ],
+    netInfo: {
+      'RS485_AB': 'Cặp dây vi sai công nghiệp A/B (120 Ω): Đi thẳng từ Terminal J1 → PPTC hạn xung → TVS SM712 → Trở đầu cuối 120 Ω → MAX485.',
+      'UART_MCU': 'Net TX/RX/DE từ ESP32-C3 điều khiển chiều truyền/nhận Half-Duplex của bộ thu phát RS-485.',
+      'RF_50': 'Đường truyền sóng RF 2.4 GHz trở kháng 50 Ω (CPWG) đi qua mạng Pi-Matching (C1–L1–C2) thẳng ra Anten PCB Keepout!'
+    },
+    missions: [
+      { id: 'sm-rf1', targetComps: ['D_SM712'], text: 'Nhấp vào Diode TVS bất đối xứng SM712 (−7V/+12V) đặt ngay cửa ngõ RS-485.' },
+      { id: 'sm-rf2', targetComps: ['PI_NET'], text: 'Nhấp vào mạng phối hợp trở kháng Pi-Matching (C–L–C) trên nhánh RF 50 Ω.' },
+      { id: 'sm-rf3', targetComps: ['ANT_2G4'], text: 'Nhấp vào Anten PCB 2.4 GHz với vùng cấm phủ đồng Keepout.' }
+    ],
+    components: {
+      J_485: { block: 'KHỐI 1: CỔNG RS-485 CÔNG NGHIỆP', title: 'J1 — Domino RS-485 + 2× PPTC (10Ω)', role: 'Tiếp nhận cáp xoắn đôi 300 m, mắc nối tiếp PPTC/trở chống xung hạn dòng sét lan truyền trước TVS.', theory: 'PPTC phối hợp cùng TVS SM712 tạo tầng bảo vệ Surge/ESD chuẩn IEC 61000-4-2/4-5.', formula: 'Z_diff cáp xoắn đôi = 120 Ω', pitfall: 'Không có PPTC/trở hạn dòng nối tiếp có thể làm chập cháy TVS khi gặp sét lan truyền năng lượng cao.' },
+      D_SM712: { block: 'KHỐI 1: BẢO VỆ ESD & TERMINATION', title: 'D1 (SM712 TVS −7V/+12V) + R_T (120Ω)', role: 'Kẹp xung tĩnh điện ±15kV ngay sát cổng J1 và triệt phản xạ sóng cuối đường cáp bằng R_T = 120Ω.', theory: 'SM712 được thiết kế riêng với ngưỡng bất đối xứng −7V/+12V khớp hoàn hảo chuẩn Common-Mode của RS-485.', formula: 'V_RWM = −7V / +12V • R_term = 120 Ω', pitfall: 'Chọn nhầm TVS 5V sẽ kẹp cụt tín hiệu RS-485 ở dải điện áp dương +7V..+12V!' },
+      U_485: { block: 'KHỐI 2: THU PHÁT & MCU RF', title: 'U1 (MAX485 / SN65HVD72) + ESP32-C3', role: 'Chuyển đổi UART 3.3V sang tín hiệu vi sai A/B bền nhiễu nhà xưởng và kết nối Wi-Fi/BLE 2.4 GHz.', theory: 'Luôn gắn tụ Decoupling 100nF sát VCC và dùng Ferrite Bead ≥ 1000 mA lọc nhánh nguồn 3.3V cho phần RF.', formula: 'I_FB(rated) ≥ 2 × I_peak (400 mA) ⇒ ≥ 1000 mA', pitfall: 'Dùng Ferrite Bead 300 mA cho ESP32 sẽ bão hòa lõi từ ngay khi Wi-Fi phát gói tin!' },
+      PI_NET: { block: 'KHỐI 3: PHỐI HỢP TRỞ KHÁNG RF', title: 'Mạng Pi-Matching (C1 – L1 – C2, gói 0402)', role: 'Cân chỉnh trở kháng đường truyền 50 Ω giữa chân RF của chip và Anten khi lắp vào vỏ nhựa thật.', theory: 'Mặc định gắn L1 = 0 Ω và để trống C1, C2 (DNP); khi đo bằng máy VNA sẽ tinh chỉnh trị số pF/nH để S11 < −10 dB.', formula: 'Z_0 = 50 Ω (CPWG + Via Fence ≤ 2 mm)', pitfall: 'Dùng gói 0805/1206 quá lớn trên đường 2.4 GHz tạo điện dung ký sinh lớn làm lệch trở kháng!' },
+      ANT_2G4: { block: 'KHỐI 3: ANTEN PCB KEEPOUT', title: 'ANT1 — Anten PCB Meander 2.4 GHz', role: 'Bức xạ sóng vô tuyến Wi-Fi / BLE ra không gian tự do.', theory: 'Đặt sát mép bo và xóa TRẮNG đồng trên toàn bộ 4 lớp bên dưới bụng anten (Antenna Keepout).', formula: 'λ/4 @ 2.45 GHz ≈ 30.6 mm (trong không khí)', pitfall: 'Đổ đồng GND hoặc đi dây nguồn chạy dưới anten sẽ "giết chết" sóng Wi-Fi còn < 2 mét!' }
+    },
+    svg: `
+      <defs><pattern id="sch-grid6" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.8" fill="rgba(148,163,184,0.22)" /></pattern></defs>
+      <rect x="6" y="6" width="808" height="418" rx="4" fill="url(#sch-grid6)" stroke="#475569" stroke-width="1.5" />
+      <g id="sch-blocks-layer" pointer-events="none">
+        <rect x="24" y="28" width="266" height="252" rx="8" fill="rgba(245,158,11,0.07)" stroke="rgba(245,158,11,0.45)" stroke-dasharray="5 4" />
+        <text x="34" y="46" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#fbbf24">1. RS-485 + PPTC + SM712 + 120Ω</text>
+        <rect x="302" y="28" width="218" height="252" rx="8" fill="rgba(56,189,248,0.06)" stroke="rgba(56,189,248,0.4)" stroke-dasharray="5 4" />
+        <text x="312" y="46" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#38bdf8">2. MAX485 &amp; ESP32 RF</text>
+        <rect x="532" y="28" width="264" height="252" rx="8" fill="rgba(192,132,252,0.07)" stroke="rgba(192,132,252,0.45)" stroke-dasharray="5 4" />
+        <text x="542" y="46" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#c084fc">3. 50Ω PI-MATCH &amp; KEEPOUT</text>
+      </g>
+      <g class="sch-net" data-net="RS485_AB" stroke="#fbbf24" stroke-width="2.4" fill="none">
+        <polyline class="net-hit" points="104,132 324,132" /><polyline points="104,132 324,132" />
+        <polyline class="net-hit" points="104,176 324,176" /><polyline points="104,176 324,176" />
+      </g>
+      <g class="sch-net" data-net="UART_MCU" stroke="#38bdf8" stroke-width="2.2" fill="none">
+        <polyline class="net-hit" points="400,154 430,154" /><polyline points="400,154 430,154" />
+      </g>
+      <g class="sch-net" data-net="RF_50" stroke="#c084fc" stroke-width="2.6" fill="none">
+        <polyline class="net-hit" points="508,154 686,154" /><polyline points="508,154 686,154" />
+      </g>
+      <g class="sch-comp" data-comp="J_485">
+        <rect class="comp-hit" x="40" y="106" width="64" height="96" rx="4" fill="#1e293b" stroke="#fbbf24" stroke-width="1.8" />
+        <text x="72" y="99" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#fde047">J1 + PPTC</text>
+        <text x="72" y="150" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#ffffff">RS-485</text>
+        <text x="72" y="168" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#fbbf24">A+ / B−</text>
+      </g>
+      <g class="sch-comp selected" data-comp="D_SM712">
+        <rect class="comp-hit" x="156" y="104" width="112" height="100" rx="4" fill="#1e293b" stroke="#f59e0b" stroke-width="1.8" />
+        <text x="212" y="96" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#fde047">D1 • SM712</text>
+        <text x="212" y="146" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#ffffff">TVS −7V/+12V</text>
+        <text x="212" y="166" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#34d399">+ R_T = 120 Ω</text>
+      </g>
+      <g class="sch-comp" data-comp="U_485">
+        <rect class="comp-hit" x="324" y="110" width="76" height="88" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8" />
+        <text x="362" y="150" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#ffffff">MAX485</text>
+        <text x="362" y="166" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#38bdf8">3.3V</text>
+        <rect x="430" y="106" width="78" height="96" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8" />
+        <text x="469" y="150" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#ffffff">ESP32</text>
+        <text x="469" y="166" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#c084fc">RF 2.4G</text>
+      </g>
+      <g class="sch-comp" data-comp="PI_NET">
+        <rect class="comp-hit" x="556" y="116" width="100" height="76" rx="4" fill="#1e293b" stroke="#c084fc" stroke-width="1.8" />
+        <text x="606" y="108" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#fde047">Pi-Matching</text>
+        <text x="606" y="150" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#ffffff">C1 – L1 – C2</text>
+        <text x="606" y="166" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#c084fc">50Ω CPWG</text>
+      </g>
+      <g class="sch-comp" data-comp="ANT_2G4">
+        <rect class="comp-hit" x="686" y="100" width="94" height="110" rx="4" fill="rgba(192,132,252,0.12)" stroke="#f43f5e" stroke-width="1.8" stroke-dasharray="4 3" />
+        <text x="733" y="92" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#fb7185">ANT KEEPOUT</text>
+        <path d="M 704 154 L 716 154 L 716 124 L 732 124 L 732 176 L 748 176 L 748 124 L 764 124 L 764 154" fill="none" stroke="#fde047" stroke-width="2.4" />
+        <text x="733" y="198" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#fda4af">NO COPPER!</text>
+      </g>
+      <g font-family="JetBrains Mono, monospace" font-size="8.5" fill="#94a3b8" pointer-events="none">
+        <rect x="24" y="302" width="460" height="100" rx="4" fill="rgba(15,23,42,0.55)" stroke="#334155" />
+        <text x="36" y="322" font-weight="700" fill="#e2e8f0">CHUẨN CÔNG NGHIỆP RS-485 &amp; RF 2.4 GHZ:</text>
+        <text x="36" y="342">• RS-485: Đặt PPTC + TVS SM712 ngay sát domino J1 và gắn 120 Ω ở 2 đầu cáp.</text>
+        <text x="36" y="360">• RF 2.4 GHz: Đi 50 Ω CPWG ngắn nhất qua 3 pad Pi-Matching 0402.</text>
+        <text x="36" y="378" fill="#fb7185">• Xóa trắng đồng mọi lớp dưới vùng Anten Keepout để giữ trọn tầm phát!</text>
+        <rect x="498" y="302" width="298" height="100" rx="4" fill="rgba(15,23,42,0.75)" stroke="#475569" />
+        <text x="510" y="328" font-size="10" font-weight="700" fill="#c084fc">TITLE: INDUSTRIAL_RS485_RF.SchDoc</text>
+        <text x="510" y="356" fill="#cbd5e1">TRACK 4 • RS-485 + RF 2.4 GHZ</text>
+        <text x="510" y="384" fill="#38bdf8">SHEET 6 OF 6</text>
       </g>
     `
   }
