@@ -86,6 +86,9 @@
     html.light .text-sky-200, html.light .text-sky-100 { color: #0c4a6e !important; }
     html.light .text-emerald-400, html.light .text-emerald-300 { color: #047857 !important; }
     html.light .text-emerald-200, html.light .text-emerald-100 { color: #065f46 !important; }
+    html.light .text-teal-400, html.light .text-teal-300 { color: #0f766e !important; }
+    html.light .text-teal-200, html.light .text-teal-100 { color: #115e59 !important; }
+    html.light .text-cyan-400, html.light .text-cyan-300, html.light .text-cyan-200 { color: #0e7490 !important; }
     html.light .text-rose-400, html.light .text-rose-300, html.light .text-rose-200, html.light .text-rose-100 { color: #be123c !important; }
     html.light .text-purple-400, html.light .text-purple-300 { color: #7e22ce !important; }
     html.light .text-indigo-300, html.light .text-pink-300 { color: #4338ca !important; }
@@ -117,6 +120,12 @@
     html.light .bg-rose-500 { color: #ffffff !important; }
     html.light .radar-lbl { fill: #334155 !important; }
     html.light .radar-ring { stroke: rgba(71, 85, 105, 0.28) !important; }
+    html.light .glossary-tip { color: #0369a1 !important; border-color: #0284c7 !important; }
+    html.light .glossary-tip:hover { color: #b45309 !important; }
+    html.light #glossary-popover { background-color: #ffffff; border-color: #0284c7; color: #0f172a; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18); }
+
+    /* Live Circuit Sandbox electron flow animation */
+    @keyframes electronFlow { to { stroke-dashoffset: -52; } }
 
     /* Toast System */
     .toast-item {
@@ -190,9 +199,9 @@
         <div>
           <div class="flex items-center gap-1.5 sm:gap-2">
             <span class="font-bold text-base sm:text-lg tracking-tight text-white group-hover:text-amber-400 transition-colors">AltiumLab</span>
-            <span class="hidden sm:inline-block text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">Academy v3</span>
+            <span class="hidden sm:inline-block text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">Academy v4</span>
           </div>
-          <p class="hidden xl:block text-[11px] text-slate-400 -mt-0.5">Kỹ thuật Điện tử &amp; Thiết kế PCB (Zero → Mastery)</p>
+          <p class="hidden xl:block text-[11px] text-slate-400 -mt-0.5">Kỹ thuật Điện tử &amp; Thiết kế PCB (Mất gốc → Thành thạo)</p>
         </div>
       </button>
 
@@ -274,7 +283,7 @@
   <!-- Footer -->
   <footer class="border-t border-cad-border bg-cad-panel/60 py-4 px-4 mb-14 lg:mb-0 text-xs text-slate-400">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-      <div><strong>AltiumLab Academy v3</strong> — Lộ trình Tự học Kỹ thuật Điện tử &amp; Thiết kế Mạch PCB từ Zero đến Thành thạo (Offline PWA).</div>
+      <div><strong>AltiumLab Academy v4</strong> — Lộ trình Tự học Kỹ thuật Điện tử &amp; Thiết kế Mạch PCB từ Mất gốc đến Thành thạo (Offline PWA).</div>
       <button type="button" id="btn-open-reset-modal" class="px-3 py-1.5 rounded-lg border border-cad-border bg-cad-bg hover:border-rose-500/50 hover:text-rose-300 transition">
         Đặt lại tiến độ
       </button>
@@ -284,13 +293,25 @@
   <!-- Toast Notification Stack -->
   <div id="toast-container" class="fixed bottom-20 lg:bottom-4 right-3 sm:right-4 z-50 flex flex-col items-end gap-2 pointer-events-none"></div>
 
+  <!-- Floating Inline Glossary Tooltip Popover -->
+  <div id="glossary-popover" role="dialog" aria-live="polite" class="hidden fixed z-50 rounded-xl border border-sky-500/60 bg-slate-950/95 backdrop-blur-md p-3.5 shadow-2xl text-xs">
+    <div class="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-cad-border">
+      <div class="flex items-center gap-1.5 font-mono font-bold text-sky-400">
+        <span>📖</span>
+        <span id="glossary-popover-title">Thuật ngữ</span>
+      </div>
+      <button type="button" id="glossary-popover-close" aria-label="Đóng giải thích" class="px-1.5 py-0.5 rounded bg-cad-elevated text-slate-400 hover:text-white text-[11px] font-mono">✕</button>
+    </div>
+    <p id="glossary-popover-body" class="text-slate-200 leading-relaxed"></p>
+  </div>
+
   <!-- Reset Progress Confirmation Modal -->
   <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-md rounded-2xl border border-cad-border bg-cad-panel p-5 space-y-4 shadow-2xl">
       <div class="space-y-1">
         <div class="text-xs font-mono uppercase text-rose-400">Xác nhận đặt lại dữ liệu</div>
         <h3 class="text-base font-bold text-white">Xóa toàn bộ tiến độ học tập?</h3>
-        <p class="text-xs text-slate-300 leading-relaxed">Hành động này sẽ đặt lại tiến độ 18 chặng, Dự án Capstone, Săn lỗi mạch, Phòng Lab PCB, biểu đồ Radar và kỷ lục Quiz về 0.</p>
+        <p class="text-xs text-slate-300 leading-relaxed">Hành động này sẽ đặt lại tiến độ 24 chặng (5 Cấp độ), 5 Dự án Capstone, 6 Thực hành 300k, Săn lỗi mạch, Phòng Lab PCB, biểu đồ Radar và kỷ lục Quiz về 0.</p>
       </div>
       <div class="flex items-center justify-end gap-2">
         <button type="button" id="btn-cancel-reset" class="px-3.5 py-2 rounded-xl border border-cad-border bg-cad-elevated text-xs font-semibold text-slate-200 hover:text-white">Hủy bỏ</button>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'altiumlab-v3';
+const CACHE_NAME = 'altiumlab-v4';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const PRECACHE_ASSETS = [
   './js/main.js',
   './js/store.js',
   './js/engine/calculators.js',
+  './js/engine/sandbox_sim.js',
   './js/engine/cad_geometry.js',
   './js/engine/drc_engine.js',
   './js/engine/pcb_3d.js',
