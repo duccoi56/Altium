@@ -1,0 +1,389 @@
+// Comprehensive 6-Rule Physical DRC Engine + Multi-Level Engineering Quality Evaluator
+
+import {
+  BOARD_RECT,
+  PX_TO_MM,
+  PAD_RADIUS,
+  VIA_RADIUS,
+  MIN_CLEARANCE_PX,
+  KEEPOUT_MARGIN_PX,
+  traceWidthPx,
+  getAllPads,
+  distPtToSegInfo,
+  distSegToSeg,
+  segmentsIntersect,
+  computeConnectivityData,
+  netTotalLengthMm,
+  computeBoundingAreaMm2
+} from './cad_geometry.js';
+
+export function runDrcEngine(componentsList, tracesList, viasList, options = {}) {
+  const comps = componentsList || [];
+  const traces = tracesList || [];
+  const vias = viasList || [];
+  const pads = getAllPads(comps);
+  const errors = [];
+
+  // Rule 1: Un-Routed Net Constraint (MST + optional GND Polygon Pour)
+  const conn = computeConnectivityData(comps, traces, vias, options);
+  conn.unroutedPairs.forEach(pair => {
+    errors.push({
+      type: 'Un-Routed Net',
+      severity: 'error',
+      msg: `Net [${pair.net}]: Chưa nối ${pair.a.id} → ${pair.b.id}`,
+      x: (pair.a.x + pair.b.x) / 2,
+      y: (pair.a.y + pair.b.y) / 2
+    });
+  });
+
+  // Rule 2: Trace-to-Trace Short & Clearance (Exact segment-segment + actual widths)
+  for (let i = 0; i < traces.length; i++) {
+    const t1 = traces[i];
+    const hw1 = traceWidthPx(t1.widthMil) / 2;
+    for (let j = i + 1; j < traces.length; j++) {
+      const t2 = traces[j];
+      if (t1.net === t2.net || t1.layer !== t2.layer) continue;
+      const hw2 = traceWidthPx(t2.widthMil) / 2;
+      const reqDist = hw1 + hw2 + MIN_CLEARANCE_PX;
+      let worst = null;
+      for (let a = 0; a < t1.points.length - 1; a++) {
+        for (let b = 0; b < t2.points.length - 1; b++) {
+          const res = distSegToSeg(t1.points[a], t1.points[a + 1], t2.points[b], t2.points[b + 1]);
+          if (res.dist < reqDist && (!worst || res.dist < worst.dist)) {
+            worst = res;
+          }
+        }
+      }
+      if (worst) {
+        const isShort = worst.dist < (hw1 + hw2 - 0.1);
+        errors.push({
+          type: isShort ? 'Short-Circuit' : 'Clearance Violation',
+          severity: 'error',
+          msg: `${isShort ? 'Chập mạch (cắt/đè dây)' : 'Vi phạm Clearance (< 6 mil)'} trên ${t1.layer.toUpperCase()} giữa [${t1.net}] và [${t2.net}]`,
+          x: worst.x,
+          y: worst.y
+        });
+      }
+    }
+  }
+
+  // Rule 3: Trace-to-Pad Clearance (different nets)
+  for (const tr of traces) {
+    const hw = traceWidthPx(tr.widthMil) / 2;
+    const reqPadDist = hw + PAD_RADIUS + MIN_CLEARANCE_PX;
+    for (const pad of pads) {
+      if (pad.net === tr.net) continue;
+      let hitPt = null;
+      for (let s = 0; s < tr.points.length - 1; s++) {
+        const info = distPtToSegInfo(pad.x, pad.y, tr.points[s].x, tr.points[s].y, tr.points[s + 1].x, tr.points[s + 1].y);
+        if (info.dist < reqPadDist) {
+          hitPt = { x: (pad.x + info.cx) / 2, y: (pad.y + info.cy) / 2, dist: info.dist };
+          break;
+        }
+      }
+      if (hitPt) {
+        errors.push({
+          type: 'Trace-Pad Clearance',
+          severity: 'error',
+          msg: `Dây [${tr.net}] (${tr.layer.toUpperCase()}) chạm/quá sát Pad ${pad.id} [${pad.net}]`,
+          x: hitPt.x,
+          y: hitPt.y
+        });
+      }
+    }
+  }
+
+  // Rule 4: Via-to-Trace, Via-to-Pad & Via-to-Via Clearance (both layers)
+  for (let i = 0; i < vias.length; i++) {
+    const v = vias[i];
+    for (const tr of traces) {
+      if (tr.net === v.net) continue;
+      const hw = traceWidthPx(tr.widthMil) / 2;
+      const reqDist = hw + VIA_RADIUS + MIN_CLEARANCE_PX;
+      for (let s = 0; s < tr.points.length - 1; s++) {
+        const info = distPtToSegInfo(v.x, v.y, tr.points[s].x, tr.points[s].y, tr.points[s + 1].x, tr.points[s + 1].y);
+        if (info.dist < reqDist) {
+          errors.push({
+            type: 'Via-Trace Clearance',
+            severity: 'error',
+            msg: `Via [${v.net}] chạm/quá sát dây [${tr.net}] (${tr.layer.toUpperCase()})`,
+            x: (v.x + info.cx) / 2,
+            y: (v.y + info.cy) / 2
+          });
+          break;
+        }
+      }
+    }
+    for (const pad of pads) {
+      if (pad.net === v.net) continue;
+      if (Math.hypot(v.x - pad.x, v.y - pad.y) < VIA_RADIUS + PAD_RADIUS + MIN_CLEARANCE_PX) {
+        errors.push({
+          type: 'Via-Pad Clearance',
+          severity: 'error',
+          msg: `Via [${v.net}] chạm/quá sát Pad ${pad.id} [${pad.net}]`,
+          x: (v.x + pad.x) / 2,
+          y: (v.y + pad.y) / 2
+        });
+      }
+    }
+    for (let j = i + 1; j < vias.length; j++) {
+      const v2 = vias[j];
+      if (v.net === v2.net) continue;
+      if (Math.hypot(v.x - v2.x, v.y - v2.y) < VIA_RADIUS * 2 + MIN_CLEARANCE_PX) {
+        errors.push({
+          type: 'Via-Via Clearance',
+          severity: 'error',
+          msg: `Hai Via [${v.net}] và [${v2.net}] quá sát nhau (< 6 mil)`,
+          x: (v.x + v2.x) / 2,
+          y: (v.y + v2.y) / 2
+        });
+      }
+    }
+  }
+
+  // Rule 5: Component Courtyard Collision (same layer)
+  for (let i = 0; i < comps.length; i++) {
+    const c1 = comps[i];
+    const hw1 = (c1.rot % 180 === 0 ? c1.w : c1.h) / 2;
+    const hh1 = (c1.rot % 180 === 0 ? c1.h : c1.w) / 2;
+    for (let j = i + 1; j < comps.length; j++) {
+      const c2 = comps[j];
+      if (c1.layer !== c2.layer) continue;
+      const hw2 = (c2.rot % 180 === 0 ? c2.w : c2.h) / 2;
+      const hh2 = (c2.rot % 180 === 0 ? c2.h : c2.w) / 2;
+      const overlapX = (hw1 + hw2) - Math.abs(c1.x - c2.x);
+      const overlapY = (hh1 + hh2) - Math.abs(c1.y - c2.y);
+      if (overlapX > 1 && overlapY > 1) {
+        errors.push({
+          type: 'Component Collision',
+          severity: 'error',
+          msg: `Linh kiện ${c1.id} và ${c2.id} chồng đè thân (Courtyard) trên lớp ${c1.layer.toUpperCase()}`,
+          x: (c1.x + c2.x) / 2,
+          y: (c1.y + c2.y) / 2
+        });
+      }
+    }
+  }
+
+  // Rule 6: Board Edge / Keep-Out Clearance
+  const minX = BOARD_RECT.x + KEEPOUT_MARGIN_PX;
+  const maxX = BOARD_RECT.x + BOARD_RECT.w - KEEPOUT_MARGIN_PX;
+  const minY = BOARD_RECT.y + KEEPOUT_MARGIN_PX;
+  const maxY = BOARD_RECT.y + BOARD_RECT.h - KEEPOUT_MARGIN_PX;
+
+  for (const tr of traces) {
+    const hw = traceWidthPx(tr.widthMil) / 2;
+    for (const pt of tr.points) {
+      if (pt.x - hw < minX || pt.x + hw > maxX || pt.y - hw < minY || pt.y + hw > maxY) {
+        errors.push({
+          type: 'Keep-Out Violation',
+          severity: 'error',
+          msg: `Dây [${tr.net}] chạm hoặc vượt ranh giới Keep-Out viền bo`,
+          x: Math.max(BOARD_RECT.x, Math.min(BOARD_RECT.x + BOARD_RECT.w, pt.x)),
+          y: Math.max(BOARD_RECT.y, Math.min(BOARD_RECT.y + BOARD_RECT.h, pt.y))
+        });
+        break;
+      }
+    }
+  }
+  for (const v of vias) {
+    if (v.x - VIA_RADIUS < minX || v.x + VIA_RADIUS > maxX || v.y - VIA_RADIUS < minY || v.y + VIA_RADIUS > maxY) {
+      errors.push({
+        type: 'Keep-Out Violation',
+        severity: 'error',
+        msg: `Via [${v.net}] quá sát viền cắt bo mạch Keep-Out`,
+        x: v.x,
+        y: v.y
+      });
+    }
+  }
+
+  // Level-specific Engineering Quality Rules (SI/PI/Hot Loop/Decoupling)
+  const eng = evaluateEngineeringQuality(comps, traces, vias, options, errors, conn);
+
+  return { errors, conn, engineering: eng };
+}
+
+export function evaluateEngineeringQuality(comps, traces, vias, options = {}, drcErrors = [], conn = null) {
+  const levelId = options.levelId || 'lvl-1';
+  const gndPourActive = !!options.gndPourActive;
+  const planeSplitSlot = options.planeSplitSlot || null; // { x1, y1, x2, y2 }
+  const pads = getAllPads(comps);
+  const checks = [];
+  let score = 100;
+
+  // Base DRC penalty
+  if (drcErrors.length > 0) {
+    score -= Math.min(55, drcErrors.length * 14);
+    checks.push({ ok: false, label: `DRC vật lý: còn ${drcErrors.length} lỗi cần xử lý`, metric: `${drcErrors.length} lỗi` });
+  } else {
+    checks.push({ ok: true, label: 'DRC vật lý (6 luật Altium): Đạt 0 lỗi', metric: '0 lỗi' });
+  }
+
+  if (levelId === 'lvl-1') {
+    // Check power net trace widths (+5V, +3V3)
+    const pwrTraces = traces.filter(t => t.net === '+5V' || t.net === '+3V3');
+    const narrowPwr = pwrTraces.some(t => (t.widthMil || 12) < 20);
+    if (pwrTraces.length > 0 && narrowPwr) {
+      score -= 10;
+      checks.push({ ok: false, label: 'Dây nguồn (+5V/+3V3) đang mảnh (< 20 mil) — nên chọn 20–30 mil để giảm sụt áp', metric: '< 20 mil' });
+    } else if (pwrTraces.length > 0) {
+      checks.push({ ok: true, label: 'Độ rộng dây nguồn (+5V/+3V3) đạt chuẩn công suất (≥ 20 mil)', metric: 'Đạt' });
+    }
+  }
+
+  if (levelId === 'lvl-2') {
+    // MCU + Crystal + Decoupling
+    const mcuVdd = pads.find(p => p.comp.id === 'U1' && p.net === '+3V3');
+    const cDecVdd = pads.find(p => p.comp.id === 'C1' && p.net === '+3V3');
+    if (mcuVdd && cDecVdd) {
+      const distMm = Math.hypot(mcuVdd.x - cDecVdd.x, mcuVdd.y - cDecVdd.y) * PX_TO_MM;
+      const ok = distMm <= 9.0;
+      if (!ok) score -= 18;
+      checks.push({
+        ok,
+        label: ok
+          ? `Tụ Decoupling C1 đặt sát chân VDD của MCU (${distMm.toFixed(1)} mm ≤ 9 mm)`
+          : `Tụ Decoupling C1 còn quá xa chân VDD của MCU (${distMm.toFixed(1)} mm > 9 mm) — hãy kéo C1 lại sát U1!`,
+        metric: `${distMm.toFixed(1)} mm`
+      });
+    }
+
+    const xtalLen = netTotalLengthMm(traces, 'OSC_IN') + netTotalLengthMm(traces, 'OSC_OUT');
+    if (xtalLen > 0) {
+      const ok = xtalLen <= 28;
+      if (!ok) score -= 15;
+      checks.push({
+        ok,
+        label: ok
+          ? `Tổng đường thạch anh OSC_IN/OUT ngắn gọn (${xtalLen.toFixed(1)} mm ≤ 28 mm)`
+          : `Đường thạch anh OSC quá dài (${xtalLen.toFixed(1)} mm > 28 mm) — hãy kéo Y1 sát cạnh U1!`,
+        metric: `${xtalLen.toFixed(1)} mm`
+      });
+    }
+
+    if (gndPourActive) {
+      checks.push({ ok: true, label: 'Đã phủ đồng mặt phẳng GND (Polygon Pour T+G+A)', metric: 'BẬT' });
+    } else {
+      score -= 12;
+      checks.push({ ok: false, label: 'Chưa phủ đồng GND (bấm nút Phủ đồng GND / T+G+A) để giảm trở kháng đất', metric: 'TẮT' });
+    }
+  }
+
+  if (levelId === 'lvl-3') {
+    // Buck Converter Hot Loop + Power Width + FB Separation
+    const cIn = comps.find(c => c.id === 'CIN');
+    const uBuck = comps.find(c => c.id === 'U1');
+    const l1 = comps.find(c => c.id === 'L1');
+    if (cIn && uBuck && l1) {
+      const hotPts = [
+        ...cIn.pads.map(p => ({ x: cIn.x + p.dx, y: cIn.y + p.dy })),
+        ...uBuck.pads.map(p => ({ x: uBuck.x + p.dx, y: uBuck.y + p.dy })),
+        ...l1.pads.map(p => ({ x: l1.x + p.dx, y: l1.y + p.dy }))
+      ];
+      const areaMm2 = computeBoundingAreaMm2(hotPts);
+      const ok = areaMm2 <= 650;
+      if (!ok) score -= 22;
+      checks.push({
+        ok,
+        label: ok
+          ? `Vòng dòng nóng Hot Loop (CIN–U1–L1) gọn đẹp (${Math.round(areaMm2)} mm² ≤ 650 mm²)`
+          : `Vòng dòng nóng Hot Loop quá lớn (${Math.round(areaMm2)} mm² > 650 mm²) — hãy gom CIN và L1 sát cạnh U1 để giảm nhiễu EMI!`,
+        metric: `${Math.round(areaMm2)} mm²`
+      });
+    }
+
+    const pwrTraces = traces.filter(t => ['+12V', 'SW', '+5V'].includes(t.net));
+    const hasThinPwr = pwrTraces.some(t => (t.widthMil || 12) < 25);
+    if (pwrTraces.length > 0) {
+      if (hasThinPwr) score -= 15;
+      checks.push({
+        ok: !hasThinPwr,
+        label: !hasThinPwr
+          ? 'Các dây công suất Buck (+12V / SW / +5V) đủ bản rộng (≥ 25 mil)'
+          : 'Có dây công suất (+12V / SW / +5V) mỏng < 25 mil — cần ≥ 25 mil để chịu dòng chuyển mạch!',
+        metric: hasThinPwr ? '< 25 mil' : '≥ 25 mil'
+      });
+    }
+
+    const fbTraces = traces.filter(t => t.net === 'FB');
+    const swTraces = traces.filter(t => t.net === 'SW');
+    let fbTooClose = false;
+    for (const fb of fbTraces) {
+      for (const sw of swTraces) {
+        for (let a = 0; a < fb.points.length - 1; a++) {
+          for (let b = 0; b < sw.points.length - 1; b++) {
+            const d = distSegToSeg(fb.points[a], fb.points[a + 1], sw.points[b], sw.points[b + 1]).dist * PX_TO_MM;
+            if (d < 2.5) fbTooClose = true;
+          }
+        }
+      }
+    }
+    if (fbTraces.length > 0 && swTraces.length > 0) {
+      if (fbTooClose) score -= 15;
+      checks.push({
+        ok: !fbTooClose,
+        label: !fbTooClose
+          ? 'Dây hồi tiếp FB nhạy cảm được cách ly tốt khỏi nút chuyển mạch SW (≥ 2.5 mm)'
+          : 'Cảnh báo nhiễu: Dây hồi tiếp FB đi quá sát nút SW (< 2.5 mm), dễ gây dao động điện áp ngõ ra!',
+        metric: fbTooClose ? 'Gần SW' : 'An toàn'
+      });
+    }
+  }
+
+  if (levelId === 'lvl-4') {
+    // 4-Layer USB Diff Pair (USB_DP, USB_DM) + L2 GND Plane Split Check
+    const lenDp = netTotalLengthMm(traces, 'USB_DP');
+    const lenDm = netTotalLengthMm(traces, 'USB_DM');
+    if (lenDp > 0 && lenDm > 0) {
+      const diffMm = Math.abs(lenDp - lenDm);
+      const ok = diffMm <= 1.8;
+      if (!ok) score -= 20;
+      checks.push({
+        ok,
+        label: ok
+          ? `Độ lệch chiều dài cặp vi sai USB D+/D− đạt chuẩn (ΔL = ${diffMm.toFixed(2)} mm ≤ 1.8 mm)`
+          : `Lệch chiều dài cặp vi sai USB D+/D− quá lớn (ΔL = ${diffMm.toFixed(2)} mm > 1.8 mm) — hãy cân bằng độ dài (Length Tuning)!`,
+        metric: `ΔL ${diffMm.toFixed(2)} mm`
+      });
+    }
+
+    if (planeSplitSlot) {
+      let splitCrossed = false;
+      const hsTraces = traces.filter(t => t.net === 'USB_DP' || t.net === 'USB_DM');
+      for (const tr of hsTraces) {
+        for (let i = 0; i < tr.points.length - 1; i++) {
+          const hit = segmentsIntersect(
+            tr.points[i].x, tr.points[i].y, tr.points[i + 1].x, tr.points[i + 1].y,
+            planeSplitSlot.x1, planeSplitSlot.y1, planeSplitSlot.x2, planeSplitSlot.y2
+          );
+          if (hit.hit) {
+            splitCrossed = true;
+            drcErrors.push({
+              type: 'Return Path Violation',
+              severity: 'error',
+              msg: `Cặp tốc độ cao [${tr.net}] đi băng ngang khe cắt trên mặt phẳng L2 GND — phá vỡ Return Current & trở kháng 90Ω!`,
+              x: hit.x,
+              y: hit.y
+            });
+          }
+        }
+      }
+      if (hsTraces.length > 0) {
+        if (splitCrossed) score -= 28;
+        checks.push({
+          ok: !splitCrossed,
+          label: !splitCrossed
+            ? 'Cặp USB D+/D− chạy hoàn toàn trên mặt phẳng tham chiếu L2 GND liền mạch'
+            : 'LỖI NGHIÊM TRỌNG SI/EMI: Dây USB băng ngang khe cắt L2 GND — hãy đi vòng qua vùng GND liền!',
+          metric: splitCrossed ? 'Cắt Plane!' : 'GND liền'
+        });
+      }
+    }
+  }
+
+  return {
+    score: Math.max(0, Math.min(100, Math.round(score))),
+    checks
+  };
+}
