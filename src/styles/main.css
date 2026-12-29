@@ -1,0 +1,326 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --cad-bg: #0a0d12;
+  --cad-panel: #11161f;
+  --cad-elevated: #171e2b;
+  --cad-border: #253041;
+  --cad-text: #e2e8f0;
+  --cad-scroll-track: #0b0f17;
+  --cad-scroll-thumb: #334155;
+
+  /* Semantic Light-mode ink & surface tokens */
+  --ink-strong: #0f172a;
+  --ink-body: #1e293b;
+  --ink-muted: #334155;
+  --ink-subtle: #475569;
+  --ink-faint: #64748b;
+  --ink-amber: #b45309;
+  --ink-amber-deep: #78350f;
+  --ink-sky: #0369a1;
+  --ink-sky-deep: #0c4a6e;
+  --ink-emerald: #047857;
+  --ink-emerald-deep: #065f46;
+  --ink-teal: #0f766e;
+  --ink-teal-deep: #115e59;
+  --ink-cyan: #0e7490;
+  --ink-rose: #be123c;
+  --ink-purple: #7e22ce;
+  --ink-purple-deep: #6b21a8;
+  --ink-indigo: #4338ca;
+  --ink-red: #b91c1c;
+  --ink-blue: #1d4ed8;
+}
+
+html.light {
+  --cad-bg: #f4f5f7;
+  --cad-panel: #ffffff;
+  --cad-elevated: #f8fafc;
+  --cad-border: #d0d7de;
+  --cad-text: #0d1117;
+  --cad-scroll-track: #e2e8f0;
+  --cad-scroll-thumb: #94a3b8;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  header {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  html,
+  body {
+    background-color: var(--cad-bg);
+    color: var(--cad-text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    overflow-x: hidden;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+}
+
+/* ==================== LIGHT MODE SEMANTIC THEME LAYER ==================== */
+@layer utilities {
+  html.light .text-white { color: var(--ink-strong); }
+  html.light .text-slate-100,
+  html.light .text-slate-200 { color: var(--ink-body); }
+  html.light .text-slate-300 { color: var(--ink-muted); }
+  html.light .text-slate-400 { color: var(--ink-subtle); }
+  html.light .text-slate-500 { color: var(--ink-faint); }
+  html.light .text-amber-400,
+  html.light .text-amber-300 { color: var(--ink-amber); }
+  html.light .text-amber-200,
+  html.light .text-amber-100 { color: var(--ink-amber-deep); }
+  html.light .text-sky-400,
+  html.light .text-sky-300 { color: var(--ink-sky); }
+  html.light .text-sky-200,
+  html.light .text-sky-100 { color: var(--ink-sky-deep); }
+  html.light .text-emerald-400,
+  html.light .text-emerald-300 { color: var(--ink-emerald); }
+  html.light .text-emerald-200,
+  html.light .text-emerald-100 { color: var(--ink-emerald-deep); }
+  html.light .text-teal-400,
+  html.light .text-teal-300 { color: var(--ink-teal); }
+  html.light .text-teal-200,
+  html.light .text-teal-100 { color: var(--ink-teal-deep); }
+  html.light .text-cyan-400,
+  html.light .text-cyan-300,
+  html.light .text-cyan-200 { color: var(--ink-cyan); }
+  html.light .text-rose-400,
+  html.light .text-rose-300,
+  html.light .text-rose-200,
+  html.light .text-rose-100 { color: var(--ink-rose); }
+  html.light .text-purple-400,
+  html.light .text-purple-300 { color: var(--ink-purple); }
+  html.light .text-purple-200,
+  html.light .text-purple-100 { color: var(--ink-purple-deep); }
+  html.light .text-indigo-300,
+  html.light .text-pink-300 { color: var(--ink-indigo); }
+  html.light .text-red-300,
+  html.light .text-red-400 { color: var(--ink-red); }
+  html.light .text-blue-300,
+  html.light .text-blue-400 { color: var(--ink-blue); }
+
+  html.light .bg-slate-800 { background-color: #e2e8f0; }
+  html.light .bg-slate-900 { background-color: #f1f5f9; }
+  html.light .border-slate-700 { border-color: #cbd5e1; }
+  html.light .hover\:bg-slate-800:hover { background-color: #e2e8f0; }
+  html.light .hover\:text-white:hover { color: var(--ink-strong); }
+
+  html.light .bg-amber-500,
+  html.light .bg-sky-500,
+  html.light .bg-emerald-500,
+  html.light .bg-teal-500 { color: var(--ink-strong); }
+  html.light .bg-rose-500,
+  html.light .bg-purple-500 { color: #ffffff; }
+}
+
+@layer components {
+  html.light .tab-btn.active,
+  html.light .mobile-tab-btn.active {
+    background: rgba(217, 119, 6, 0.14);
+    color: var(--ink-amber);
+    border-color: rgba(217, 119, 6, 0.45);
+  }
+
+  html.light .kbd-key {
+    color: #92400e;
+    background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+    border-color: #cbd5e1;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  }
+
+  html.light .rounded-2xl.border,
+  html.light .rounded-xl.border {
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  }
+
+  html.light .stack-layer-btn span { color: #ffffff; }
+  html.light #lab-status-pill,
+  html.light #lab-route-actions {
+    background-color: rgba(15, 23, 42, 0.92);
+    color: #f8fafc;
+  }
+  html.light #lab-status-pill span,
+  html.light #lab-route-actions button { color: #f8fafc; }
+
+  html.light .radar-lbl { fill: var(--ink-muted); }
+  html.light .radar-ring { stroke: rgba(71, 85, 105, 0.28); }
+  html.light .glossary-tip { color: var(--ink-sky); border-color: #0284c7; }
+  html.light .glossary-tip:hover { color: var(--ink-amber); }
+  html.light #glossary-popover {
+    background-color: #ffffff;
+    border-color: #0284c7;
+    color: var(--ink-strong);
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
+  }
+
+  /* Toast System */
+  .toast-item {
+    pointer-events: auto;
+    padding: 0.625rem 1rem;
+    border-radius: 0.75rem;
+    border-width: 1px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(10px);
+    max-width: min(92vw, 380px);
+  }
+  .toast-success { background: rgba(6, 78, 59, 0.94); border-color: rgba(16, 185, 129, 0.55); color: #d1fae5; }
+  .toast-warn    { background: rgba(120, 53, 15, 0.94); border-color: rgba(245, 158, 11, 0.55); color: #fef3c7; }
+  .toast-error   { background: rgba(136, 19, 55, 0.94); border-color: rgba(244, 63, 94, 0.55); color: #ffe4e6; }
+  .toast-info    { background: rgba(15, 23, 42, 0.95); border-color: rgba(56, 189, 248, 0.5); color: #f1f5f9; }
+
+  html.light .toast-item { box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14); }
+  html.light .toast-success { background: #ecfdf5; border-color: #34d399; color: #065f46; }
+  html.light .toast-warn    { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
+  html.light .toast-error   { background: #fff1f2; border-color: #fb7185; color: #9f1239; }
+  html.light .toast-info    { background: #ffffff; border-color: #38bdf8; color: #0f172a; }
+
+  .kbd-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.15rem 0.45rem;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #fef08a;
+    background: linear-gradient(180deg, #27344d 0%, #1a2335 100%);
+    border: 1px solid #3b4c6b;
+    border-bottom-width: 2px;
+    border-radius: 0.375rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    white-space: nowrap;
+  }
+
+  .pcb-canvas-wrap {
+    background-image: radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.12) 1px, transparent 0);
+    background-size: 20px 20px;
+  }
+
+  #pcb-canvas,
+  #pcb-bug-canvas {
+    touch-action: none;
+    overscroll-behavior: contain;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  /* iPhone Pro Max / Mobile CAD Fullscreen Stage */
+  #lab-cad-stage.lab-fullscreen-active {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    border-radius: 0;
+    border-width: 0;
+    background-color: var(--cad-bg);
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  #lab-cad-stage.lab-fullscreen-active .pcb-canvas-wrap {
+    flex: 1 1 0%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  #lab-cad-stage.lab-fullscreen-active #pcb-canvas {
+    height: 100% !important;
+    flex: 1 1 0%;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+  .scrollbar-thin::-webkit-scrollbar-track { background: var(--cad-scroll-track); }
+  .scrollbar-thin::-webkit-scrollbar-thumb { background: var(--cad-scroll-thumb); border-radius: 9999px; }
+
+  .tab-btn.active { background: rgba(234, 179, 8, 0.14); color: #facc15; border-color: rgba(234, 179, 8, 0.45); }
+  .mobile-tab-btn.active { color: #facc15; background: rgba(234, 179, 8, 0.14); }
+  .mobile-bottom-nav { padding-bottom: max(0.35rem, env(safe-area-inset-bottom)); }
+
+  .view-section { display: none; }
+  .view-section.active { display: block; animation: fadeIn 0.2s ease-out; }
+
+  .sch-net { cursor: pointer; transition: stroke 0.15s, stroke-width 0.15s, filter 0.15s; }
+  .sch-net .net-hit { stroke: transparent !important; stroke-width: 14 !important; fill: none !important; pointer-events: stroke; }
+  .sch-net:hover { filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.8)); }
+  .sch-net.highlighted { stroke: #38bdf8 !important; stroke-width: 3.4 !important; filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.95)); }
+  .sch-net.highlighted .net-junc { fill: #38bdf8 !important; stroke: #38bdf8 !important; }
+
+  .sch-comp { cursor: pointer; transition: opacity 0.15s, filter 0.15s; }
+  .sch-comp:hover { filter: drop-shadow(0 0 5px rgba(250, 204, 21, 0.7)); }
+  .sch-comp.selected rect.comp-hit,
+  .sch-comp.selected .comp-outline { stroke: #facc15 !important; stroke-width: 2.4 !important; }
+
+  .sch-sheet-classic { background-color: #0a1f3d; }
+  .sch-sheet-dark { background-color: #090e18; }
+  .toast-enter { animation: slideUp 0.22s ease-out; }
+}
+
+/* Live Circuit Sandbox electron flow animation */
+@keyframes electronFlow {
+  to { stroke-dashoffset: -52; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Phase 2 (v8.0): Apple HIG Touch Targets & Reduced Motion Accessibility */
+.touch-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* v11.0 Step 3: Precision Engineering Typography & Tabular Numerals */
+.font-mono,
+table,
+th,
+td,
+#header-progress-text,
+#coord-readout,
+#interview-timer-readout {
+  font-variant-numeric: tabular-nums;
+}
+
+/* v12.0 Step 4: Anti-AI-Slop Precision & Light Mode Blueprint Contrast */
+.mobile-bottom-nav {
+  padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
+}
+html.light #tech-diagram-lightbox .bg-cad-panel {
+  background-color: #ffffff;
+  color: var(--ink-strong);
+}
+html.light figure figcaption {
+  color: var(--ink-strong);
+}
+
+/* v13.0 Step 1: iOS Bottom Sheet Safe Area & Compact Mobile Chrome */
+.ios-sheet-panel {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}

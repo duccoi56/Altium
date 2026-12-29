@@ -1,23 +1,22 @@
-# AltiumLab — Ứng dụng Web & iOS PWA Học Altium Designer
+# AltiumLab Academy v11.0 — Precision Engineering Edition
 
-Bộ mã nguồn đã được cấu hình đầy đủ chuẩn **GitHub Pages + iOS Web App (PWA)** để chạy toàn màn hình như ứng dụng gốc trên iPhone và iPad, kèm trọn bộ icon chuẩn Apple.
+Phiên bản đã hoàn tất trọn bộ lộ trình nâng cấp **v7 → v11.0** và vượt qua **4 Cổng kiểm định QA (0 lỗi)**: chuẩn **Vite + Tailwind build-time + iOS Native-feel PWA + CAD Pro + FSRS + Precision Engineering UI**.
 
-## Cấu trúc tệp
-- `index.html` — Ứng dụng AltiumLab hoàn chỉnh (đã tối ưu vùng tai thỏ/Dynamic Island `viewport-fit=cover` và thẻ `apple-mobile-web-app-capable`).
-- `manifest.webmanifest` — Cấu hình ứng dụng PWA (`display: standalone`, tên, màu thanh trạng thái, icon).
-- `sw.js` — Service Worker hỗ trợ lưu đệm (cache) giúp mở nhanh và học ngoại tuyến trên iOS.
-- `apple-touch-icon.png` & `icons/icon-{120,152,167,180,192,512}.png` — Trọn bộ icon nền đầy (opaque) chuẩn iPhone, iPad, iPad Pro và PWA.
-- `favicon.svg` & `favicon.ico` — Icon cho trình duyệt máy tính.
-- `.nojekyll` — Đảm bảo GitHub Pages phục vụ toàn bộ tệp chính xác.
+## Nâng cấp mới trong v11.0 (Precision Engineering Edition)
+- **Bước 1 — Ngân hàng 105 Câu hỏi không thiên lệch:** Cân bằng phân bố đáp án tĩnh A/B/C/D (`27 / 26 / 26 / 26`), loại bỏ dấu hiệu lộ đáp án (`!`), xáo trộn ngẫu nhiên Fisher-Yates khi làm bài, đồng bộ nhãn `7 Trục Năng lực` và `v11.0`.
+- **Bước 2 — Nâng cấp Độ chính xác Vật lý & Sản xuất:**
+  - **EIA-96 1% SMD Decoder:** Hỗ trợ đủ bảng tra 96 mã chuẩn công nghiệp (`01`–`96`) trong `sandbox_sim.js`.
+  - **Buck Converter DCM & ESR Ripple:** Tính dòng ranh giới gián đoạn `I_crit`, cảnh báo chế độ DCM (`mode`), tách riêng gợn áp do tụ `V_ripple_cap` và nội trở `V_ripple_ESR`.
+  - **Microstrip Solder Mask Loading & IPC-2152:** Tính hằng số điện môi hiệu dụng có lớp phủ xanh (`erEffMasked`), trở kháng thực tế sau phủ mask (`z0WithMask`, sụt ~2–4 Ω) và ghi chú chuẩn IPC-2152.
+  - **Xuất gói Gerber 7 lớp `.zip` 1 chạm:** Xuất đủ `.gtl`, `.gbl`, `.gko`, `.gts`, `.gbs`, `.gto`, `.drl` đóng gói trực tiếp bằng bộ nén ZIP thuần JS (IEEE CRC-32) ngay trên trình duyệt, không cần server.
+- **Bước 3 — Giao diện Precision CAD (Loại bỏ AI Slop):** Gỡ bỏ toàn bộ 37 emoji trang trí khỏi UI, thay 95 viền neon phát sáng bằng hệ màu Graphite/Paper chuẩn công cụ CAD, chuẩn hóa bo góc `rounded-xl`, bật `tabular-nums` cho toàn bộ số liệu kỹ thuật.
+- **Bước 4 — Tối ưu Bundle & Trải nghiệm Nhập liệu:** Tách gói `manualChunks` trong Vite giúp entry chunk giảm từ **669.8 kB → 18.1 kB** (0 cảnh báo chunk lớn), tự động precache đủ 11 tệp assets vào `dist/sw.js`, thêm cơ chế giữ focus con trỏ (`preserveActiveInput`) khi nhập máy tính kỹ thuật.
+- **Bước 5 — Kiểm định 4 Cổng QA & Khắc phục Lỗi:** Tự động hóa kiểm thử nội dung, fuzz-test công thức & FSRS (sửa triệt để lỗi tự phục hồi khi thẻ FSRS bị hỏng `NaN`), rà soát UI & kiểm định gói build/SW (33/33 Unit Tests đạt).
 
-## Bước 1: Đưa lên GitHub & bật GitHub Pages
-1. Tạo repository mới trên GitHub (ví dụ `altiumlab`).
-2. Giải nén `altiumlab-github-ios.zip` và tải toàn bộ tệp (kể cả thư mục `icons/` và tệp `.nojekyll`) lên nhánh `main`.
-3. Vào **Settings → Pages → Build and deployment → Source: Deploy from a branch**, chọn nhánh `main` và `/ (root)` → bấm **Save**.
-4. Đợi 1–2 phút để nhận đường dẫn `https://<ten-github>.github.io/altiumlab/`.
-
-## Bước 2: Cài đặt chạy như App trên iOS (iPhone / iPad)
-1. Mở đường dẫn GitHub Pages vừa tạo bằng trình duyệt **Safari** trên iPhone/iPad.
-2. Bấm nút **Chia sẻ (Share)** ở thanh dưới cùng.
-3. Chọn **Thêm vào Màn hình chính (Add to Home Screen)** → bấm **Thêm (Add)**.
-4. Biểu tượng **AltiumLab** màu vàng hổ phách sẽ xuất hiện ngay trên màn hình chính và mở toàn màn hình không thanh địa chỉ.
+## Chạy cục bộ & Triển khai
+```bash
+npm install
+npm test        # Chạy toàn bộ 33 bài Unit Tests (Vitest)
+npm run dev     # Chạy môi trường phát triển
+npm run build   # Biên dịch bản production ra dist/ (kèm dist/sw.js)
+```

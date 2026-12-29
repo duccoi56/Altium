@@ -1,396 +1,46 @@
 <!DOCTYPE html>
 <html lang="vi" class="dark">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="AltiumLab" />
-  <meta name="theme-color" content="#0b0f17" />
-  <title>AltiumLab Academy — Tự học Kỹ thuật Điện tử &amp; Thiết kế Mạch PCB (Zero → Mastery)</title>
-  <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="icon" type="image/x-icon" href="favicon.ico" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png" />
-  <link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png" />
-  <link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
-            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
-          },
-          colors: {
-            cad: {
-              bg: 'var(--cad-bg)',
-              panel: 'var(--cad-panel)',
-              elevated: 'var(--cad-elevated)',
-              border: 'var(--cad-border)',
-              gold: '#eab308',
-              top: '#ef4444',
-              bot: '#3b82f6',
-              silk: '#facc15',
-              mask: '#10b981',
-              keepout: '#ec4899'
-            }
-          }
-        }
-      }
-    };
-  </script>
-  <style>
-    :root {
-      --cad-bg: #0b0f17;
-      --cad-panel: #121824;
-      --cad-elevated: #1a2234;
-      --cad-border: #263248;
-      --cad-text: #e2e8f0;
-      --cad-scroll-track: #0b0f17;
-      --cad-scroll-thumb: #334155;
-    }
-    html.light {
-      --cad-bg: #f1f5f9;
-      --cad-panel: #ffffff;
-      --cad-elevated: #f8fafc;
-      --cad-border: #cbd5e1;
-      --cad-text: #0f172a;
-      --cad-scroll-track: #e2e8f0;
-      --cad-scroll-thumb: #94a3b8;
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    header { padding-top: env(safe-area-inset-top); }
-    html, body {
-      background-color: var(--cad-bg);
-      color: var(--cad-text);
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      overflow-x: hidden;
-      transition: background-color 0.2s ease, color 0.2s ease;
-    }
-    /* High-Contrast Light Mode Overrides */
-    html.light .text-white { color: #0f172a !important; }
-    html.light .text-slate-100, html.light .text-slate-200 { color: #1e293b !important; }
-    html.light .text-slate-300 { color: #334155 !important; }
-    html.light .text-slate-400 { color: #475569 !important; }
-    html.light .text-slate-500 { color: #64748b !important; }
-    html.light .text-amber-400, html.light .text-amber-300 { color: #b45309 !important; }
-    html.light .text-amber-200, html.light .text-amber-100 { color: #78350f !important; }
-    html.light .text-sky-400, html.light .text-sky-300 { color: #0369a1 !important; }
-    html.light .text-sky-200, html.light .text-sky-100 { color: #0c4a6e !important; }
-    html.light .text-emerald-400, html.light .text-emerald-300 { color: #047857 !important; }
-    html.light .text-emerald-200, html.light .text-emerald-100 { color: #065f46 !important; }
-    html.light .text-teal-400, html.light .text-teal-300 { color: #0f766e !important; }
-    html.light .text-teal-200, html.light .text-teal-100 { color: #115e59 !important; }
-    html.light .text-cyan-400, html.light .text-cyan-300, html.light .text-cyan-200 { color: #0e7490 !important; }
-    html.light .text-rose-400, html.light .text-rose-300, html.light .text-rose-200, html.light .text-rose-100 { color: #be123c !important; }
-    html.light .text-purple-400, html.light .text-purple-300 { color: #7e22ce !important; }
-    html.light .text-purple-200, html.light .text-purple-100 { color: #6b21a8 !important; }
-    html.light .text-indigo-300, html.light .text-pink-300 { color: #4338ca !important; }
-    html.light .text-red-300, html.light .text-red-400 { color: #b91c1c !important; }
-    html.light .text-blue-300, html.light .text-blue-400 { color: #1d4ed8 !important; }
-    html.light .bg-slate-800 { background-color: #e2e8f0 !important; }
-    html.light .bg-slate-900 { background-color: #f1f5f9 !important; }
-    html.light .border-slate-700 { border-color: #cbd5e1 !important; }
-    html.light .hover\:bg-slate-800:hover { background-color: #e2e8f0 !important; }
-    html.light .hover\:text-white:hover { color: #0f172a !important; }
-    html.light .tab-btn.active, html.light .mobile-tab-btn.active {
-      background: rgba(217, 119, 6, 0.14);
-      color: #b45309 !important;
-      border-color: rgba(217, 119, 6, 0.45);
-    }
-    html.light .kbd-key {
-      color: #92400e;
-      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
-      border-color: #cbd5e1;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
-    }
-    html.light .rounded-2xl.border, html.light .rounded-xl.border {
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
-    }
-    html.light .stack-layer-btn span { color: #ffffff !important; }
-    html.light #lab-status-pill, html.light #lab-route-actions { background-color: rgba(15, 23, 42, 0.92); color: #f8fafc !important; }
-    html.light #lab-status-pill span, html.light #lab-route-actions button { color: #f8fafc !important; }
-    html.light .bg-amber-500, html.light .bg-sky-500, html.light .bg-emerald-500, html.light .bg-teal-500 { color: #0f172a !important; }
-    html.light .bg-rose-500, html.light .bg-purple-500 { color: #ffffff !important; }
-    html.light .radar-lbl { fill: #334155 !important; }
-    html.light .radar-ring { stroke: rgba(71, 85, 105, 0.28) !important; }
-    html.light .glossary-tip { color: #0369a1 !important; border-color: #0284c7 !important; }
-    html.light .glossary-tip:hover { color: #b45309 !important; }
-    html.light #glossary-popover { background-color: #ffffff; border-color: #0284c7; color: #0f172a; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18); }
-
-    /* Live Circuit Sandbox electron flow animation */
-    @keyframes electronFlow { to { stroke-dashoffset: -52; } }
-
-    /* Toast System */
-    .toast-item {
-      pointer-events: auto;
-      padding: 0.625rem 1rem;
-      border-radius: 0.75rem;
-      border-width: 1px;
-      font-size: 0.8125rem;
-      font-weight: 500;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
-      backdrop-filter: blur(10px);
-      max-width: min(92vw, 380px);
-    }
-    .toast-success { background: rgba(6, 78, 59, 0.94); border-color: rgba(16, 185, 129, 0.55); color: #d1fae5; }
-    .toast-warn    { background: rgba(120, 53, 15, 0.94); border-color: rgba(245, 158, 11, 0.55); color: #fef3c7; }
-    .toast-error   { background: rgba(136, 19, 55, 0.94); border-color: rgba(244, 63, 94, 0.55); color: #ffe4e6; }
-    .toast-info    { background: rgba(15, 23, 42, 0.95); border-color: rgba(56, 189, 248, 0.5);  color: #f1f5f9; }
-    html.light .toast-item { box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14); }
-    html.light .toast-success { background: #ecfdf5; border-color: #34d399; color: #065f46; }
-    html.light .toast-warn    { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
-    html.light .toast-error   { background: #fff1f2; border-color: #fb7185; color: #9f1239; }
-    html.light .toast-info    { background: #ffffff; border-color: #38bdf8; color: #0f172a; }
-
-    .kbd-key {
-      display: inline-flex; align-items: center; justify-content: center;
-      padding: 0.15rem 0.45rem;
-      font-family: 'JetBrains Mono', ui-monospace, monospace;
-      font-size: 0.72rem; font-weight: 600; line-height: 1.2;
-      color: #fef08a;
-      background: linear-gradient(180deg, #27344d 0%, #1a2335 100%);
-      border: 1px solid #3b4c6b; border-bottom-width: 2px; border-radius: 0.375rem;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.4); white-space: nowrap;
-    }
-    .pcb-canvas-wrap {
-      background-image: radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.12) 1px, transparent 0);
-      background-size: 20px 20px;
-    }
-    #pcb-canvas, #pcb-bug-canvas { touch-action: none; -webkit-user-select: none; user-select: none; }
-    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
-    .scrollbar-thin::-webkit-scrollbar-track { background: var(--cad-scroll-track); }
-    .scrollbar-thin::-webkit-scrollbar-thumb { background: var(--cad-scroll-thumb); border-radius: 9999px; }
-    .tab-btn.active { background: rgba(234, 179, 8, 0.14); color: #facc15; border-color: rgba(234, 179, 8, 0.45); }
-    .mobile-tab-btn.active { color: #facc15; background: rgba(234, 179, 8, 0.14); }
-    .mobile-bottom-nav { padding-bottom: max(0.35rem, env(safe-area-inset-bottom)); }
-    .view-section { display: none; }
-    .view-section.active { display: block; animation: fadeIn 0.2s ease-out; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-    .sch-net { cursor: pointer; transition: stroke 0.15s, stroke-width 0.15s, filter 0.15s; }
-    .sch-net .net-hit { stroke: transparent !important; stroke-width: 14 !important; fill: none !important; pointer-events: stroke; }
-    .sch-net:hover { filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.8)); }
-    .sch-net.highlighted { stroke: #38bdf8 !important; stroke-width: 3.4 !important; filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.95)); }
-    .sch-net.highlighted .net-junc { fill: #38bdf8 !important; stroke: #38bdf8 !important; }
-    .sch-comp { cursor: pointer; transition: opacity 0.15s, filter 0.15s; }
-    .sch-comp:hover { filter: drop-shadow(0 0 5px rgba(250, 204, 21, 0.7)); }
-    .sch-comp.selected rect.comp-hit, .sch-comp.selected .comp-outline { stroke: #facc15 !important; stroke-width: 2.4 !important; }
-    .sch-sheet-classic { background-color: #0a1f3d; }
-    .sch-sheet-dark { background-color: #090e18; }
-    .toast-enter { animation: slideUp 0.22s ease-out; }
-    @keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-  </style>
+<head> <meta charset="UTF-8" /> <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" /> <meta name="apple-mobile-web-app-capable" content="yes" /> <meta name="mobile-web-app-capable" content="yes" /> <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" /> <meta name="apple-mobile-web-app-title" content="AltiumLab" /> <meta name="theme-color" content="#0b0f17" /> <title>AltiumLab Academy — Tự học Kỹ thuật Điện tử &amp; Thiết kế Mạch PCB (Zero → Mastery)</title> <link rel="manifest" href="./manifest.webmanifest" /> <link rel="icon" type="image/svg+xml" href="./favicon.svg" /> <link rel="icon" type="image/x-icon" href="./favicon.ico" /> <link rel="apple-touch-icon" href="./apple-touch-icon.png" /> <link rel="apple-touch-icon" sizes="120x120" href="./icons/icon-120.png" /> <link rel="apple-touch-icon" sizes="152x152" href="./icons/icon-152.png" /> <link rel="apple-touch-icon" sizes="167x167" href="./icons/icon-167.png" /> <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
 </head>
-<body class="min-h-screen flex flex-col bg-cad-bg text-slate-200 selection:bg-amber-500/30 selection:text-amber-200">
-
-  <!-- Top Navigation Bar -->
-  <header class="sticky top-0 z-40 border-b border-cad-border bg-cad-panel shadow-sm">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center justify-between gap-2 sm:gap-3">
-      <button id="brand-home-btn" type="button" class="flex items-center gap-2 sm:gap-2.5 shrink-0 text-left group cursor-pointer focus:outline-none rounded-lg p-1 -ml-1 transition hover:opacity-90" title="Về trang chủ (Lộ trình)" aria-label="AltiumLab - Về trang chủ">
-        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/20 text-slate-950 font-bold group-hover:scale-105 transition-transform">
-          <i data-lucide="cpu" class="w-4 h-4 sm:w-5 sm:h-5"></i>
-        </div>
-        <div>
-          <div class="flex items-center gap-1.5 sm:gap-2">
-            <span class="font-bold text-base sm:text-lg tracking-tight text-white group-hover:text-amber-400 transition-colors">AltiumLab</span>
-            <span class="hidden sm:inline-block text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">Academy v7</span>
-          </div>
-          <p class="hidden 2xl:block text-[11px] text-slate-400 -mt-0.5">Kỹ thuật Điện tử &amp; Thiết kế PCB (Mất gốc → Senior)</p>
-        </div>
-      </button>
-
-      <!-- Desktop Navigation -->
-      <nav id="desktop-nav" class="hidden lg:flex items-center gap-0.5 xl:gap-1" aria-label="Điều hướng chính">
-        <button data-view="curriculum" class="tab-btn active flex items-center gap-1.5 px-2 xl:px-2.5 py-2 rounded-lg text-xs font-medium border border-transparent text-slate-300 hover:text-white hover:bg-cad-elevated transition whitespace-nowrap">
-          <i data-lucide="book-open" class="w-4 h-4"></i><span>Lộ trình</span>
-        </button>
-        <button data-view="schematic" class="tab-btn flex items-center gap-1.5 px-2 xl:px-2.5 py-2 rounded-lg text-xs font-medium border border-transparent text-slate-300 hover:text-white hover:bg-cad-elevated transition whitespace-nowrap">
-          <i data-lucide="git-branch" class="w-4 h-4"></i><span>Mạch &amp; Lý thuyết</span>
-        </button>
-        <button data-view="lab" class="tab-btn flex items-center gap-1.5 px-2 xl:px-2.5 py-2 rounded-lg text-xs font-medium border border-transparent text-slate-300 hover:text-white hover:bg-cad-elevated transition whitespace-nowrap">
-          <i data-lucide="circuit-board" class="w-4 h-4"></i><span>Phòng Lab PCB</span>
-        </button>
-        <button data-view="calculators" class="tab-btn flex items-center gap-1.5 px-2 xl:px-2.5 py-2 rounded-lg text-xs font-medium border border-transparent text-slate-300 hover:text-white hover:bg-cad-elevated transition whitespace-nowrap">
-          <i data-lucide="calculator" class="w-4 h-4"></i><span>Tính toán</span>
-        </button>
-        <button data-view="shortcuts" class="tab-btn flex items-center gap-1.5 px-2 xl:px-2.5 py-2 rounded-lg text-xs font-medium border border-transparent text-slate-300 hover:text-white hover:bg-cad-elevated transition whitespace-nowrap">
-          <i data-lucide="keyboard" class="w-4 h-4"></i><span>Phím tắt</span>
-        </button>
-        <button data-view="quiz" class="tab-btn flex items-center gap-1.5 px-2 xl:px-2.5 py-2 rounded-lg text-xs font-medium border border-transparent text-slate-300 hover:text-white hover:bg-cad-elevated transition whitespace-nowrap">
-          <i data-lucide="award" class="w-4 h-4"></i><span>Đánh giá</span>
-        </button>
-      </nav>
-
-      <!-- Global Search, Theme Toggle & Progress Dashboard Button -->
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btn-global-search" type="button" class="px-2 py-1.5 sm:py-2 rounded-lg border border-cad-border bg-cad-elevated hover:border-sky-400 text-slate-200 text-xs font-medium flex items-center gap-1.5 transition" title="Tìm kiếm nhanh toàn bộ ứng dụng (Ctrl+K)" aria-label="Tìm kiếm nhanh (Ctrl+K)">
-          <i data-lucide="search" class="w-4 h-4 text-sky-400"></i>
-          <kbd class="kbd-key hidden xl:inline-flex">Ctrl+K</kbd>
-        </button>
-        <button id="theme-toggle-btn" type="button" class="px-2 py-1.5 sm:py-2 rounded-lg border border-cad-border bg-cad-elevated hover:bg-slate-800 text-slate-200 text-xs font-medium flex items-center gap-1.5 transition" title="Chuyển giao diện Sáng / Tối" aria-label="Chuyển giao diện Sáng / Tối">
-          <i id="theme-toggle-icon" data-lucide="sun" class="w-4 h-4 text-amber-400"></i>
-          <span id="theme-toggle-label" class="hidden sm:inline lg:hidden xl:inline whitespace-nowrap">Sáng</span>
-        </button>
-        <button id="btn-open-profile-modal" type="button" class="flex items-center gap-2 bg-cad-elevated hover:border-amber-400 border border-cad-border rounded-lg px-2.5 py-1 sm:py-1.5 shrink-0 transition text-left" title="Mở Bảng Hồ sơ Kỹ sư &amp; Tổng hợp Tiến độ" aria-label="Hồ sơ Kỹ sư">
-          <div class="text-right whitespace-nowrap">
-            <div class="hidden sm:block text-[10px] uppercase tracking-wider text-slate-400 font-semibold leading-tight">Hồ sơ</div>
-            <div id="header-progress-text" class="text-[11px] sm:text-xs font-mono font-bold text-amber-400 whitespace-nowrap">0% • 0 XP</div>
-          </div>
-          <div class="w-10 sm:w-12 h-2 rounded-full bg-slate-800 overflow-hidden shrink-0">
-            <div id="header-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
-          </div>
-        </button>
+<body class="min-h-screen flex flex-col bg-cad-bg text-slate-200 selection:bg-amber-500/30 selection:text-amber-200"> <!-- Top Navigation Bar --> <header class="sticky top-0 z-40 border-b border-cad-border bg-cad-panel shadow-sm"> <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center justify-between gap-2 sm:gap-3"> <button id="brand-home-btn" type="button" class="flex items-center gap-2 sm:gap-2.5 shrink-0 text-left group cursor-pointer focus:outline-none rounded-lg p-1 -ml-1 transition hover:opacity-90" title="Về trang chủ (Lộ trình)" aria-label="AltiumLab - Về trang chủ"> <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-amber-500 flex items-center justify-center text-slate-950 font-bold group-hover:scale-105 transition-transform"> <i data-lucide="cpu" class="w-4 h-4 sm:w-5 sm:h-5"></i> </div> <div> <div class="flex items-center gap-1.5 sm:gap-2"> <span class="font-bold text-base sm:text-lg tracking-tight text-white group-hover:text-amber-400 transition-colors">AltiumLab</span> <span class="hidden sm:inline-block text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-cad-border">Academy v13.0</span> </div> <p class="hidden 2xl:block text-[11px] text-slate-400 -mt-0.5">Kỹ thuật Điện tử &amp; Thiết kế PCB (Mất gốc → Senior)</p> </div> </button> <!-- Desktop Navigation --> <nav id="desktop-nav" class="hidden lg:flex items-center gap-0.5 xl:gap-1" aria-label="Điều hướng chính"> <button data-view="curriculum" class="tab-btn active flex items-center gap-1.5 px-2 xl:px-2.5 py-2 rounded-lg text-xs font-medium border border-transparent text-slate-300 hover:text-white hover:bg-cad-elevated transition whitespace-nowrap"> <i data-lucide="book-open" class="w-4 h-4"></i><span>Lộ trình</span> </button> <button data-view="schematic" class="tab-btn flex items-center gap-1.5 px-2 xl:px-2.5 py-2 rounded-lg text-xs font-medium border border-transparent text-slate-300 hover:text-white hover:bg-cad-elevated transition whitespace-nowrap"> <i data-lucide="git-branch" class="w-4 h-4"></i><span>Mạch &amp; Lý thuyết</span> </button> <button data-view="lab" class="tab-btn flex items-center gap-1.5 px-2 xl:px-2.5 py-2 rounded-lg text-xs font-medium border border-transparent text-slate-300 hover:text-white hover:bg-cad-elevated transition whitespace-nowrap"> <i data-lucide="circuit-board" class="w-4 h-4"></i><span>Phòng Lab PCB</span> </button> <button data-view="calculators" class="tab-btn flex items-center gap-1.5 px-2 xl:px-2.5 py-2 rounded-lg text-xs font-medium border border-transparent text-slate-300 hover:text-white hover:bg-cad-elevated transition whitespace-nowrap"> <i data-lucide="calculator" class="w-4 h-4"></i><span>Tính toán</span> </button> <button data-view="shortcuts" class="tab-btn flex items-center gap-1.5 px-2 xl:px-2.5 py-2 rounded-lg text-xs font-medium border border-transparent text-slate-300 hover:text-white hover:bg-cad-elevated transition whitespace-nowrap"> <i data-lucide="keyboard" class="w-4 h-4"></i><span>Phím tắt</span> </button> <button data-view="quiz" class="tab-btn flex items-center gap-1.5 px-2 xl:px-2.5 py-2 rounded-lg text-xs font-medium border border-transparent text-slate-300 hover:text-white hover:bg-cad-elevated transition whitespace-nowrap"> <i data-lucide="award" class="w-4 h-4"></i><span>Đánh giá</span> </button> </nav> <!-- Global Search, Theme Toggle & Progress Dashboard Button --> <div class="flex items-center gap-1.5 shrink-0"> <button id="btn-global-search" type="button" class="px-2 py-1.5 sm:py-2 rounded-lg border border-cad-border bg-cad-elevated hover:border-sky-400 text-slate-200 text-xs font-medium flex items-center gap-1.5 transition" title="Tìm kiếm nhanh toàn bộ ứng dụng (Ctrl+K)" aria-label="Tìm kiếm nhanh (Ctrl+K)"> <i data-lucide="search" class="w-4 h-4 text-sky-400"></i> <kbd class="kbd-key hidden xl:inline-flex">Ctrl+K</kbd> </button> <button id="btn-mobile-settings" type="button" class="lg:hidden px-2.5 py-2 rounded-lg border border-cad-border bg-cad-elevated hover:border-amber-400 text-slate-200 text-xs font-medium flex items-center gap-1 transition" title="Cài đặt nhanh & Phím tắt" aria-label="Cài đặt nhanh"> <i data-lucide="sliders-horizontal" class="w-4 h-4 text-amber-400"></i> </button> <button id="btn-eda-mode" type="button" class="hidden lg:flex px-2 py-1.5 sm:py-2 rounded-lg border border-cad-border bg-cad-elevated hover:border-purple-400 text-purple-300 text-[11px] font-mono font-bold items-center gap-1 transition" title="Chuyển chế độ học Altium / KiCad / Song song" aria-label="Chế độ EDA"> <span id="eda-mode-label">Altium+KiCad</span> </button> <button id="btn-sound-toggle" type="button" class="hidden lg:flex px-2 py-1.5 sm:py-2 rounded-lg border border-cad-border bg-cad-elevated hover:border-emerald-400 text-slate-200 text-xs font-medium items-center gap-1 transition" title="Bật / Tắt âm thanh & rung phản hồi" aria-label="Bật hoặc tắt âm thanh phản hồi" aria-pressed="true"> <i id="sound-toggle-icon" data-lucide="volume-2" class="w-4 h-4 text-emerald-400"></i> </button> <button id="theme-toggle-btn" type="button" class="hidden lg:flex px-2 py-1.5 sm:py-2 rounded-lg border border-cad-border bg-cad-elevated hover:bg-slate-800 text-slate-200 text-xs font-medium items-center gap-1.5 transition" title="Chuyển giao diện Sáng / Tối" aria-label="Chuyển giao diện Sáng / Tối"> <i id="theme-toggle-icon" data-lucide="sun" class="w-4 h-4 text-amber-400"></i> <span id="theme-toggle-label" class="hidden sm:inline lg:hidden xl:inline whitespace-nowrap">Sáng</span> </button> <button id="btn-open-profile-modal" type="button" class="flex items-center gap-2 bg-cad-elevated hover:border-amber-400 border border-cad-border rounded-lg px-2.5 py-1 sm:py-1.5 shrink-0 transition text-left" title="Mở Bảng Hồ sơ Kỹ sư &amp; Tổng hợp Tiến độ" aria-label="Hồ sơ Kỹ sư"> <div class="text-right whitespace-nowrap"> <div class="hidden sm:block text-[10px] uppercase tracking-wider text-slate-400 font-semibold leading-tight">Hồ sơ</div> <div id="header-progress-text" class="text-[11px] sm:text-xs font-mono font-bold text-amber-400 whitespace-nowrap">0% • 0 XP</div> </div> <div class="w-10 sm:w-12 h-2 rounded-full bg-slate-800 overflow-hidden shrink-0"> <div id="header-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all duration-300" style="width: 0%"></div> </div> </button> </div> </div> </header> <!-- iOS-Style Fixed Bottom Tab Bar (< lg) --> <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-cad-border bg-cad-panel/95 backdrop-blur-md mobile-bottom-nav" aria-label="Điều hướng di động"> <div class="grid grid-cols-5 gap-1 px-2 pt-1.5 max-w-2xl mx-auto"> <button type="button" data-view="curriculum" class="mobile-tab-btn tab-btn active flex flex-col items-center justify-center gap-0.5 min-h-[46px] py-1.5 rounded-xl text-[11px] font-medium text-slate-400 transition"> <i data-lucide="book-open" class="w-4 h-4"></i><span class="truncate">Lộ trình</span> </button> <button type="button" data-view="schematic" class="mobile-tab-btn tab-btn flex flex-col items-center justify-center gap-0.5 min-h-[46px] py-1.5 rounded-xl text-[11px] font-medium text-slate-400 transition"> <i data-lucide="git-branch" class="w-4 h-4"></i><span class="truncate">Mạch</span> </button> <button type="button" data-view="lab" class="mobile-tab-btn tab-btn flex flex-col items-center justify-center gap-0.5 min-h-[46px] py-1.5 rounded-xl text-[11px] font-medium text-slate-400 transition"> <i data-lucide="circuit-board" class="w-4 h-4"></i><span class="truncate">Lab PCB</span> </button> <button type="button" data-view="calculators" class="mobile-tab-btn tab-btn flex flex-col items-center justify-center gap-0.5 min-h-[46px] py-1.5 rounded-xl text-[11px] font-medium text-slate-400 transition"> <i data-lucide="calculator" class="w-4 h-4"></i><span class="truncate">Tính toán</span> </button> <button type="button" data-view="quiz" class="mobile-tab-btn tab-btn flex flex-col items-center justify-center gap-0.5 min-h-[46px] py-1.5 rounded-xl text-[11px] font-medium text-slate-400 transition"> <i data-lucide="award" class="w-4 h-4"></i><span class="truncate">Đánh giá</span> </button> </div> </nav> <!-- Main Workspace --> <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-6 pb-24 lg:pb-8"> <section id="view-curriculum" class="view-section active space-y-5"></section> <section id="view-schematic" class="view-section space-y-5"></section> <section id="view-lab" class="view-section space-y-4"></section> <section id="view-calculators" class="view-section space-y-5"></section> <section id="view-shortcuts" class="view-section space-y-5"></section> <section id="view-quiz" class="view-section space-y-5"></section> </main> <!-- Footer --> <footer class="border-t border-cad-border bg-cad-panel/60 py-4 px-4 mb-14 lg:mb-0 text-xs text-slate-400"> <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3"> <div><strong>AltiumLab Academy v13.0</strong> — Lộ trình Tự học Kỹ thuật Điện tử &amp; Thiết kế Mạch PCB từ Mất gốc đến Senior (100% Offline PWA).</div> <div class="flex flex-wrap items-center gap-2"> <button type="button" id="btn-open-backup-modal" class="px-3 py-1.5 rounded-lg border border-cad-border bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 font-semibold transition"> Sao lưu / Khôi phục JSON
+        </button> <button type="button" id="btn-open-reset-modal" class="px-3 py-1.5 rounded-lg border border-cad-border bg-cad-bg hover:border-rose-500/50 hover:text-rose-300 transition"> Đặt lại tiến độ
+        </button> </div> </div> </footer> <!-- iOS Quick Settings Bottom Sheet (Thumb-Zone Controls for iPhone Pro Max) -->
+<div id="ios-quick-settings-sheet" role="dialog" aria-modal="true" aria-label="Cài đặt nhanh" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end justify-center">
+  <div class="ios-sheet-panel w-full max-w-lg rounded-t-2xl border-t border-x border-cad-border bg-cad-panel p-4 space-y-3 shadow-2xl">
+    <div class="w-10 h-1 rounded-full bg-slate-600/70 mx-auto"></div>
+    <div class="flex items-center justify-between gap-2 pb-1 border-b border-cad-border">
+      <div>
+        <div class="text-[10px] font-mono uppercase tracking-wider text-amber-400">AltiumLab iOS Quick Controls</div>
+        <h3 class="text-sm font-bold text-white">Cài đặt nhanh &amp; Tiện ích</h3>
       </div>
+      <button type="button" id="btn-close-qs-sheet" aria-label="Đóng cài đặt nhanh" class="w-9 h-9 rounded-lg bg-cad-elevated text-slate-300 hover:text-white font-mono text-base flex items-center justify-center">&times;</button>
     </div>
-  </header>
-
-  <!-- iOS-Style Fixed Bottom Tab Bar (< lg) -->
-  <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-cad-border bg-cad-panel mobile-bottom-nav" aria-label="Điều hướng di động">
-    <div class="grid grid-cols-6 gap-0.5 px-1.5 pt-1.5 max-w-2xl mx-auto">
-      <button type="button" data-view="curriculum" class="mobile-tab-btn tab-btn active flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-[10px] font-medium text-slate-400 transition">
-        <i data-lucide="book-open" class="w-4 h-4"></i><span class="truncate">Lộ trình</span>
+    <div class="grid grid-cols-2 gap-2 text-xs">
+      <button type="button" id="qs-theme-btn" class="min-h-[48px] px-3 py-2.5 rounded-xl border border-cad-border bg-cad-bg text-left flex items-center gap-2.5 text-slate-200 font-semibold">
+        <i data-lucide="sun" class="w-4 h-4 text-amber-400 shrink-0"></i>
+        <div class="min-w-0"><div class="truncate">Giao diện</div><div id="qs-theme-val" class="text-[10px] font-mono text-slate-400">Chế độ Tối</div></div>
       </button>
-      <button type="button" data-view="schematic" class="mobile-tab-btn tab-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-[10px] font-medium text-slate-400 transition">
-        <i data-lucide="git-branch" class="w-4 h-4"></i><span class="truncate">Mạch</span>
+      <button type="button" id="qs-sound-btn" class="min-h-[48px] px-3 py-2.5 rounded-xl border border-cad-border bg-cad-bg text-left flex items-center gap-2.5 text-slate-200 font-semibold">
+        <i data-lucide="volume-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+        <div class="min-w-0"><div class="truncate">Âm thanh</div><div id="qs-sound-val" class="text-[10px] font-mono text-emerald-400">Đang BẬT</div></div>
       </button>
-      <button type="button" data-view="lab" class="mobile-tab-btn tab-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-[10px] font-medium text-slate-400 transition">
-        <i data-lucide="circuit-board" class="w-4 h-4"></i><span class="truncate">Lab PCB</span>
+      <button type="button" id="qs-eda-btn" class="min-h-[48px] px-3 py-2.5 rounded-xl border border-cad-border bg-cad-bg text-left flex items-center gap-2.5 text-slate-200 font-semibold">
+        <i data-lucide="cpu" class="w-4 h-4 text-purple-400 shrink-0"></i>
+        <div class="min-w-0"><div class="truncate">Phần mềm EDA</div><div id="qs-eda-val" class="text-[10px] font-mono text-purple-300">Altium+KiCad</div></div>
       </button>
-      <button type="button" data-view="calculators" class="mobile-tab-btn tab-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-[10px] font-medium text-slate-400 transition">
-        <i data-lucide="calculator" class="w-4 h-4"></i><span class="truncate">Tính toán</span>
-      </button>
-      <button type="button" data-view="shortcuts" class="mobile-tab-btn tab-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-[10px] font-medium text-slate-400 transition">
-        <i data-lucide="keyboard" class="w-4 h-4"></i><span class="truncate">Phím tắt</span>
-      </button>
-      <button type="button" data-view="quiz" class="mobile-tab-btn tab-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-[10px] font-medium text-slate-400 transition">
-        <i data-lucide="award" class="w-4 h-4"></i><span class="truncate">Đánh giá</span>
+      <button type="button" id="qs-shortcuts-btn" class="min-h-[48px] px-3 py-2.5 rounded-xl border border-cad-border bg-cad-bg text-left flex items-center gap-2.5 text-slate-200 font-semibold">
+        <i data-lucide="keyboard" class="w-4 h-4 text-sky-400 shrink-0"></i>
+        <div class="min-w-0"><div class="truncate">Phím tắt</div><div class="text-[10px] font-mono text-slate-400">Luyện Altium/KiCad</div></div>
       </button>
     </div>
-  </nav>
-
-  <!-- Main Workspace -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-6 pb-24 lg:pb-8">
-    <section id="view-curriculum" class="view-section active space-y-5"></section>
-    <section id="view-schematic" class="view-section space-y-5"></section>
-    <section id="view-lab" class="view-section space-y-4"></section>
-    <section id="view-calculators" class="view-section space-y-5"></section>
-    <section id="view-shortcuts" class="view-section space-y-5"></section>
-    <section id="view-quiz" class="view-section space-y-5"></section>
-  </main>
-
-  <!-- Footer -->
-  <footer class="border-t border-cad-border bg-cad-panel/60 py-4 px-4 mb-14 lg:mb-0 text-xs text-slate-400">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-      <div><strong>AltiumLab Academy v7</strong> — Lộ trình Tự học Kỹ thuật Điện tử &amp; Thiết kế Mạch PCB từ Mất gốc đến Senior (Offline PWA).</div>
-      <div class="flex flex-wrap items-center gap-2">
-        <button type="button" id="btn-open-backup-modal" class="px-3 py-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 font-semibold transition">
-          Sao lưu / Khôi phục JSON
-        </button>
-        <button type="button" id="btn-open-reset-modal" class="px-3 py-1.5 rounded-lg border border-cad-border bg-cad-bg hover:border-rose-500/50 hover:text-rose-300 transition">
-          Đặt lại tiến độ
-        </button>
-      </div>
-    </div>
-  </footer>
-
-  <!-- Toast Notification Stack (Top-Right below sticky Header, never overlaps Footer or Mobile Bottom Nav) -->
-  <div id="toast-container" class="fixed top-16 right-3 sm:right-4 z-50 flex flex-col items-end gap-2 pointer-events-none"></div>
-
-  <!-- Floating Inline Glossary Tooltip Popover -->
-  <div id="glossary-popover" role="dialog" aria-live="polite" class="hidden fixed z-50 rounded-xl border border-sky-500/60 bg-slate-950/95 backdrop-blur-md p-3.5 shadow-2xl text-xs">
-    <div class="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-cad-border">
-      <div class="flex items-center gap-1.5 font-mono font-bold text-sky-400">
-        <span>📖</span>
-        <span id="glossary-popover-title">Thuật ngữ</span>
-      </div>
-      <button type="button" id="glossary-popover-close" aria-label="Đóng giải thích" class="px-1.5 py-0.5 rounded bg-cad-elevated text-slate-400 hover:text-white text-[11px] font-mono">✕</button>
-    </div>
-    <p id="glossary-popover-body" class="text-slate-200 leading-relaxed"></p>
+    <button type="button" id="qs-backup-btn" class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-cad-border bg-cad-elevated text-sky-300 font-semibold text-xs flex items-center justify-center gap-2">
+      <i data-lucide="hard-drive-download" class="w-4 h-4"></i><span>Sao lưu / Khôi phục Tiến độ JSON</span>
+    </button>
   </div>
-
-  <!-- Global Quick Search Modal (Ctrl+K) -->
-  <div id="global-search-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-start justify-center p-4 pt-16 sm:pt-24">
-    <div class="w-full max-w-xl rounded-2xl border border-cad-border bg-cad-panel shadow-2xl overflow-hidden">
-      <div class="p-3.5 border-b border-cad-border flex items-center gap-2.5">
-        <i data-lucide="search" class="w-4 h-4 text-sky-400 shrink-0"></i>
-        <input id="global-search-input" type="text" placeholder="Tìm nhanh: Chặng 16B RF, Bode, RS-485, Creepage, Worst-Case, KiCad..." class="flex-1 bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none" />
-        <button type="button" id="btn-close-search" class="px-2 py-1 rounded bg-cad-elevated text-slate-400 hover:text-white text-xs font-mono">ESC</button>
-      </div>
-      <div id="global-search-results" class="max-h-80 overflow-y-auto scrollbar-thin divide-y divide-cad-border text-xs"></div>
-    </div>
-  </div>
-
-  <!-- Engineer Mastery Profile Dashboard Modal -->
-  <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-2xl border border-cad-border bg-cad-panel p-5 space-y-4 shadow-2xl text-xs">
-      <div class="flex items-start justify-between gap-2 border-b border-cad-border pb-3">
-        <div>
-          <div class="font-mono uppercase text-amber-400">Hồ sơ Năng lực Kỹ sư Phần cứng • AltiumLab v7</div>
-          <h3 id="profile-rank-title" class="text-lg font-bold text-white mt-0.5">Khởi đầu từ Zero</h3>
-        </div>
-        <button type="button" id="btn-close-profile" class="px-2 py-1 rounded bg-cad-elevated text-slate-400 hover:text-white font-mono">✕</button>
-      </div>
-      <div id="profile-dashboard-body" class="space-y-4"></div>
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-cad-border">
-        <span class="text-[11px] text-slate-400 font-mono">Xuất báo cáo tổng hợp tiến độ tự học (.md)</span>
-        <div class="flex gap-2">
-          <button type="button" id="btn-export-profile-md" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition">Tải Báo cáo Hồ sơ (.md)</button>
-          <button type="button" id="btn-close-profile-footer" class="px-3.5 py-2 rounded-xl border border-cad-border bg-cad-elevated text-slate-200 hover:text-white font-semibold">Đóng</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Backup / Restore JSON Progress Modal (iOS Safari PWA Safe) -->
-  <div id="backup-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-lg rounded-2xl border border-cad-border bg-cad-panel p-5 space-y-4 shadow-2xl text-xs">
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <div class="font-mono uppercase text-sky-400">Bảo vệ Tiến độ Offline / iOS PWA</div>
-          <h3 class="text-base font-bold text-white mt-0.5">Sao lưu &amp; Khôi phục Tiến độ học (JSON)</h3>
-        </div>
-        <button type="button" id="btn-close-backup" class="px-2 py-1 rounded bg-cad-elevated text-slate-400 hover:text-white font-mono">✕</button>
-      </div>
-      <p class="text-slate-300 leading-relaxed">Tải tệp JSON sao lưu tiến độ 30 chặng, 10 Thử thách Thiết kế, 5 bản vẽ PCB, hàng đợi SRS, Radar và kỷ lục Quiz để chuyển sang thiết bị khác hoặc tránh iOS xóa bộ nhớ đệm.</p>
-      <div class="flex flex-wrap gap-2">
-        <button type="button" id="btn-download-backup" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold transition">Tải tệp Sao lưu (.json)</button>
-        <label class="px-3.5 py-2 rounded-xl border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-bold cursor-pointer transition">
-          Chọn tệp .json để Khôi phục
-          <input id="backup-file-input" type="file" accept=".json,application/json" class="hidden" />
-        </label>
-      </div>
-      <div class="space-y-1.5 pt-2 border-t border-cad-border">
-        <label for="backup-json-textarea" class="text-slate-400 block">Hoặc dán trực tiếp nội dung JSON sao lưu vào đây:</label>
-        <textarea id="backup-json-textarea" rows="3" placeholder='{"schemaVersion": 7, ...}' class="w-full p-2.5 rounded-xl bg-cad-bg border border-cad-border font-mono text-[11px] text-slate-200 focus:outline-none focus:border-sky-400"></textarea>
-        <div class="flex justify-end">
-          <button type="button" id="btn-restore-backup-text" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition">Khôi phục từ văn bản JSON</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Reset Progress Confirmation Modal -->
-  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-2xl border border-cad-border bg-cad-panel p-5 space-y-4 shadow-2xl">
-      <div class="space-y-1">
-        <div class="text-xs font-mono uppercase text-rose-400">Xác nhận đặt lại dữ liệu</div>
-        <h3 class="text-base font-bold text-white">Xóa toàn bộ tiến độ học tập?</h3>
-        <p class="text-xs text-slate-300 leading-relaxed">Hành động này sẽ đặt lại tiến độ 30 chặng (5 Cấp độ), 5 Dự án Capstone, 6 Thực hành 300k, 10 Thử thách Thiết kế, 5 bản vẽ PCB, hàng đợi SRS, biểu đồ Radar và kỷ lục Quiz về 0.</p>
-      </div>
-      <div class="flex items-center justify-end gap-2">
-        <button type="button" id="btn-cancel-reset" class="px-3.5 py-2 rounded-xl border border-cad-border bg-cad-elevated text-xs font-semibold text-slate-200 hover:text-white">Hủy bỏ</button>
-        <button type="button" id="btn-confirm-reset" class="px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-xs font-bold text-white">Xác nhận đặt lại</button>
-      </div>
-    </div>
-  </div>
-
-  <script type="module" src="./js/main.js"></script>
+</div>
+<!-- Toast Notification Stack --> <div id="toast-container" class="fixed top-16 right-3 sm:right-4 z-50 flex flex-col items-end gap-2 pointer-events-none"></div> <!-- Floating Inline Glossary Tooltip Popover --> <div id="glossary-popover" role="dialog" aria-live="polite" class="hidden fixed z-50 rounded-xl border border-cad-border bg-slate-950/95 backdrop-blur-md p-3.5 shadow-2xl text-xs"> <div class="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-cad-border"> <div class="flex items-center gap-1.5 font-mono font-bold text-sky-400"> <span id="glossary-popover-title">Thuật ngữ</span> </div> <button type="button" id="glossary-popover-close" aria-label="Đóng giải thích" class="px-1.5 py-0.5 rounded bg-cad-elevated text-slate-400 hover:text-white text-[11px] font-mono">&times;</button> </div> <p id="glossary-popover-body" class="text-slate-200 leading-relaxed"></p> </div> <!-- Global Quick Search Modal (Ctrl+K) --> <div id="global-search-modal" role="dialog" aria-modal="true" aria-label="Tìm kiếm nhanh" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-start justify-center p-4 pt-16 sm:pt-24"> <div class="w-full max-w-xl rounded-xl border border-cad-border bg-cad-panel shadow-2xl overflow-hidden"> <div class="p-3.5 border-b border-cad-border flex items-center gap-2.5"> <i data-lucide="search" class="w-4 h-4 text-sky-400 shrink-0"></i> <input id="global-search-input" type="text" placeholder="Tìm nhanh: Atlas Tombstone, Power-Path, TVS, RS-485, Grounding, KiCad..." class="flex-1 bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none" /> <button type="button" id="btn-close-search" class="px-2 py-1 rounded bg-cad-elevated text-slate-400 hover:text-white text-xs font-mono">ESC</button> </div> <div id="global-search-results" class="max-h-80 overflow-y-auto scrollbar-thin divide-y divide-cad-border text-xs"></div> </div> </div> <!-- Engineer Mastery Profile Dashboard Modal --> <div id="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-rank-title" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"> <div class="w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-xl border border-cad-border bg-cad-panel p-5 space-y-4 shadow-2xl text-xs"> <div class="flex items-start justify-between gap-2 border-b border-cad-border pb-3"> <div> <div class="font-mono uppercase text-amber-400">Hồ sơ Năng lực Kỹ sư Phần cứng • AltiumLab v13.0</div> <h3 id="profile-rank-title" class="text-lg font-bold text-white mt-0.5">Khởi đầu từ Zero</h3> </div> <button type="button" id="btn-close-profile" class="px-2 py-1 rounded bg-cad-elevated text-slate-400 hover:text-white font-mono">&times;</button> </div> <div id="profile-dashboard-body" class="space-y-4"></div> <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-cad-border"> <span class="text-[11px] text-slate-400 font-mono">Xuất báo cáo tổng hợp tiến độ tự học (.md)</span> <div class="flex gap-2"> <button type="button" id="btn-export-profile-pdf" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold transition">Xuất Portfolio PDF / In</button> <button type="button" id="btn-export-profile-md" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition">Tải Báo cáo Hồ sơ (.md)</button> <button type="button" id="btn-close-profile-footer" class="px-3.5 py-2 rounded-xl border border-cad-border bg-cad-elevated text-slate-200 hover:text-white font-semibold">Đóng</button> </div> </div> </div> </div> <!-- Backup / Restore JSON Progress Modal (iOS Safari PWA Safe) --> <div id="backup-modal" role="dialog" aria-modal="true" aria-label="Sao lưu và đồng bộ tiến độ" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"> <div class="w-full max-w-lg rounded-xl border border-cad-border bg-cad-panel p-5 space-y-4 shadow-2xl text-xs"> <div class="flex items-start justify-between gap-2"> <div> <div class="font-mono uppercase text-sky-400">Bảo vệ Tiến độ Offline / iOS PWA</div> <h3 class="text-base font-bold text-white mt-0.5">Sao lưu &amp; Khôi phục Tiến độ học (JSON)</h3> </div> <button type="button" id="btn-close-backup" class="px-2 py-1 rounded bg-cad-elevated text-slate-400 hover:text-white font-mono">&times;</button> </div> <p class="text-slate-300 leading-relaxed">Tải tệp JSON sao lưu tiến độ 30 chặng, 10 Thử thách Thiết kế, 6 màn Lab PCB, hàng đợi SRS, Radar và kỷ lục Quiz để chuyển sang thiết bị khác hoặc tránh iOS xóa bộ nhớ đệm.</p> <div class="flex flex-wrap gap-2"> <button type="button" id="btn-download-backup" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold transition">Tải tệp Sao lưu (.json)</button> <label class="px-3.5 py-2 rounded-xl border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-bold cursor-pointer transition"> Chọn tệp .json để Khôi phục
+          <input id="backup-file-input" type="file" accept=".json,application/json" class="hidden" /> </label> </div> <div class="space-y-1.5 pt-2 border-t border-cad-border"> <label for="backup-json-textarea" class="text-slate-400 block">Hoặc dán trực tiếp nội dung JSON sao lưu vào đây:</label> <textarea id="backup-json-textarea" rows="3" placeholder='{"schemaVersion": 7, ...}' class="w-full p-2.5 rounded-xl bg-cad-bg border border-cad-border font-mono text-[11px] text-slate-200 focus:outline-none focus:border-sky-400"></textarea> <div class="flex justify-end"> <button type="button" id="btn-restore-backup-text" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition">Khôi phục từ văn bản JSON</button> </div> </div> <div class="space-y-2 pt-3 border-t border-cad-border"> <div class="flex items-center justify-between gap-2"> <span class="font-mono font-bold text-amber-400 uppercase text-[11px]">Đồng bộ Đám mây (GitHub Gist)</span> <span id="storage-persist-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">IndexedDB + Local</span> </div> <div class="grid grid-cols-1 sm:grid-cols-2 gap-2"> <input id="gist-token-input" type="password" placeholder="GitHub Token (quyền gist)" class="w-full px-2.5 py-2 rounded-xl bg-cad-bg border border-cad-border font-mono text-[11px] text-slate-200 focus:outline-none focus:border-amber-400" /> <input id="gist-id-input" type="text" placeholder="Gist ID (để trống khi đẩy lần đầu)" class="w-full px-2.5 py-2 rounded-xl bg-cad-bg border border-cad-border font-mono text-[11px] text-slate-200 focus:outline-none focus:border-amber-400" /> </div> <div class="flex flex-wrap gap-2"> <button type="button" id="btn-gist-push" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold flex items-center gap-1.5 transition"> <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i> Đẩy lên Gist
+          </button> <button type="button" id="btn-gist-pull" class="px-3 py-2 rounded-xl border border-cad-border bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 font-bold flex items-center gap-1.5 transition"> <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i> Tải từ Gist
+          </button> </div> </div> </div> </div> <!-- Reset Progress Confirmation Modal --> <div id="reset-modal" role="dialog" aria-modal="true" aria-label="Xác nhận đặt lại tiến độ" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"> <div class="w-full max-w-md rounded-xl border border-cad-border bg-cad-panel p-5 space-y-4 shadow-2xl"> <div class="space-y-1"> <div class="text-xs font-mono uppercase text-rose-400">Xác nhận đặt lại dữ liệu</div> <h3 class="text-base font-bold text-white">Xóa toàn bộ tiến độ học tập?</h3> <p class="text-xs text-slate-300 leading-relaxed">Hành động này sẽ đặt lại tiến độ 30 chặng (5 Cấp độ), 5 Dự án Capstone, 6 Thực hành 300k, 10 Thử thách Thiết kế, 6 màn Lab PCB, hàng đợi SRS, biểu đồ Radar và kỷ lục Quiz về 0.</p> </div> <div class="flex items-center justify-end gap-2"> <button type="button" id="btn-cancel-reset" class="px-3.5 py-2 rounded-xl border border-cad-border bg-cad-elevated text-xs font-semibold text-slate-200 hover:text-white">Hủy bỏ</button> <button type="button" id="btn-confirm-reset" class="px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-xs font-bold text-white">Xác nhận đặt lại</button> </div> </div> </div> <script type="module" src="/src/js/main.js"></script>
 </body>
 </html>
