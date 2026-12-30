@@ -15,8 +15,8 @@ describe('v12.0 Step 4: Anti-AI-Slop Polish, Ctrl+K Search & Version Sync', () =
   });
 
   it('syncs v12.0 version across index.html and package.json', () => {
-    expect(pkg.version).toBe('13.0.0');
-    expect(idx).toContain('Academy v13.0');
+    expect(pkg.version).toBe('16.0.0');
+    expect(idx).toContain('Academy v16.0');
     expect(idx).not.toContain('v11.0');
   });
 

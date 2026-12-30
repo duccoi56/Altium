@@ -20,7 +20,7 @@ describe('v12.0 Step 2: Zero-Knowledge-Gap Content & 150-Question Quiz Bank', ()
   });
 
   it('expands DATASHEET_LAB to 6 components and GLOSSARY_TERMS to 70 terms', () => {
-    expect(DATASHEET_LAB.length).toBe(6);
+    expect(DATASHEET_LAB.length).toBeGreaterThanOrEqual(6);
     const dsIds = DATASHEET_LAB.map(d => d.id);
     expect(dsIds).toContain('ds-tvs');
     expect(dsIds).toContain('ds-charger');

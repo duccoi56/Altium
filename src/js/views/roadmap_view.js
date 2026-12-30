@@ -9,20 +9,26 @@ import {
   computeGlobalStats,
   getTrackMasteryStatus,
   escapeHtml,
-  annotateGlossaryHtml
+  annotateGlossaryHtml,
+  getSrsDueIds
 } from '../store.js';
 import { getStageDiagram, renderTechDiagramCard, openDiagramLightbox } from '../components/tech_diagrams.js';
+import { PROJECT_PATHS, POSTMORTEM_CASES } from '../data/postmortem_paths.js';
+import { CAPSTONE_FLOW, getCapstoneFlowStatus } from '../data/capstone_flow.js';
 
 let onboardingAnswers = {};
 let showOnboardingPanel = false;
 let showBenchPanel = false;
 let showPlanPanel = false;
 let activePlanPace = 'standard_6m';
+let showPostMortemPanel = false;
+let activeProjectPathId = null;
+let activeHubDrawer = 'none'; // 'none' | 'capstone' | 'paths'
 
 export function initRoadmapView() {
   const sec = document.getElementById('view-curriculum');
   if (!sec) return;
-  showOnboardingPanel = !appState.onboardingDone;
+  showOnboardingPanel = false;
   renderRoadmapView();
 }
 
@@ -53,6 +59,7 @@ export function renderRoadmapView() {
   const nextRecTrack = TRACKS.find(t => t.id === nextRec.trackId) || TRACKS[0];
   const trackCapstones = CAPSTONE_PROJECTS.filter(c => c.trackId === activeTrack.id);
   const doneBenchCount = BENCH_COMPANION.labs.filter(b => appState.completedBenchLabs?.[b.id]).length;
+  const donePmCount = POSTMORTEM_CASES.filter(c => appState.solvedPostMortems?.[c.id]).length;
 
   sec.innerHTML = `
     <!-- Guided "Học tiếp bài hôm nay" Hero Banner (Anti-Overload UX) --> <div class="rounded-xl border border-cad-border border-l-2 border-l-amber-500 bg-cad-panel p-3.5 sm:p-5 relative overflow-hidden"> <div class="relative flex flex-col lg:flex-row lg:items-center justify-between gap-3"> <div class="max-w-2xl space-y-1.5"> <div class="flex flex-wrap items-center gap-1.5"> <span class="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-mono px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-300 border border-cad-border"> <i data-lucide="graduation-cap" class="w-3 h-3"></i> 5 Cấp • ${CURRICULUM_STAGES.length} Chặng
@@ -62,16 +69,50 @@ export function renderRoadmapView() {
           </p> </div> <div class="flex flex-wrap items-center gap-2 shrink-0"> <button type="button" id="btn-continue-next" data-rec-track="${nextRec.trackId}" data-rec-stage="${nextRec.id}"
             class="min-h-[40px] px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition"> <i data-lucide="play" class="w-3.5 h-3.5"></i> <span>Học tiếp →</span> </button> <button type="button" id="btn-open-roadmap-drawer" class="lg:hidden min-h-[40px] px-3 py-2 rounded-xl border border-sky-400/50 bg-sky-500/15 text-sky-300 text-xs font-bold flex items-center gap-1.5 transition"> <i data-lucide="list-tree" class="w-3.5 h-3.5"></i> <span>Mục lục (${CURRICULUM_STAGES.length})</span> </button> <button type="button" id="btn-open-sandbox-hero" class="hidden sm:flex px-3.5 py-2 rounded-xl border border-cad-border bg-teal-500/15 hover:bg-teal-500/25 text-teal-300 text-xs font-semibold items-center gap-1.5 transition"> <i data-lucide="zap" class="w-4 h-4"></i> <span>Thí nghiệm Mạch sống</span> </button> <button type="button" id="btn-toggle-onboarding" class="min-h-[40px] px-3 py-2 rounded-xl border border-cad-border bg-cad-elevated hover:border-sky-400 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition"> <i data-lucide="compass" class="w-3.5 h-3.5 text-sky-400"></i> <span>${showOnboardingPanel ? 'Ẩn định vị' : 'Định vị'}</span> </button> </div> </div> </div> ${showOnboardingPanel ? renderOnboardingHtml() : ''}
 
+    ${renderDailyRoutineHtml(nextRec)}
+    <!-- v15.5: Compact Anti-Overload Drawer Toggle for Capstone 4-Step & 3 Project Paths -->
+    <div id="hub-extra-toggle-bar" class="flex flex-wrap items-center gap-2">
+      <button type="button" id="btn-hub-capstone" class="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition ${
+        activeHubDrawer === 'capstone' ? 'bg-sky-500 text-slate-950 border-sky-400' : 'bg-cad-panel border-sky-500/40 text-sky-300 hover:border-sky-400'
+      }">
+        <i data-lucide="award" class="w-3.5 h-3.5"></i>
+        <span>Dự án Liên hoàn 4 bước (${getCapstoneFlowStatus(appState).completedCount}/4) ${activeHubDrawer === 'capstone' ? '▴' : '▾'}</span>
+      </button>
+      <button type="button" id="btn-hub-paths" class="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition ${
+        activeHubDrawer === 'paths' ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-cad-panel border-cad-border text-slate-300 hover:text-white'
+      }">
+        <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+        <span>3 Lộ trình theo Dự án ${activeHubDrawer === 'paths' ? '▴' : '▾'}</span>
+      </button>
+    </div>
+    <div class="${activeHubDrawer === 'capstone' ? '' : 'hidden'}">${renderCapstoneFlowHtml()}</div>
     <!-- Track Bar Header + Beginner Focus Mode + Mastery Gate + 12-Week Study Plan + 300k Bench --> <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-0.5"> <div class="hidden sm:block text-xs font-mono uppercase tracking-wider text-slate-400"> Chọn cấp độ học (${visibleTracks.length}/${TRACKS.length} Cấp hiển thị)
-      </div> <div class="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1.5 pb-0.5"> <button type="button" id="btn-toggle-focus" class="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg border text-xs font-semibold transition flex items-center gap-1.5 ${
+      </div> <div class="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1.5 pb-0.5"> <button type="button" id="btn-toggle-focus" class="shrink-0 whitespace-nowrap min-h-[38px] px-3 py-1.5 rounded-lg border text-xs font-semibold transition flex items-center gap-1.5 ${
           appState.focusMode
             ? 'bg-teal-500/15 border-cad-border text-teal-300'
             : 'bg-cad-panel border-cad-border text-slate-300 hover:text-white'
-        }"> <i data-lucide="eye" class="w-3.5 h-3.5"></i> <span>${appState.focusMode ? 'Tập trung: BẬT (Hiện 5 cấp)' : 'Đang hiện 5 Cấp'}</span> </button> <button type="button" id="btn-toggle-mastery" class="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg border text-xs font-semibold transition flex items-center gap-1.5 ${
+        }"> <i data-lucide="eye" class="w-3.5 h-3.5"></i> <span>${appState.focusMode ? 'Tập trung: BẬT (Hiện 5 cấp)' : 'Đang hiện 5 Cấp'}</span> </button> <button type="button" id="btn-toggle-mastery" class="shrink-0 whitespace-nowrap min-h-[38px] px-3 py-1.5 rounded-lg border text-xs font-semibold transition flex items-center gap-1.5 ${
           appState.masteryMode
             ? 'bg-purple-500/20 border-purple-400 text-purple-200'
             : 'bg-cad-panel border-cad-border text-slate-300 hover:text-white'
-        }" title="Khi bật, cần đạt ≥ 60% cấp trước mới mở khóa cấp tiếp theo (chống nhảy cóc)"> <i data-lucide="${appState.masteryMode ? 'lock' : 'unlock'}" class="w-3.5 h-3.5"></i> <span>Kỷ luật mở cấp: ${appState.masteryMode ? 'BẬT' : 'TẮT'}</span> </button> <button type="button" id="btn-toggle-plan" class="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg border border-cad-border bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 text-xs font-semibold flex items-center gap-1.5 transition"> <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i> <span>Lịch học 12 tuần</span> </button> <button type="button" id="btn-toggle-bench" class="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 text-xs font-semibold flex items-center gap-1.5 transition"> <i data-lucide="wrench" class="w-3.5 h-3.5"></i> <span>Thực hành tại nhà 300k (${doneBenchCount}/${BENCH_COMPANION.labs.length})</span> </button> </div> </div> <!-- 5-Track Selector Strip (Mobile Snap) / Grid (Desktop) --> <div class="flex overflow-x-auto snap-x no-scrollbar gap-2 pb-1 lg:grid lg:grid-cols-5 lg:overflow-visible lg:pb-0"> ${visibleTracks.map(tr => {
+        }" title="Khi bật, cần đạt ≥ 60% cấp trước mới mở khóa cấp tiếp theo (chống nhảy cóc)"> <i data-lucide="${appState.masteryMode ? 'lock' : 'unlock'}" class="w-3.5 h-3.5"></i> <span>Kỷ luật mở cấp: ${appState.masteryMode ? 'BẬT' : 'TẮT'}</span> </button> <button type="button" id="btn-toggle-plan" class="shrink-0 whitespace-nowrap min-h-[38px] px-3 py-1.5 rounded-lg border border-cad-border bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 text-xs font-semibold flex items-center gap-1.5 transition"> <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i> <span>Lịch học 12 tuần</span> </button> <button type="button" id="btn-toggle-bench" class="shrink-0 whitespace-nowrap min-h-[38px] px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 text-xs font-semibold flex items-center gap-1.5 transition"> <i data-lucide="wrench" class="w-3.5 h-3.5"></i> <span>Thực hành tại nhà 300k (${doneBenchCount}/${BENCH_COMPANION.labs.length})</span> </button> <button type="button" id="btn-toggle-postmortem" class="shrink-0 whitespace-nowrap min-h-[38px] px-3 py-1.5 rounded-lg border border-rose-500/45 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 text-xs font-semibold flex items-center gap-1.5 transition"> <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i> <span>Chết mạch thực tế (${donePmCount}/${POSTMORTEM_CASES.length})</span> </button> </div> </div>
+    <!-- Project-Based Quick Paths (v14.0) -->
+    <div id="project-paths-strip" class="flex overflow-x-auto snap-x no-scrollbar gap-2 pb-0.5 lg:grid lg:grid-cols-3 lg:overflow-visible">
+      ${PROJECT_PATHS.map(pp => {
+        const isSel = activeProjectPathId === pp.id;
+        return `<button type="button" data-project-path="${pp.id}" class="project-path-btn min-w-[230px] shrink-0 snap-start lg:min-w-0 text-left p-2.5 sm:p-3 rounded-xl border transition ${
+          isSel ? 'bg-sky-500/15 border-sky-400 shadow' : 'bg-cad-panel border-cad-border hover:border-slate-500'
+        }">
+          <div class="flex items-center justify-between gap-2 text-[10px] font-mono">
+            <span class="font-bold text-sky-300 uppercase">${escapeHtml(pp.badge)}</span>
+            <span class="text-slate-400">${escapeHtml(pp.duration)}</span>
+          </div>
+          <div class="text-xs font-bold text-white mt-0.5">${escapeHtml(pp.title)}</div>
+          ${isSel ? `<div class="text-[11px] text-slate-300 mt-1 leading-snug">${escapeHtml(pp.goal)}</div>
+          <div class="flex flex-wrap gap-1 mt-2">${pp.stageNums.map(sn => `<span data-pp-stage="${sn}" class="pp-stage-pill px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300 font-mono text-[10px] font-bold">Chặng ${sn}</span>`).join('')}</div>` : ''}
+        </button>`;
+      }).join('')}
+    </div> <!-- 5-Track Selector Strip (Mobile Snap) / Grid (Desktop) --> <div class="flex overflow-x-auto snap-x no-scrollbar gap-2 pb-1 lg:grid lg:grid-cols-5 lg:overflow-visible lg:pb-0"> ${visibleTracks.map(tr => {
         const stages = CURRICULUM_STAGES.filter(s => s.trackId === tr.id);
         const totalSt = stages.reduce((a, s) => a + s.steps.length + 1, 0);
         const doneSt = stages.reduce((a, s) => a + s.steps.filter(st => appState.completedSteps[st.id]).length + (appState.solvedStageChecks[s.id] ? 1 : 0), 0);
@@ -89,6 +130,7 @@ export function renderRoadmapView() {
       }).join('')}
     </div> ${showPlanPanel ? renderStudyPlanHtml() : ''}
     ${showBenchPanel ? renderBenchCompanionHtml() : ''}
+    ${showPostMortemPanel ? renderPostMortemLabHtml() : ''}
 
     <!-- Mobile 1-Row Stage Pill Strip (< lg) -->
     <div id="mobile-stage-strip" class="lg:hidden flex overflow-x-auto snap-x no-scrollbar gap-1.5 pb-1">
@@ -210,17 +252,17 @@ function renderStudyPlanHtml() {
   const plan = STUDY_PLANS[activePlanPace] || STUDY_PLANS.standard_6m;
   return `
     <div id="study-plan-panel" class="rounded-xl border border-cad-border bg-cad-panel p-5 space-y-4"> <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cad-border pb-3"> <div> <span class="text-[11px] font-mono uppercase tracking-wider text-sky-400">Lộ trình Tự học Thực tế • ${escapeHtml(plan.effort)}</span> <h3 class="text-base font-bold text-white mt-0.5">${escapeHtml(plan.label)} — từ Mất gốc → Senior</h3> <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(plan.desc)}</p> </div> <div class="flex flex-wrap items-center gap-1.5"> ${Object.values(STUDY_PLANS).map(sp => `
-            <button type="button" data-plan-pace="${sp.id}" class="plan-pace-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition ${
+            <button type="button" data-plan-pace="${sp.id}" class="plan-pace-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
               activePlanPace === sp.id ? 'bg-sky-500 text-slate-950 border-sky-400' : 'bg-cad-bg text-slate-300 border-cad-border hover:text-white'
             }">${escapeHtml(sp.label.split('(')[0].trim())}</button> `).join('')}
-          <button type="button" id="btn-close-plan" class="ml-1 text-xs text-slate-400 hover:text-white underline">Thu gọn</button> </div> </div> <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"> ${plan.phases.map(p => `
-          <div class="p-3.5 rounded-xl bg-cad-bg border border-cad-border flex flex-col justify-between gap-2.5"> <div class="space-y-1"> <div class="flex items-center justify-between gap-2"> <span class="font-mono font-bold text-amber-400">${escapeHtml(p.weeks)}</span> <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-cad-border">${escapeHtml(p.badge)}</span> </div> <div class="font-bold text-white">${escapeHtml(p.title)}</div> <p class="text-slate-400 leading-relaxed">${escapeHtml(p.goal)}</p> </div> <button type="button" data-plan-track="${p.trackId}" class="plan-jump-btn self-start text-[11px] font-mono font-bold text-sky-400 hover:text-amber-300">Mở cấp độ này →</button> </div> `).join('')}
+          <button type="button" id="btn-close-plan" class="ml-1 min-h-[36px] px-3 py-1.5 rounded-lg border border-cad-border bg-cad-bg text-xs font-semibold text-slate-300 hover:text-white transition">Thu gọn</button> </div> </div> <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"> ${plan.phases.map(p => `
+          <div class="p-3.5 rounded-xl bg-cad-bg border border-cad-border flex flex-col justify-between gap-2.5"> <div class="space-y-1"> <div class="flex items-center justify-between gap-2"> <span class="font-mono font-bold text-amber-400">${escapeHtml(p.weeks)}</span> <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-cad-border">${escapeHtml(p.badge)}</span> </div> <div class="font-bold text-white">${escapeHtml(p.title)}</div> <p class="text-slate-400 leading-relaxed">${escapeHtml(p.goal)}</p> </div> <button type="button" data-plan-track="${p.trackId}" class="plan-jump-btn self-start min-h-[36px] px-3 py-1.5 rounded-lg border border-cad-border bg-cad-panel text-xs font-mono font-bold text-sky-400 hover:text-amber-300 transition">Mở cấp độ này →</button> </div> `).join('')}
       </div> </div> `;
 }
 
 function renderBenchCompanionHtml() {
   return `
-    <div id="bench-companion-panel" class="rounded-xl border border-cad-border bg-cad-panel p-5 space-y-4"> <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cad-border pb-3"> <div> <span class="text-[11px] font-mono uppercase tracking-wider text-emerald-400">Cầu nối Web → Bàn làm việc thật (Hands-on Bench)</span> <h3 class="text-base font-bold text-white mt-0.5">${escapeHtml(BENCH_COMPANION.kitTitle)}</h3> </div> <button type="button" id="btn-close-bench" class="text-xs text-slate-400 hover:text-white underline">Thu gọn</button> </div> <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs"> <div class="lg:col-span-5 space-y-2"> <div class="font-mono font-bold text-amber-400 uppercase text-[11px]">Danh sách mua đồ nghề tự học</div> ${BENCH_COMPANION.kitItems.map(it => `
+    <div id="bench-companion-panel" class="rounded-xl border border-cad-border bg-cad-panel p-5 space-y-4"> <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cad-border pb-3"> <div> <span class="text-[11px] font-mono uppercase tracking-wider text-emerald-400">Cầu nối Web → Bàn làm việc thật (Hands-on Bench)</span> <h3 class="text-base font-bold text-white mt-0.5">${escapeHtml(BENCH_COMPANION.kitTitle)}</h3> </div> <button type="button" id="btn-close-bench" class="min-h-[36px] px-3 py-1.5 rounded-lg border border-cad-border bg-cad-bg text-xs font-semibold text-slate-300 hover:text-white transition">Thu gọn</button> </div> <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs"> <div class="lg:col-span-5 space-y-2"> <div class="font-mono font-bold text-amber-400 uppercase text-[11px]">Danh sách mua đồ nghề tự học</div> ${BENCH_COMPANION.kitItems.map(it => `
             <div class="p-3 rounded-xl bg-cad-bg border border-cad-border space-y-0.5"> <div class="flex items-center justify-between gap-2"> <span class="font-bold text-white">${escapeHtml(it.name)}</span> <span class="font-mono font-bold text-emerald-400 shrink-0">${escapeHtml(it.cost)}</span> </div> <p class="text-slate-400 leading-relaxed">${escapeHtml(it.note)}</p> </div> `).join('')}
         </div> <div class="lg:col-span-7 space-y-2"> <div class="font-mono font-bold text-sky-400 uppercase text-[11px]">6 Bài Thực hành tay ngoài đời thật (+30 XP/bài)</div> ${BENCH_COMPANION.labs.map(lab => {
             const done = !!appState.completedBenchLabs?.[lab.id];
@@ -234,7 +276,7 @@ function renderBenchCompanionHtml() {
 
 function renderOnboardingHtml() {
   return `
-    <div id="onboarding-panel" class="rounded-xl border border-cad-border bg-cad-panel p-5 space-y-4"> <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cad-border pb-3"> <div> <span class="text-[11px] font-mono uppercase tracking-wider text-sky-400">Định vị trình độ đầu vào (60 giây)</span> <h3 class="text-base font-bold text-white mt-0.5">Chọn câu trả lời sát nhất để App mở đúng điểm xuất phát cho bạn</h3> </div> <button type="button" id="btn-skip-onboarding" class="text-xs text-slate-400 hover:text-white underline">Bỏ qua (Bắt đầu từ Cấp 0 — Mất gốc)</button> </div> <div class="grid grid-cols-1 md:grid-cols-2 gap-3"> ${ONBOARDING_QUESTIONS.map((q, qi) => `
+    <div id="onboarding-panel" class="rounded-xl border border-cad-border bg-cad-panel p-5 space-y-4"> <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cad-border pb-3"> <div> <span class="text-[11px] font-mono uppercase tracking-wider text-sky-400">Định vị trình độ đầu vào (60 giây)</span> <h3 class="text-base font-bold text-white mt-0.5">Chọn câu trả lời sát nhất để App mở đúng điểm xuất phát cho bạn</h3> </div> <button type="button" id="btn-skip-onboarding" class="min-h-[40px] px-3 py-2 rounded-lg border border-cad-border bg-cad-bg text-xs text-slate-300 hover:text-white font-semibold">Bỏ qua (Bắt đầu từ Cấp 0 — Mất gốc)</button> </div> <div class="grid grid-cols-1 md:grid-cols-2 gap-3"> ${ONBOARDING_QUESTIONS.map((q, qi) => `
           <div class="p-3.5 rounded-xl bg-cad-bg border border-cad-border space-y-2"> <div class="text-xs font-semibold text-white"><span class="font-mono text-sky-400 mr-1">${qi + 1}.</span>${escapeHtml(q.q)}</div> <div class="space-y-1.5"> ${q.options.map((opt, oi) => {
                 const picked = onboardingAnswers[q.id] === opt.score && onboardingAnswers[`${q.id}_idx`] === oi;
                 return `
@@ -318,6 +360,63 @@ function bindRoadmapEvents(activeStage) {
       saveState();
       renderRoadmapView();
       document.getElementById('stage-workspace-anchor')?.scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+
+  sec.querySelector('#btn-toggle-postmortem')?.addEventListener('click', () => {
+    showPostMortemPanel = !showPostMortemPanel;
+    if (showPostMortemPanel) { showPlanPanel = false; showBenchPanel = false; }
+    renderRoadmapView();
+  });
+
+  sec.querySelectorAll('.project-path-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const pill = e.target.closest('.pp-stage-pill');
+      if (pill) {
+        e.stopPropagation();
+        const st = CURRICULUM_STAGES.find(s => s.num === pill.dataset.ppStage);
+        if (st) {
+          appState.activeTrackId = st.trackId;
+          appState.activeStageId = st.id;
+          saveState();
+          renderRoadmapView();
+          document.getElementById('stage-workspace-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        return;
+      }
+      const pid = btn.dataset.projectPath;
+      activeProjectPathId = activeProjectPathId === pid ? null : pid;
+      renderRoadmapView();
+    });
+  });
+
+  sec.querySelectorAll('.pm-opt-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cid = btn.dataset.pmId;
+      const picked = Number(btn.dataset.pmOpt);
+      const item = POSTMORTEM_CASES.find(c => c.id === cid);
+      if (!item) return;
+      const fb = sec.querySelector(`#pm-fb-${cid}`);
+      const ok = picked === item.answer;
+      if (ok) {
+        if (!appState.solvedPostMortems) appState.solvedPostMortems = {};
+        if (!appState.solvedPostMortems[cid]) {
+          appState.solvedPostMortems[cid] = true;
+          appState.xp = (appState.xp || 0) + 25;
+          saveState();
+          showToast(`Chẩn đoán chính xác ${item.code}! (+25 XP)`, 'success');
+        }
+      } else {
+        showToast('Chưa đúng nguyên nhân gốc — đọc kỹ dấu hiệu đo DMM/Scope rồi thử lại!', 'warn');
+      }
+      if (fb) {
+        fb.classList.remove('hidden');
+        fb.className = `p-3 rounded-xl border text-xs leading-relaxed ${ok ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200' : 'bg-rose-500/10 border-rose-500/40 text-rose-200'}`;
+        fb.innerHTML = ok
+          ? `<strong>Chính xác (Nguyên nhân gốc &amp; Cách phòng tránh):</strong> ${escapeHtml(item.rootCause)}`
+          : `<strong>Chưa chính xác:</strong> Kiểm tra lại hiện tượng vật lý và phép đo thực tế ở trên rồi chọn lại.`;
+      }
+      if (ok) renderRoadmapView();
     });
   });
 
@@ -492,4 +591,220 @@ function bindRoadmapEvents(activeStage) {
       }
     });
   });
+
+  // v15.5: Anti-Overload Hub Drawer toggles
+  sec.querySelector('#btn-hub-capstone')?.addEventListener('click', () => {
+    activeHubDrawer = activeHubDrawer === 'capstone' ? 'none' : 'capstone';
+    renderRoadmapView();
+  });
+  sec.querySelector('#btn-hub-paths')?.addEventListener('click', () => {
+    activeHubDrawer = activeHubDrawer === 'paths' ? 'none' : 'paths';
+    renderRoadmapView();
+  });
+
+  // v14.5: Daily 3-Minute Routine events
+  sec.querySelector('#btn-daily-stage')?.addEventListener('click', (e) => {
+    const btn = e.currentTarget;
+    appState.activeTrackId = btn.dataset.trackId;
+    appState.activeStageId = btn.dataset.stageId;
+    markDailyTaskDone('stage');
+    saveState();
+    renderRoadmapView();
+    document.getElementById('stage-workspace-anchor')?.scrollIntoView({ behavior: 'smooth' });
+  });
+  sec.querySelector('#btn-daily-flashcards')?.addEventListener('click', () => {
+    markDailyTaskDone('flashcards');
+    saveState();
+    switchView('quiz', 'mode:flashcards');
+  });
+  sec.querySelector('#btn-daily-postmortem')?.addEventListener('click', () => {
+    markDailyTaskDone('postmortem');
+    showPostMortemPanel = true;
+    saveState();
+    renderRoadmapView();
+    document.getElementById('postmortem-lab-panel')?.scrollIntoView({ behavior: 'smooth' });
+  });
+  sec.querySelectorAll('.daily-check-toggle').forEach(btn => {
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      toggleDailyTaskDone(btn.dataset.dailyKey);
+      renderRoadmapView();
+    });
+  });
+
+  // v14.5: End-to-End Capstone Flow events
+  sec.querySelectorAll('.capstone-step-go').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const targetView = btn.dataset.capView;
+      const targetSub = btn.dataset.capSub || null;
+      if (targetView === 'profile') {
+        document.getElementById('btn-open-profile-modal')?.click();
+      } else {
+        switchView(targetView, targetSub);
+      }
+    });
+  });
+  sec.querySelectorAll('.capstone-step-cb').forEach(cb => {
+    cb.addEventListener('change', () => {
+      if (!appState.capstoneFlowSteps) appState.capstoneFlowSteps = {};
+      appState.capstoneFlowSteps[cb.dataset.capStepId] = cb.checked;
+      const st = getCapstoneFlowStatus(appState);
+      if (st.isCertified) {
+        appState.capstoneFlowSteps['cap-step-4'] = true;
+        showToast('Chúc mừng! Đã mở khóa Chứng chỉ Mini Dự án trong Hồ sơ Kỹ sư!', 'success');
+      }
+      saveState();
+      renderRoadmapView();
+    });
+  });
+}
+
+function getTodayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function markDailyTaskDone(taskKey) {
+  const today = getTodayKey();
+  if (!appState.dailyRoutineDone) appState.dailyRoutineDone = {};
+  if (!appState.dailyRoutineDone[today]) appState.dailyRoutineDone[today] = {};
+  appState.dailyRoutineDone[today][taskKey] = true;
+}
+
+function toggleDailyTaskDone(taskKey) {
+  const today = getTodayKey();
+  if (!appState.dailyRoutineDone) appState.dailyRoutineDone = {};
+  if (!appState.dailyRoutineDone[today]) appState.dailyRoutineDone[today] = {};
+  const nextVal = !appState.dailyRoutineDone[today][taskKey];
+  appState.dailyRoutineDone[today][taskKey] = nextVal;
+  const doneCount = ['stage', 'flashcards', 'postmortem'].filter(k => appState.dailyRoutineDone[today][k]).length;
+  saveState();
+  if (doneCount === 3) {
+    showToast('Tuyệt vời! Bạn đã hoàn thành Lộ trình Ôn tập 3 phút hôm nay!', 'success');
+  }
+}
+
+function renderDailyRoutineHtml(nextRec) {
+  const today = getTodayKey();
+  const doneMap = appState.dailyRoutineDone?.[today] || {};
+  const srsDue = getSrsDueIds().length;
+  const flashCount = srsDue > 0 ? Math.min(5, srsDue) : 5;
+  const nextPm = POSTMORTEM_CASES.find(c => !appState.solvedPostMortems?.[c.id]) || POSTMORTEM_CASES[0];
+  const stageDone = !!doneMap.stage;
+  const flashDone = !!doneMap.flashcards;
+  const pmDone = !!doneMap.postmortem || !!appState.solvedPostMortems?.[nextPm.id];
+  const totalDone = [stageDone, flashDone, pmDone].filter(Boolean).length;
+
+  return `
+    <div id="daily-routine-card" class="rounded-xl border border-emerald-500/35 bg-cad-panel p-3.5 sm:p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-mono text-[10px] font-bold uppercase">Ôn tập 3 phút / ngày</span>
+          <h2 class="text-xs sm:text-sm font-bold text-white">Nhiệm vụ Hôm nay • Giữ chuỗi ${appState.studyStreakDays || 1} ngày</h2>
+        </div>
+        <span class="text-xs font-mono font-bold tabular-nums ${totalDone === 3 ? 'text-emerald-400' : 'text-amber-300'}">${totalDone}/3 nhiệm vụ</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div class="p-2.5 rounded-xl border ${stageDone ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-cad-bg border-cad-border'} flex items-center justify-between gap-2">
+          <button type="button" id="btn-daily-stage" data-track-id="${nextRec.trackId}" data-stage-id="${nextRec.id}" class="min-h-[40px] flex-1 text-left">
+            <div class="text-[10px] font-mono text-amber-400 uppercase font-bold">1. Chặng đang học</div>
+            <div class="text-xs font-semibold text-white truncate">Chặng ${nextRec.num}: ${escapeHtml(nextRec.title)}</div>
+          </button>
+          <button type="button" data-daily-key="stage" class="daily-check-toggle min-w-[36px] min-h-[36px] rounded-lg border font-mono text-xs font-bold ${stageDone ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-cad-panel border-cad-border text-slate-400'}" aria-label="Đánh dấu xong chặng">${stageDone ? '✓' : '○'}</button>
+        </div>
+        <div class="p-2.5 rounded-xl border ${flashDone ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-cad-bg border-cad-border'} flex items-center justify-between gap-2">
+          <button type="button" id="btn-daily-flashcards" class="min-h-[40px] flex-1 text-left">
+            <div class="text-[10px] font-mono text-sky-400 uppercase font-bold">2. Flashcards SRS</div>
+            <div class="text-xs font-semibold text-white truncate">Ôn ${flashCount} thẻ đến hạn hôm nay</div>
+          </button>
+          <button type="button" data-daily-key="flashcards" class="daily-check-toggle min-w-[36px] min-h-[36px] rounded-lg border font-mono text-xs font-bold ${flashDone ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-cad-panel border-cad-border text-slate-400'}" aria-label="Đánh dấu xong Flashcards">${flashDone ? '✓' : '○'}</button>
+        </div>
+        <div class="p-2.5 rounded-xl border ${pmDone ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-cad-bg border-cad-border'} flex items-center justify-between gap-2">
+          <button type="button" id="btn-daily-postmortem" class="min-h-[40px] flex-1 text-left">
+            <div class="text-[10px] font-mono text-rose-400 uppercase font-bold">3. Ca Chết mạch</div>
+            <div class="text-xs font-semibold text-white truncate">${escapeHtml(nextPm.code)}: ${escapeHtml(nextPm.title)}</div>
+          </button>
+          <button type="button" data-daily-key="postmortem" class="daily-check-toggle min-w-[36px] min-h-[36px] rounded-lg border font-mono text-xs font-bold ${pmDone ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-cad-panel border-cad-border text-slate-400'}" aria-label="Đánh dấu xong Ca Chết mạch">${pmDone ? '✓' : '○'}</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderCapstoneFlowHtml() {
+  const status = getCapstoneFlowStatus(appState);
+  return `
+    <div id="capstone-flow-card" class="rounded-xl border ${status.isCertified ? 'border-amber-400/70 bg-amber-500/10' : 'border-sky-500/35 bg-cad-panel'} p-3.5 sm:p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/45 text-sky-300 font-mono text-[10px] font-bold uppercase">${escapeHtml(CAPSTONE_FLOW.badge)}</span>
+            ${status.isCertified ? '<span class="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-mono text-[10px] font-bold">★ ĐÃ MỞ KHÓA CHỨNG CHỈ</span>' : ''}
+          </div>
+          <h2 class="text-xs sm:text-sm font-bold text-white mt-1">${escapeHtml(CAPSTONE_FLOW.title)}</h2>
+        </div>
+        <span class="text-xs font-mono font-bold tabular-nums text-sky-300">${status.completedCount}/${status.total} bước (${status.pct}%)</span>
+      </div>
+      <div class="flex overflow-x-auto snap-x no-scrollbar gap-2 pb-0.5 lg:grid lg:grid-cols-4 lg:overflow-visible">
+        ${CAPSTONE_FLOW.steps.map(st => {
+          const done = !!status.stepsDone[st.id];
+          return `
+            <div class="min-w-[220px] shrink-0 snap-start lg:min-w-0 p-3 rounded-xl border ${done ? 'bg-emerald-500/10 border-emerald-500/45' : 'bg-cad-bg border-cad-border'} flex flex-col justify-between gap-2">
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono text-[10px] font-bold ${done ? 'text-emerald-300' : 'text-amber-400'} uppercase">${escapeHtml(st.num)}</span>
+                  <label class="inline-flex items-center gap-1 text-[10px] font-mono text-slate-400 cursor-pointer">
+                    <input type="checkbox" class="capstone-step-cb accent-emerald-500 w-3.5 h-3.5" data-cap-step-id="${st.id}" ${done ? 'checked' : ''} />
+                    <span>${done ? 'Xong' : 'Tick'}</span>
+                  </label>
+                </div>
+                <div class="text-xs font-bold text-white leading-snug">${escapeHtml(st.title)}</div>
+                <p class="text-[11px] text-slate-400 leading-relaxed line-clamp-2">${escapeHtml(st.detail)}</p>
+              </div>
+              <button type="button" class="capstone-step-go min-h-[36px] w-full px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition ${
+                done ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-200 hover:bg-emerald-500/30' : 'bg-cad-elevated border-cad-border text-sky-300 hover:border-sky-400'
+              }" data-cap-view="${st.view}" data-cap-sub="${escapeHtml(st.sub)}">${escapeHtml(st.cta)} →</button>
+            </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+
+
+function renderPostMortemLabHtml() {
+  return `
+    <div id="postmortem-lab-panel" class="rounded-xl border border-rose-500/40 bg-cad-panel p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cad-border pb-3">
+        <div>
+          <div class="text-[11px] font-mono uppercase tracking-wider text-rose-400">Post-Mortem Lab • 6 Ca Chết mạch Thực tế Xưởng &amp; Phòng Lab</div>
+          <h3 class="text-base sm:text-lg font-bold text-white mt-0.5">Chẩn đoán Sự cố Mạch thật bằng DMM &amp; Oscilloscope</h3>
+        </div>
+        <span class="text-xs font-mono text-emerald-400 font-bold">+25 XP / Ca</span>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+        ${POSTMORTEM_CASES.map(c => {
+          const solved = !!appState.solvedPostMortems?.[c.id];
+          return `
+            <div class="p-3.5 rounded-xl bg-cad-bg border ${solved ? 'border-emerald-500/45' : 'border-cad-border'} space-y-2.5 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono font-bold text-rose-400">${c.code} • ${escapeHtml(c.track)}</span>
+                ${solved ? '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold">Đã chẩn đoán</span>' : ''}
+              </div>
+              <div class="font-bold text-sm text-white leading-snug">${escapeHtml(c.title)}</div>
+              <div class="text-slate-300 leading-relaxed"><strong class="text-amber-300">Hiện tượng:</strong> ${escapeHtml(c.symptom)}</div>
+              <div class="p-2 rounded-lg bg-cad-panel border border-cad-border font-mono text-[11px] text-sky-300"><strong>Đo thực tế:</strong> ${escapeHtml(c.measure)}</div>
+              <div class="space-y-1.5">
+                ${c.options.map((opt, idx) => `
+                  <button type="button" data-pm-id="${c.id}" data-pm-opt="${idx}" class="pm-opt-btn w-full min-h-[42px] text-left px-3 py-2 rounded-lg border transition ${
+                    solved && idx === c.answer
+                      ? 'bg-emerald-500/20 border-emerald-400 text-emerald-100 font-semibold'
+                      : 'bg-cad-panel border-cad-border hover:border-sky-400 text-slate-200'
+                  }"><span class="font-mono font-bold text-amber-400 mr-1.5">${String.fromCharCode(65 + idx)}.</span>${escapeHtml(opt)}</button>
+                `).join('')}
+              </div>
+              <div id="pm-fb-${c.id}" class="${solved ? '' : 'hidden'} p-3 rounded-xl border bg-emerald-500/10 border-emerald-500/40 text-emerald-200 leading-relaxed">
+                ${solved ? `<strong>Nguyên nhân gốc &amp; Cách phòng tránh:</strong> ${escapeHtml(c.rootCause)}` : ''}
+              </div>
+            </div>`;
+        }).join('')}
+      </div>
+    </div>`;
 }

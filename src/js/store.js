@@ -100,6 +100,9 @@ export function createDefaultState() {
     solvedPcbBugs: {},
     solvedSchMissions: {},
     solvedSchBugs: {},
+    solvedPostMortems: {},
+    solvedDebugCases: {},
+    masteredFlashcards: {},
     drillStreak: 0,
     drillBest: 0,
     drillTotal: 0,
@@ -108,6 +111,8 @@ export function createDefaultState() {
     quizAxisScores: {},
     missedQuestions: {},
     srsCards: {},            // V6-V11: Leitner Spaced Repetition { [qId]: { box, nextReview, lapses } }
+    capstoneFlowSteps: {},
+    dailyRoutineDone: {},
     studyStreakDays: 1,
     lastActiveDate: null,
     theme: 'dark',
@@ -126,8 +131,10 @@ export const progressMeta = {
   schMissionsCount: 18,
   schBugsCount: 8,
   labMissionsCount: 5,
-  labLevelsCount: 5,
+  labLevelsCount: 6,
   pcbBugsCount: 5,
+  postMortemsCount: 6,
+  debugCasesCount: 5,
   quizQuestions: []
 };
 
@@ -219,7 +226,7 @@ export function loadState() {
 
 function buildPersistPayload() {
   return {
-    schemaVersion: 7,
+    schemaVersion: 9,
     exportedAt: new Date().toISOString(),
     activeTrackId: appState.activeTrackId,
     activeStageId: appState.activeStageId,
@@ -244,16 +251,27 @@ function buildPersistPayload() {
     quizAxisScores: appState.quizAxisScores,
     missedQuestions: appState.missedQuestions,
     srsCards: appState.srsCards,
+    solvedPostMortems: appState.solvedPostMortems,
+    solvedDebugCases: appState.solvedDebugCases,
+    masteredFlashcards: appState.masteredFlashcards,
+    capstoneFlowSteps: appState.capstoneFlowSteps,
+    dailyRoutineDone: appState.dailyRoutineDone,
     studyStreakDays: appState.studyStreakDays,
     lastActiveDate: appState.lastActiveDate,
-    theme: appState.theme
+    theme: appState.theme,
+    soundEnabled: appState.soundEnabled,
+    edaMode: appState.edaMode
   };
 }
 
 export function saveState() {
   touchStudyStreak();
+  const payload = buildPersistPayload();
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(buildPersistPayload()));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  } catch (e) { /* Sandbox safe */ }
+  try {
+    idbSet(STORAGE_KEY, payload).catch(() => {});
   } catch (e) { /* Sandbox safe */ }
   updateGlobalProgress();
   notifyStateChange('save');
@@ -295,18 +313,23 @@ export function computeGlobalStats() {
   const doneLabMissions = Object.values(appState.completedMissions || {}).filter(Boolean).length;
   const doneLabLevels = Object.keys(appState.completedLabLevels || {}).length;
   const donePcbBugs = Object.values(appState.solvedPcbBugs || {}).filter(Boolean).length;
+  const donePostMortems = Object.values(appState.solvedPostMortems || {}).filter(Boolean).length;
+  const totalPostMortems = progressMeta.postMortemsCount || 6;
+  const doneDebugCases = Object.values(appState.solvedDebugCases || {}).filter(Boolean).length;
+  const doneFlashcards = Object.values(appState.masteredFlashcards || {}).filter(Boolean).length;
+  const totalDebugCases = progressMeta.debugCasesCount || 5;
 
   const totalItems = totalSteps + totalStages + totalCapChecks + progressMeta.benchLabsCount +
     progressMeta.designChallengesCount + progressMeta.schMissionsCount + progressMeta.schBugsCount +
-    progressMeta.labMissionsCount + progressMeta.labLevelsCount + progressMeta.pcbBugsCount;
+    progressMeta.labMissionsCount + progressMeta.labLevelsCount + progressMeta.pcbBugsCount + totalPostMortems + totalDebugCases;
 
   const doneItems = doneSteps + doneChecks + doneCaps + doneBench + doneDesign +
-    doneSchMissions + doneSchBugs + doneLabMissions + doneLabLevels + donePcbBugs;
+    doneSchMissions + doneSchBugs + doneLabMissions + doneLabLevels + donePcbBugs + donePostMortems + doneDebugCases;
 
   const pct = Math.min(100, Math.round((doneItems / Math.max(1, totalItems)) * 100));
   const xp = doneSteps * 15 + doneChecks * 30 + doneCaps * 25 + doneBench * 30 + doneDesign * 40 +
     doneSchMissions * 25 + doneSchBugs * 45 +
-    doneLabMissions * 30 + doneLabLevels * 60 + donePcbBugs * 45 +
+    doneLabMissions * 30 + doneLabLevels * 60 + donePcbBugs * 45 + donePostMortems * 25 + doneDebugCases * 40 + doneFlashcards * 10 +
     (appState.drillBest || 0) * 10 + (appState.quizBest || 0) * 20;
 
   let rankTitle = 'Khởi đầu từ Zero';
@@ -315,7 +338,34 @@ export function computeGlobalStats() {
   else if (xp >= 800) rankTitle = 'Kỹ sư PCB Sơ cấp (Junior)';
   else if (xp >= 200) rankTitle = 'Thực tập sinh Điện tử';
 
-  return { pct, xp, rankTitle, doneItems, totalItems };
+  return {
+    pct,
+    xp,
+    rankTitle,
+    doneItems,
+    totalItems,
+    doneSteps,
+    totalSteps,
+    doneChecks,
+    totalStages,
+    doneCapstones: doneCaps,
+    totalCapstones: totalCapChecks,
+    doneBench,
+    doneDesignChallenges: doneDesign,
+    totalDesignChallenges: progressMeta.designChallengesCount,
+    doneLabLevels,
+    totalLabLevels: progressMeta.labLevelsCount,
+    doneSchBugs,
+    totalSchBugs: progressMeta.schBugsCount,
+    donePcbBugs,
+    totalPcbBugs: progressMeta.pcbBugsCount,
+    donePostMortems,
+    totalPostMortems,
+    doneDebugCases,
+    totalDebugCases,
+    doneFlashcards,
+    quizBest: appState.quizBest || 0
+  };
 }
 
 export function updateGlobalProgress() {
@@ -376,7 +426,7 @@ export function computeSkillRadar() {
     }
     if (ax.id === 'bringup_debug') {
       maxPts += 30;
-      earned += Math.min(30, Object.values(appState.solvedSchBugs || {}).filter(Boolean).length * 4 + Object.values(appState.solvedPcbBugs || {}).filter(Boolean).length * 4 + Object.values(appState.completedBenchLabs || {}).filter(Boolean).length * 4);
+      earned += Math.min(30, Object.values(appState.solvedSchBugs || {}).filter(Boolean).length * 4 + Object.values(appState.solvedPcbBugs || {}).filter(Boolean).length * 4 + Object.values(appState.completedBenchLabs || {}).filter(Boolean).length * 4 + Object.values(appState.solvedDebugCases || {}).filter(Boolean).length * 5);
     }
 
     const pct = maxPts > 0 ? Math.min(100, Math.round((earned / maxPts) * 100)) : 0;
@@ -404,26 +454,10 @@ export function recordQuestionOutcome(qId, axis, isCorrect, now = Date.now()) {
     }
   }
 
-  // Leitner Spaced Repetition update
+  // v15.1: Real FSRS Adaptive Spaced Repetition update (stability, difficulty, retrievability)
   if (!appState.srsCards) appState.srsCards = {};
-  const prevCard = appState.srsCards[qId] || { box: 1, lapses: 0, nextReview: now };
-  if (!isCorrect) {
-    appState.srsCards[qId] = {
-      box: 1,
-      lapses: (prevCard.lapses || 0) + 1,
-      nextReview: now,
-      lastSeen: now
-    };
-  } else {
-    const nextBox = Math.min(5, (prevCard.box || 1) + 1);
-    const days = SRS_INTERVAL_DAYS[nextBox] || 7;
-    appState.srsCards[qId] = {
-      box: nextBox,
-      lapses: prevCard.lapses || 0,
-      nextReview: now + days * 86400000,
-      lastSeen: now
-    };
-  }
+  const prevCard = appState.srsCards[qId] || null;
+  appState.srsCards[qId] = scheduleFsrsCard(prevCard, isCorrect ? 3 : 1, now);
   saveState();
 }
 
@@ -496,21 +530,28 @@ export function applyTheme(theme) {
   appState.theme = isLight ? 'light' : 'dark';
 
   const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute('content', isLight ? '#f1f5f9' : '#0b0f17');
+  if (metaTheme) metaTheme.setAttribute('content', isLight ? '#f4f5f7' : '#0b0f17');
 
   const label = document.getElementById('theme-toggle-label');
   const icon = document.getElementById('theme-toggle-icon');
   if (label) label.textContent = isLight ? 'Tối' : 'Sáng';
-  if (icon) {
-    icon.setAttribute('data-lucide', isLight ? 'moon' : 'sun');
-    if (window.lucide) window.lucide.createIcons();
-  }
+  if (icon) icon.setAttribute('data-lucide', isLight ? 'moon' : 'sun');
+
+  const qsVal = document.getElementById('qs-theme-val');
+  const qsIcon = document.getElementById('qs-theme-icon');
+  const qsBtn = document.getElementById('qs-theme-btn');
+  if (qsVal) qsVal.textContent = isLight ? 'Chế độ Sáng' : 'Chế độ Tối';
+  if (qsIcon) qsIcon.setAttribute('data-lucide', isLight ? 'moon' : 'sun');
+  if (qsBtn) qsBtn.setAttribute('aria-pressed', String(isLight));
+
+  if ((icon || qsIcon) && window.lucide) window.lucide.createIcons();
 }
 
 let viewChangeCallback = null;
 export function setViewChangeCallback(fn) { viewChangeCallback = fn; }
 
 export function switchView(viewName, subAction = null) {
+  const tc = document.getElementById('toast-container'); if (tc) tc.innerHTML = '';
   appState.activeView = viewName;
   document.querySelectorAll('.view-section').forEach(sec => {
     sec.classList.toggle('active', sec.id === `view-${viewName}`);

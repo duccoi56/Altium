@@ -14,7 +14,7 @@ import {
   distPtToSeg,
   computeConnectivityData
 } from '../engine/cad_geometry.js';
-import { runDrcEngine, analyzeSignalIntegrity } from '../engine/drc_engine.js';
+import { runDrcEngine, analyzeSignalIntegrity, getDrcFixHint, inspectNetMetrics } from '../engine/drc_engine.js';
 import { generateBomCsv, generateCplCsv, generateGerberZip } from '../engine/fab_export.js';
 import { drawPcb3D } from '../engine/pcb_3d.js';
 import { appState, saveState, showToast, escapeHtml } from '../store.js';
@@ -70,7 +70,13 @@ export const pcb = {
   pitch3D: 0.58,
   flip3D: false,
   orbitDragging: false,
-  orbitLast: { x: 0, y: 0 }
+  orbitLast: { x: 0, y: 0 },
+  orbitVelYaw: 0,
+  orbitVelPitch: 0,
+  preset3D: 'iso',
+  inspectedNet: null,
+  inspectedNetInfo: null,
+  drcHintVisible: false
 };
 
 let pcbCanvas = null;
@@ -178,6 +184,9 @@ export function loadLevel(levelId, silent = false, forceReset = false) {
   pcb.zoom = 1;
   pcb.panX = 0;
   pcb.panY = 0;
+  pcb.inspectedNet = null;
+  pcb.inspectedNetInfo = null;
+  pcb.drcHintVisible = false;
   syncConnectivity();
   if (!silent) renderLabView();
 }
@@ -191,19 +200,64 @@ function completeLabMission(id) {
   showToast('Hoàn thành nhiệm vụ Phòng Lab! (+30 XP)', 'success');
 }
 
+function getWalkthroughStepsForLevel(lvlId) {
+  const sRoute = pcb.tool === 'route' || pcb.traces.length > 0;
+  const sNets = pcb.cachedConn.fullyRoutedNets >= 2;
+  const sAllConn = pcb.cachedConn.unroutedPairs.length === 0;
+  const sDrcOk = pcb.engScore !== null && pcb.drcErrors.length === 0;
+
+  if (lvlId === 'lvl-1') {
+    return [
+      { ok: sRoute, num: '1', text: 'Bấm "Đi dây" (Ctrl+W) & chọn cỡ dây 25 mil cho nguồn' },
+      { ok: sNets, num: '2', text: 'Nối các Pad cùng tên (+5V, +3V3) — tránh cắt chéo nhau' },
+      { ok: sAllConn, num: '3', text: 'Nối LED_A & bật "Phủ GND" (T+G+A) cho hết dây trắng' },
+      { ok: sDrcOk, num: '4', text: 'Bấm "Chạy DRC & Chấm điểm" đạt 0 lỗi' }
+    ];
+  }
+  if (lvlId === 'lvl-2') {
+    return [
+      { ok: pcb.showGhostGuide || pcb.undoStack.length > 0, num: '1', text: 'Bật "Đường mẫu" và kéo C1 sát chân VDD (< 9mm), Y1 sát OSC' },
+      { ok: sRoute, num: '2', text: 'Đi dây ngắn cho OSC_IN / OSC_OUT và +3V3 (25 mil)' },
+      { ok: pcb.gndPourActive && sAllConn, num: '3', text: 'Bật "Phủ GND" nối toàn bộ chân mass sạch nhiễu' },
+      { ok: sDrcOk, num: '4', text: 'Chạy DRC đạt 0 lỗi & kiểm tra điểm SI/PI ≥ 85/100' }
+    ];
+  }
+  if (lvlId === 'lvl-3') {
+    return [
+      { ok: pcb.undoStack.length > 0 || pcb.showGhostGuide, num: '1', text: 'Gom C_IN + U1 + L1 sát nhau để thu nhỏ Hot Loop' },
+      { ok: pcb.traces.some(t => t.widthMil >= 25), num: '2', text: 'Đi dây nguồn +12V, SW, +5V bản to ≥ 25 mil' },
+      { ok: sAllConn, num: '3', text: 'Đi dây Feedback (FB) vòng tránh xa node SW & bật Phủ GND' },
+      { ok: sDrcOk, num: '4', text: 'Chạy DRC đạt 0 lỗi & điểm nguồn xung ≥ 85/100' }
+    ];
+  }
+  if (lvlId === 'lvl-4') {
+    return [
+      { ok: pcb.showGhostGuide || sRoute, num: '1', text: 'Quan sát khe cắt cam trên L2 GND — KHÔNG đi dây cắt ngang!' },
+      { ok: sNets, num: '2', text: 'Đi cặp vi sai USB_DP / USB_DM song song vòng lên trên (Y < 145)' },
+      { ok: sAllConn, num: '3', text: 'Cân chiều dài 2 dây USB lệch ΔL ≤ 1.8 mm' },
+      { ok: sDrcOk, num: '4', text: 'Chạy DRC đạt 0 lỗi Return Path & xuất Gerber' }
+    ];
+  }
+  if (lvlId === 'lvl-5') {
+    return [
+      { ok: pcb.undoStack.length > 0 || pcb.showGhostGuide, num: '1', text: 'Kéo TVS D1 sát cổng J1 (≤ 20mm) để chặn ESD ngay cửa ngõ' },
+      { ok: sNets, num: '2', text: 'Đi dây RF_50 ngắn thẳng ra ANT1, giữ trống vùng Antenna Keepout' },
+      { ok: sAllConn, num: '3', text: 'Đi cặp RS485_A / RS485_B phía dưới bo tránh vùng RF' },
+      { ok: sDrcOk, num: '4', text: 'Chạy DRC đạt 0 lỗi RF Keepout & kiểm tra 3D' }
+    ];
+  }
+  return [
+    { ok: pcb.components.length >= 2, num: '1', text: 'Thêm linh kiện từ Kho Sandbox Pro & kéo sắp xếp gọn' },
+    { ok: sRoute, num: '2', text: 'Chuyển sang Đi dây (Ctrl+W) hoặc 2 Chạm để nối mạch' },
+    { ok: pcb.gndPourActive || pcb.vias.length > 0, num: '3', text: 'Thử thả Via (*) nhảy lớp Bottom hoặc bật Phủ GND' },
+    { ok: pcb.engScore !== null, num: '4', text: 'Chạy DRC & xuất bộ Gerber 7 lớp + BOM/CPL' }
+  ];
+}
+
 function renderLvl1CoachSteps() {
   const el = document.getElementById('lvl1-coach-steps');
-  if (!el || activeLevelId !== 'lvl-1') return;
-  const s1 = pcb.tool === 'route' || pcb.traces.length > 0;
-  const s2 = pcb.cachedConn.fullyRoutedNets >= 2;
-  const s3 = pcb.cachedConn.unroutedPairs.length === 0;
-  const s4 = pcb.engScore !== null && pcb.drcErrors.length === 0;
-  const steps = [
-    { ok: s1, num: '1', text: 'Bấm "Đi dây" (Ctrl+W) & chọn cỡ dây 25 mil' },
-    { ok: s2, num: '2', text: 'Nhấp nối các chân cùng tên (+5V, +3V3)' },
-    { ok: s3, num: '3', text: 'Nối LED_A & bật "Phủ GND" cho hết dây trắng' },
-    { ok: s4, num: '4', text: 'Bấm "Chạy DRC & Chấm điểm" đạt 0 lỗi' }
-  ];
+  if (!el) return;
+  const steps = getWalkthroughStepsForLevel(activeLevelId);
   el.innerHTML = steps.map(st => `
     <div class="p-2 rounded-lg border flex items-start gap-2 ${st.ok ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-200' : 'bg-cad-bg/80 border-cad-border text-slate-300'}"> <span class="w-4 h-4 rounded-full font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5 ${st.ok ? 'bg-emerald-500 text-slate-950' : 'bg-cad-elevated text-amber-300 border border-cad-border'}">${st.ok ? '✓' : st.num}</span> <span class="leading-snug">${st.text}</span> </div> `).join('');
 }
@@ -241,6 +295,14 @@ function syncConnectivity() {
   if (pcb.cachedConn.fullyRoutedNets >= 2) completeLabMission('m-route');
   const cnt = document.getElementById('unrouted-count');
   if (cnt) cnt.textContent = String(pcb.cachedConn.unroutedPairs.length);
+  const netProg = document.getElementById('lab-net-progress');
+  if (netProg) {
+    const totalNets = pcb.cachedConn.totalNets || (pcb.cachedConn.fullyRoutedNets + pcb.cachedConn.unroutedPairs.length);
+    const doneNets = pcb.cachedConn.fullyRoutedNets || 0;
+    const allDone = pcb.cachedConn.unroutedPairs.length === 0 && totalNets > 0;
+    netProg.textContent = allDone ? `Đã nối xong ${doneNets}/${totalNets} Net` : `Đã nối ${doneNets}/${totalNets} Net`;
+    netProg.className = `px-2 py-0.5 rounded border font-bold tabular-nums ${allDone ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300' : 'bg-cad-bg border-cad-border text-amber-300'}`;
+  }
   const pourBtn = document.getElementById('btn-toggle-pour');
   if (pourBtn) {
     pourBtn.className = `px-2.5 py-1 rounded-lg border text-xs font-mono font-semibold transition ${
@@ -331,9 +393,17 @@ function renderCadLabHtml() {
       }).join('')}
     </div> <!-- Primary CAD Toolbar (Desktop >= lg; Mobile uses Canvas-First Thumb Dock) --> <div class="hidden lg:flex rounded-xl border border-cad-border bg-cad-panel p-3 flex-wrap items-center justify-between gap-2 text-xs"> <div class="flex flex-wrap items-center gap-1.5"> <button type="button" id="tool-select" class="lab-tool-btn px-2.5 py-1.5 rounded-lg border font-semibold flex items-center gap-1.5 transition"> <i data-lucide="mouse-pointer-2" class="w-3.5 h-3.5"></i><span>Di chuyển</span> </button> <button type="button" id="tool-route" class="lab-tool-btn px-2.5 py-1.5 rounded-lg border font-semibold flex items-center gap-1.5 transition"> <i data-lucide="spline" class="w-3.5 h-3.5"></i><span>Đi dây</span><kbd class="kbd-key hidden sm:inline-flex">Ctrl+W</kbd> </button> <button type="button" id="btn-tap-route" class="px-2.5 py-1.5 rounded-lg border font-semibold flex items-center gap-1 transition ${
           pcb.tapRouteMode ? 'bg-teal-500/20 text-teal-300 border-teal-400/60' : 'border-cad-border bg-cad-bg text-slate-300 hover:text-white'
-        }" title="Chế độ đi dây 2 chạm mượt cho cảm ứng/iPhone"> <i data-lucide="hand" class="w-3.5 h-3.5"></i><span>2 Chạm: ${pcb.tapRouteMode ? 'BẬT' : 'TẮT'}</span> </button> <button type="button" id="tool-measure" class="lab-tool-btn px-2.5 py-1.5 rounded-lg border font-semibold flex items-center gap-1.5 transition"> <i data-lucide="ruler" class="w-3.5 h-3.5"></i><span>Đo</span><kbd class="kbd-key hidden sm:inline-flex">Ctrl+M</kbd> </button> <button type="button" id="btn-rotate" class="px-2.5 py-1.5 rounded-lg border border-cad-border bg-cad-bg text-slate-200 hover:border-cad-border flex items-center gap-1"> <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i><span>Xoay</span><kbd class="kbd-key hidden sm:inline-flex">Space</kbd> </button> <button type="button" id="btn-flip" class="px-2.5 py-1.5 rounded-lg border border-cad-border bg-cad-bg text-slate-200 hover:border-cad-border flex items-center gap-1"> <i data-lucide="flip-horizontal-2" class="w-3.5 h-3.5"></i><span>Lật</span><kbd class="kbd-key hidden sm:inline-flex">L</kbd> </button> <button type="button" id="btn-via" class="px-2.5 py-1.5 rounded-lg border border-cad-border bg-cad-bg text-amber-300 hover:border-cad-border flex items-center gap-1"> <i data-lucide="disc" class="w-3.5 h-3.5"></i><span>Via</span><kbd class="kbd-key hidden sm:inline-flex">*</kbd> </button> </div> <div class="flex flex-wrap items-center gap-1.5"> <button type="button" id="btn-single-layer" class="px-2.5 py-1.5 rounded-lg border border-cad-border bg-cad-bg text-slate-200 flex items-center gap-1"> <i data-lucide="layers" class="w-3.5 h-3.5"></i><span>1 Lớp</span><kbd class="kbd-key hidden sm:inline-flex">Shift+S</kbd> </button> <button type="button" id="btn-toggle-unit" class="px-2.5 py-1.5 rounded-lg border border-cad-border bg-cad-bg font-mono font-bold text-amber-400">${pcb.unit}</button> <button type="button" id="btn-toggle-3d" class="px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 font-semibold flex items-center gap-1.5"> <i data-lucide="box" class="w-3.5 h-3.5"></i><span id="view-mode-label">${pcb.mode3D ? 'Về 2D' : 'Xem 3D'}</span> </button> <button type="button" id="btn-flip-3d" class="${pcb.mode3D ? '' : 'hidden'} px-2.5 py-1.5 rounded-lg border border-cad-border bg-sky-500/15 text-sky-300 font-semibold flex items-center gap-1"> <span>Lật Bo (V+B)</span> </button> <button type="button" id="btn-run-drc" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold flex items-center gap-1.5 shadow"> <i data-lucide="shield-check" class="w-4 h-4"></i><span>Chạy DRC &amp; Chấm điểm</span> </button> </div> </div> <!-- Level Goal Guide --> <div class="p-2.5 sm:p-3 rounded-xl bg-sky-500/10 border border-cad-border text-xs text-sky-100 leading-snug flex flex-wrap items-center justify-between gap-2"> <div class="line-clamp-2 sm:line-clamp-none flex-1 min-w-[200px]"><strong class="text-sky-300">${lvl.num} — ${escapeHtml(lvl.title)}:</strong> <span class="hidden sm:inline">${escapeHtml(lvl.desc)}</span><span class="sm:hidden text-slate-300">${escapeHtml(lvl.desc)}</span></div> <div class="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-between sm:justify-end"> <div class="font-mono text-[11px] text-amber-300 tabular-nums">Chưa nối (MST): <strong id="unrouted-count">${pcb.cachedConn.unroutedPairs.length}</strong></div> <button type="button" id="btn-open-drc-drawer" class="lg:hidden px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/50 text-amber-300 font-mono text-[11px] font-bold flex items-center gap-1"><i data-lucide="panel-bottom-open" class="w-3.5 h-3.5"></i><span>DRC &amp; Xuất file</span></button> </div> </div> ${lvl.id === 'lvl-1' ? `
-    <!-- Level 1 Guided Step-by-Step Coach (Collapsible on iPhone for Canvas-First) --> <div id="lvl1-coach-bar" class="p-2.5 sm:p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs space-y-2"> <div class="flex flex-wrap items-center justify-between gap-2"> <span class="font-mono font-bold text-emerald-300 uppercase tracking-wider text-[11px]">Hướng dẫn Bài 1</span> <div class="flex items-center gap-1.5"> <button type="button" id="btn-coach-ghost" class="px-2 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/40 font-mono text-[11px] font-bold transition"> ${pcb.showGhostGuide ? 'Ẩn mẫu' : 'Đường mẫu'}
-        </button> <button type="button" id="btn-toggle-coach-mobile" class="sm:hidden px-2 py-1 rounded-lg bg-cad-bg border border-emerald-500/40 text-emerald-300 font-mono text-[11px] font-semibold">4 bước ▾</button> </div> </div> <div id="lvl1-coach-steps" class="hidden sm:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px]"></div> </div> ` : ''}
+        }" title="Chế độ đi dây 2 chạm mượt cho cảm ứng/iPhone"> <i data-lucide="hand" class="w-3.5 h-3.5"></i><span>2 Chạm: ${pcb.tapRouteMode ? 'BẬT' : 'TẮT'}</span> </button> <button type="button" id="tool-measure" class="lab-tool-btn px-2.5 py-1.5 rounded-lg border font-semibold flex items-center gap-1.5 transition"> <i data-lucide="ruler" class="w-3.5 h-3.5"></i><span>Đo</span><kbd class="kbd-key hidden sm:inline-flex">Ctrl+M</kbd> </button> <button type="button" id="btn-rotate" class="px-2.5 py-1.5 rounded-lg border border-cad-border bg-cad-bg text-slate-200 hover:border-cad-border flex items-center gap-1"> <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i><span>Xoay</span><kbd class="kbd-key hidden sm:inline-flex">Space</kbd> </button> <button type="button" id="btn-flip" class="px-2.5 py-1.5 rounded-lg border border-cad-border bg-cad-bg text-slate-200 hover:border-cad-border flex items-center gap-1"> <i data-lucide="flip-horizontal-2" class="w-3.5 h-3.5"></i><span>Lật</span><kbd class="kbd-key hidden sm:inline-flex">L</kbd> </button> <button type="button" id="btn-via" class="px-2.5 py-1.5 rounded-lg border border-cad-border bg-cad-bg text-amber-300 hover:border-cad-border flex items-center gap-1"> <i data-lucide="disc" class="w-3.5 h-3.5"></i><span>Via</span><kbd class="kbd-key hidden sm:inline-flex">*</kbd> </button> </div> <div class="flex flex-wrap items-center gap-1.5"> <button type="button" id="btn-single-layer" class="px-2.5 py-1.5 rounded-lg border border-cad-border bg-cad-bg text-slate-200 flex items-center gap-1"> <i data-lucide="layers" class="w-3.5 h-3.5"></i><span>1 Lớp</span><kbd class="kbd-key hidden sm:inline-flex">Shift+S</kbd> </button> <button type="button" id="btn-toggle-unit" class="px-2.5 py-1.5 rounded-lg border border-cad-border bg-cad-bg font-mono font-bold text-amber-400">${pcb.unit}</button> <button type="button" id="btn-toggle-3d" class="px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 font-semibold flex items-center gap-1.5"> <i data-lucide="box" class="w-3.5 h-3.5"></i><span id="view-mode-label">${pcb.mode3D ? 'Về 2D' : 'Xem 3D'}</span> </button> <button type="button" id="btn-flip-3d" class="${pcb.mode3D ? '' : 'hidden'} px-2.5 py-1.5 rounded-lg border border-cad-border bg-sky-500/15 text-sky-300 font-semibold flex items-center gap-1"> <span>Lật Bo (V+B)</span> </button> <button type="button" id="btn-run-drc" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold flex items-center gap-1.5 shadow"> <i data-lucide="shield-check" class="w-4 h-4"></i><span>Chạy DRC &amp; Chấm điểm</span> </button> </div> </div> <!-- Level Goal Guide --> <div class="p-2.5 sm:p-3 rounded-xl bg-sky-500/10 border border-cad-border text-xs text-sky-100 leading-snug flex flex-wrap items-center justify-between gap-2"> <div class="line-clamp-2 sm:line-clamp-none flex-1 min-w-[200px]"><strong class="text-sky-300">${lvl.num} — ${escapeHtml(lvl.title)}:</strong> <span class="hidden sm:inline">${escapeHtml(lvl.desc)}</span><span class="sm:hidden text-slate-300">${escapeHtml(lvl.desc)}</span></div> <div class="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-between sm:justify-end"> <div class="font-mono text-[11px] text-amber-300 tabular-nums">Chưa nối (MST): <strong id="unrouted-count">${pcb.cachedConn.unroutedPairs.length}</strong></div> <button type="button" id="btn-open-drc-drawer" class="lg:hidden px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/50 text-amber-300 font-mono text-[11px] font-bold flex items-center gap-1"><i data-lucide="panel-bottom-open" class="w-3.5 h-3.5"></i><span>DRC &amp; Xuất file</span></button> </div> </div> <!-- v15.5: Universal Guided Step-by-Step Coach for All 6 Levels -->
+    <div id="lvl1-coach-bar" class="p-2.5 sm:p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="font-mono font-bold text-emerald-300 uppercase tracking-wider text-[11px]">Dẫn từng bước • ${escapeHtml(lvl.num)}</span>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btn-coach-ghost" class="min-h-[32px] px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/40 font-mono text-[11px] font-bold transition">${pcb.showGhostGuide ? 'Ẩn mẫu' : 'Đường mẫu'}</button>
+          <button type="button" id="btn-toggle-coach-mobile" class="sm:hidden min-h-[32px] px-2.5 py-1 rounded-lg bg-cad-bg border border-emerald-500/40 text-emerald-300 font-mono text-[11px] font-semibold">4 bước ▾</button>
+        </div>
+      </div>
+      <div id="lvl1-coach-steps" class="hidden sm:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px]"></div>
+    </div>
 
     ${pcb.crossProbeTarget ? `
     <div class="p-2.5 rounded-xl bg-cyan-500/15 border border-cyan-400/40 text-xs text-cyan-200 flex items-center justify-between gap-2">
@@ -351,7 +421,17 @@ function renderCadLabHtml() {
         <button type="button" id="btn-delete-selected-comp" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/35 hover:bg-rose-500/25 text-rose-300 font-mono font-semibold">Xóa LK đang chọn</button>
       </div>
     </div>` : ''}
-    <!-- Main CAD Workspace --> <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start"> <div id="lab-cad-stage" class="lg:col-span-8 rounded-xl border border-cad-border bg-cad-panel overflow-hidden flex flex-col ${pcb.fullscreen ? 'lab-fullscreen-active' : ''}"> <!-- Secondary Canvas Controls --> <div class="p-2 sm:p-2.5 border-b border-cad-border bg-cad-elevated/50 flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center justify-between gap-1.5 sm:gap-2 text-xs"> <div class="flex flex-nowrap sm:flex-wrap items-center gap-1.5 shrink-0"> <button type="button" id="layer-top" class="px-2.5 py-1 rounded-lg border font-bold transition">Top</button> <button type="button" id="layer-bot" class="px-2.5 py-1 rounded-lg border font-bold transition">Bottom</button> <select id="trace-width-select" aria-label="Độ rộng đường mạch" class="px-2 py-1 rounded-lg bg-cad-bg border border-cad-border text-slate-200 font-mono text-xs"> <option value="8" ${pcb.widthMil === 8 ? 'selected' : ''}>8 mil (0.20 mm) — High-Speed</option> <option value="12" ${pcb.widthMil === 12 ? 'selected' : ''}>12 mil (0.30 mm) — Tín hiệu</option> <option value="25" ${pcb.widthMil === 25 ? 'selected' : ''}>25 mil (0.64 mm) — Nguồn</option> <option value="35" ${pcb.widthMil === 35 ? 'selected' : ''}>35 mil (0.89 mm) — Công suất</option> </select> <button type="button" id="btn-corner-mode" class="px-2 py-1 rounded-lg border border-cad-border bg-cad-bg font-mono text-slate-300">Góc: <span class="text-amber-400">${pcb.cornerMode}°</span></button> <button type="button" id="btn-toggle-pour" class="px-2.5 py-1 rounded-lg border text-xs font-mono font-semibold">Phủ GND: ${pcb.gndPourActive ? 'BẬT' : 'TẮT'}</button> <button type="button" id="btn-toggle-ghost" class="px-2.5 py-1 rounded-lg border text-xs font-mono font-semibold transition ${pcb.showGhostGuide ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/60' : 'bg-cad-bg text-slate-300 border-cad-border hover:text-white'}">Gợi ý mẫu: ${pcb.showGhostGuide ? 'BẬT' : 'TẮT'}</button> <button type="button" id="btn-grid-step" class="px-2 py-1 rounded-lg border border-cad-border bg-cad-bg font-mono text-slate-300">Lưới: <span class="text-sky-400">${pcb.gridStepPx === 10 ? '1.27' : '0.64'}</span></button> </div> <div class="flex flex-nowrap sm:flex-wrap items-center gap-1.5 shrink-0"> <div class="inline-flex items-center rounded-lg border border-cad-border bg-cad-bg overflow-hidden font-mono"> <button type="button" id="btn-zoom-out" class="px-2 py-1 hover:bg-cad-elevated text-slate-300">−</button> <button type="button" id="btn-zoom-fit" class="px-2 py-1 text-amber-400 hover:bg-cad-elevated">${Math.round(pcb.zoom * 100)}%</button> <button type="button" id="btn-zoom-in" class="px-2 py-1 hover:bg-cad-elevated text-slate-300">+</button> </div> <button type="button" id="btn-lab-undo" class="px-2 py-1 rounded-lg border border-cad-border bg-cad-bg text-slate-300 disabled:opacity-40" ${pcb.undoStack.length === 0 ? 'disabled' : ''}>Hoàn tác</button> <button type="button" id="btn-lab-redo" class="px-2 py-1 rounded-lg border border-cad-border bg-cad-bg text-slate-300 disabled:opacity-40" ${pcb.redoStack.length === 0 ? 'disabled' : ''}>Làm lại</button> <button type="button" id="btn-clear-traces" class="px-2 py-1 rounded-lg border border-cad-border bg-cad-bg text-slate-300 hover:text-rose-300">Xóa dây</button> <button type="button" id="btn-reset-lab" class="px-2 py-1 rounded-lg border border-cad-border bg-cad-bg text-slate-300 shrink-0">Đặt lại</button> <button type="button" id="mob-btn-3d" class="lg:hidden px-2 py-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 font-semibold shrink-0">${pcb.mode3D ? '2D' : '3D'}</button> <button type="button" id="mob-btn-flip" class="lg:hidden px-2 py-1 rounded-lg border border-cad-border bg-cad-bg text-slate-200 font-semibold shrink-0">Lật</button> <button type="button" id="mob-btn-measure" class="lg:hidden px-2 py-1 rounded-lg border border-cad-border bg-cad-bg text-slate-200 font-semibold shrink-0">Đo</button> <button type="button" id="btn-lab-fullscreen" class="px-2.5 py-1 rounded-lg border border-sky-400/50 bg-sky-500/15 text-sky-300 font-semibold shrink-0 flex items-center gap-1" title="Phóng toàn màn hình CAD (Tối ưu iPhone)"><i data-lucide="maximize-2" class="w-3.5 h-3.5"></i><span>${pcb.fullscreen ? 'Thu nhỏ' : 'Toàn màn'}</span></button> </div> </div> <!-- Canvas Area --> <div class="relative pcb-canvas-wrap bg-[#090d14]"> <canvas id="pcb-canvas" class="block w-full h-[380px] sm:h-[440px] cursor-crosshair"></canvas> <div id="lab-status-pill" class="pointer-events-none absolute top-2.5 left-2.5 right-2.5 sm:right-auto max-w-full px-3 py-1.5 rounded-full bg-slate-950/90 border border-slate-700 text-[11px] font-mono text-slate-200 flex items-center gap-2 truncate"> <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span> <span id="lab-status-text" class="truncate">Kéo thả linh kiện sắp xếp. Chọn Đi dây (Ctrl+W) rồi nhấp Pad để nối mạch.</span> </div> <!-- Floating Mobile Active Route Action Bar --> <div id="lab-route-actions" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-950/95 border border-cad-border shadow-xl text-xs font-mono"> <button type="button" id="btn-route-via" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-cad-border font-bold">Thả Via (*)</button> <button type="button" id="btn-route-finish" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold">Chốt dây</button> <button type="button" id="btn-route-cancel" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold">Hủy</button> </div> </div> <!-- Coordinate Footer --> <div class="px-3 py-1.5 sm:py-2 border-t border-cad-border bg-cad-elevated/40 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400"> <span id="coord-readout">X: 0.00 mm • Y: 0.00 mm</span> <span id="selected-comp-readout">Đang chọn: Chưa chọn</span> </div> <!-- iPhone Pro Max / Mobile CAD Thumb Dock (44px Apple HIG targets) --> <div id="lab-mobile-dock" class="lg:hidden grid grid-cols-7 gap-1 p-1.5 border-t border-cad-border bg-cad-panel/95 text-[10px] font-semibold"> <button type="button" id="mob-tool-select" class="min-h-[44px] rounded-lg border border-cad-border bg-cad-bg text-slate-200 flex flex-col items-center justify-center gap-0.5"><i data-lucide="mouse-pointer-2" class="w-3.5 h-3.5"></i><span>Chọn</span></button> <button type="button" id="mob-tool-route" class="min-h-[44px] rounded-lg border border-cad-border bg-cad-bg text-slate-200 flex flex-col items-center justify-center gap-0.5"><i data-lucide="spline" class="w-3.5 h-3.5"></i><span>Dây</span></button> <button type="button" id="mob-tap-route" class="min-h-[44px] rounded-lg border border-cad-border bg-cad-bg text-slate-200 flex flex-col items-center justify-center gap-0.5"><i data-lucide="hand" class="w-3.5 h-3.5"></i><span>2 Chạm</span></button> <button type="button" id="mob-rotate" class="min-h-[44px] rounded-lg border border-cad-border bg-cad-bg text-slate-200 flex flex-col items-center justify-center gap-0.5"><i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i><span>Xoay</span></button> <button type="button" id="mob-via" class="min-h-[44px] rounded-lg border border-cad-border bg-cad-bg text-amber-300 flex flex-col items-center justify-center gap-0.5"><i data-lucide="disc" class="w-3.5 h-3.5"></i><span>Via</span></button> <button type="button" id="mob-undo" class="min-h-[44px] rounded-lg border border-cad-border bg-cad-bg text-slate-200 disabled:opacity-40 flex flex-col items-center justify-center gap-0.5" ${pcb.undoStack.length === 0 ? 'disabled' : ''}><i data-lucide="undo-2" class="w-3.5 h-3.5"></i><span>Hoàn</span></button> <button type="button" id="mob-drc" class="min-h-[44px] rounded-lg bg-amber-500 text-slate-950 font-bold flex flex-col items-center justify-center gap-0.5"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i><span>DRC</span></button> </div> </div> <!-- Mobile Backdrop for DRC & Export Bottom Drawer -->
+    <!-- Main CAD Workspace --> <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start"> <div id="lab-cad-stage" class="lg:col-span-8 rounded-xl border border-cad-border bg-cad-panel overflow-hidden flex flex-col ${pcb.fullscreen ? 'lab-fullscreen-active' : ''}"> <!-- Secondary Canvas Controls --> <div class="p-2 sm:p-2.5 border-b border-cad-border bg-cad-elevated/50 flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center justify-between gap-1.5 sm:gap-2 text-xs"> <div class="flex flex-nowrap sm:flex-wrap items-center gap-1.5 shrink-0"> <button type="button" id="layer-top" class="px-2.5 py-1 rounded-lg border font-bold transition">Top</button> <button type="button" id="layer-bot" class="px-2.5 py-1 rounded-lg border font-bold transition">Bottom</button> <select id="trace-width-select" aria-label="Độ rộng đường mạch" class="px-2 py-1 rounded-lg bg-cad-bg border border-cad-border text-slate-200 font-mono text-xs"> <option value="8" ${pcb.widthMil === 8 ? 'selected' : ''}>8 mil (0.20 mm) — High-Speed</option> <option value="12" ${pcb.widthMil === 12 ? 'selected' : ''}>12 mil (0.30 mm) — Tín hiệu</option> <option value="25" ${pcb.widthMil === 25 ? 'selected' : ''}>25 mil (0.64 mm) — Nguồn</option> <option value="35" ${pcb.widthMil === 35 ? 'selected' : ''}>35 mil (0.89 mm) — Công suất</option> </select> <button type="button" id="btn-corner-mode" class="px-2 py-1 rounded-lg border border-cad-border bg-cad-bg font-mono text-slate-300">Góc: <span class="text-amber-400">${pcb.cornerMode}°</span></button> <button type="button" id="btn-toggle-pour" class="px-2.5 py-1 rounded-lg border text-xs font-mono font-semibold">Phủ GND: ${pcb.gndPourActive ? 'BẬT' : 'TẮT'}</button> <button type="button" id="btn-toggle-ghost" class="px-2.5 py-1 rounded-lg border text-xs font-mono font-semibold transition ${pcb.showGhostGuide ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/60' : 'bg-cad-bg text-slate-300 border-cad-border hover:text-white'}">Gợi ý mẫu: ${pcb.showGhostGuide ? 'BẬT' : 'TẮT'}</button> <button type="button" id="btn-grid-step" class="px-2 py-1 rounded-lg border border-cad-border bg-cad-bg font-mono text-slate-300">Lưới: <span class="text-sky-400">${pcb.gridStepPx === 10 ? '1.27' : '0.64'}</span></button> </div> <div class="flex flex-nowrap sm:flex-wrap items-center gap-1.5 shrink-0"> <div class="inline-flex items-center rounded-lg border border-cad-border bg-cad-bg overflow-hidden font-mono"> <button type="button" id="btn-zoom-out" class="px-2 py-1 hover:bg-cad-elevated text-slate-300">−</button> <button type="button" id="btn-zoom-fit" class="px-2 py-1 text-amber-400 hover:bg-cad-elevated">${Math.round(pcb.zoom * 100)}%</button> <button type="button" id="btn-zoom-in" class="px-2 py-1 hover:bg-cad-elevated text-slate-300">+</button> </div> <button type="button" id="btn-lab-undo" class="px-2 py-1 rounded-lg border border-cad-border bg-cad-bg text-slate-300 disabled:opacity-40" ${pcb.undoStack.length === 0 ? 'disabled' : ''}>Hoàn tác</button> <button type="button" id="btn-lab-redo" class="px-2 py-1 rounded-lg border border-cad-border bg-cad-bg text-slate-300 disabled:opacity-40" ${pcb.redoStack.length === 0 ? 'disabled' : ''}>Làm lại</button> <button type="button" id="btn-clear-traces" class="px-2 py-1 rounded-lg border border-cad-border bg-cad-bg text-slate-300 hover:text-rose-300">Xóa dây</button> <button type="button" id="btn-reset-lab" class="px-2 py-1 rounded-lg border border-cad-border bg-cad-bg text-slate-300 shrink-0">Đặt lại</button> <button type="button" id="mob-btn-3d" class="lg:hidden px-2 py-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 font-semibold shrink-0">${pcb.mode3D ? '2D' : '3D'}</button> <button type="button" id="mob-btn-flip" class="lg:hidden px-2 py-1 rounded-lg border border-cad-border bg-cad-bg text-slate-200 font-semibold shrink-0">Lật</button> <button type="button" id="mob-btn-measure" class="lg:hidden px-2 py-1 rounded-lg border border-cad-border bg-cad-bg text-slate-200 font-semibold shrink-0">Đo</button> <button type="button" id="btn-lab-fullscreen" class="px-2.5 py-1 rounded-lg border border-sky-400/50 bg-sky-500/15 text-sky-300 font-semibold shrink-0 flex items-center gap-1" title="Phóng toàn màn hình CAD (Tối ưu iPhone)"><i data-lucide="maximize-2" class="w-3.5 h-3.5"></i><span>${pcb.fullscreen ? 'Thu nhỏ' : 'Toàn màn'}</span></button> </div> </div> <!-- Canvas Area --> <div class="relative pcb-canvas-wrap bg-[#090d14]"> <canvas id="pcb-canvas" class="block w-full h-[310px] sm:h-[440px] cursor-crosshair"></canvas> <button type="button" id="btn-exit-fullscreen-float" class="${pcb.fullscreen ? 'flex' : 'hidden'} absolute top-2.5 right-2.5 z-30 min-h-[34px] px-2.5 py-1 rounded-full bg-slate-950/95 border border-sky-400/60 text-sky-300 font-mono text-[11px] font-bold items-center gap-1 shadow-lg"><i data-lucide="minimize-2" class="w-3.5 h-3.5"></i><span>Thu nhỏ</span></button> <div id="lab-status-pill" class="pointer-events-none absolute top-2.5 left-2.5 right-2.5 sm:right-auto max-w-full px-3 py-1.5 rounded-full bg-slate-950/90 border border-slate-700 text-[11px] font-mono text-slate-200 flex items-center gap-2 truncate"> <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span> <span id="lab-status-text" class="truncate">Kéo thả linh kiện sắp xếp. Chọn Đi dây (Ctrl+W) rồi nhấp Pad để nối mạch.</span> </div> <!-- Floating Mobile Active Route Action Bar --> <div id="lab-route-actions" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-950/95 border border-cad-border shadow-xl text-xs font-mono"> <button type="button" id="btn-route-via" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-cad-border font-bold">Thả Via (*)</button> <button type="button" id="btn-route-finish" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold">Chốt dây</button> <button type="button" id="btn-route-cancel" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold">Hủy</button> </div>
+ <!-- v14.2: 3D 1-Tap Camera Presets Bar (Top / Bottom / Isometric) -->
+ <div id="lab-3d-presets" class="${pcb.mode3D ? 'flex' : 'hidden'} absolute top-11 right-2.5 z-20 items-center gap-1 p-1 rounded-xl bg-slate-950/90 border border-sky-400/40 shadow-lg text-[11px] font-mono">
+   <button type="button" id="btn-3d-top" class="min-h-[34px] px-2.5 py-1 rounded-lg font-bold transition ${pcb.preset3D === 'top' ? 'bg-sky-500 text-slate-950' : 'text-slate-200 hover:bg-slate-800'}">Top</button>
+   <button type="button" id="btn-3d-bottom" class="min-h-[34px] px-2.5 py-1 rounded-lg font-bold transition ${pcb.preset3D === 'bottom' ? 'bg-sky-500 text-slate-950' : 'text-slate-200 hover:bg-slate-800'}">Bottom</button>
+   <button type="button" id="btn-3d-iso" class="min-h-[34px] px-2.5 py-1 rounded-lg font-bold transition ${pcb.preset3D === 'iso' ? 'bg-sky-500 text-slate-950' : 'text-slate-200 hover:bg-slate-800'}">Isometric</button>
+ </div>
+ <!-- v14.2: Floating Pad & Net Inspector HUD -->
+ <div id="lab-net-inspector-pill" class="hidden absolute bottom-2.5 left-2.5 right-2.5 sm:right-auto z-20 max-w-md px-3 py-2 rounded-xl bg-slate-950/95 border border-cyan-400/55 shadow-xl text-[11px] font-mono text-cyan-100"></div>
+ <!-- v14.2: Floating Interactive DRC Fix Hint Card -->
+ <div id="lab-drc-hint-card" class="hidden absolute bottom-2.5 right-2.5 left-2.5 sm:left-auto z-30 sm:max-w-sm p-3 rounded-xl bg-slate-950/95 border border-amber-400/65 shadow-2xl text-xs text-slate-100 space-y-1.5"></div> </div> <!-- Coordinate Footer + Live Net Progress --> <div class="px-3 py-1.5 sm:py-2 border-t border-cad-border bg-cad-elevated/40 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400"> <span id="coord-readout">X: 0.00 mm • Y: 0.00 mm</span> <span id="lab-net-progress" class="px-2 py-0.5 rounded bg-cad-bg border border-cad-border text-amber-300 font-bold tabular-nums">Net: 0/0</span> <span id="selected-comp-readout" class="hidden sm:inline">Đang chọn: Chưa chọn</span> </div> <!-- iPhone Pro Max / Mobile CAD Thumb Dock (44px Apple HIG targets) --> <div id="lab-mobile-dock" class="lg:hidden grid grid-cols-7 gap-1 p-1.5 border-t border-cad-border bg-cad-panel/95 text-[10px] font-semibold"> <button type="button" id="mob-tool-select" class="min-h-[44px] rounded-lg border border-cad-border bg-cad-bg text-slate-200 flex flex-col items-center justify-center gap-0.5"><i data-lucide="mouse-pointer-2" class="w-3.5 h-3.5"></i><span>Chọn</span></button> <button type="button" id="mob-tool-route" class="min-h-[44px] rounded-lg border border-cad-border bg-cad-bg text-slate-200 flex flex-col items-center justify-center gap-0.5"><i data-lucide="spline" class="w-3.5 h-3.5"></i><span>Dây</span></button> <button type="button" id="mob-tap-route" class="min-h-[44px] rounded-lg border border-cad-border bg-cad-bg text-slate-200 flex flex-col items-center justify-center gap-0.5"><i data-lucide="hand" class="w-3.5 h-3.5"></i><span>2 Chạm</span></button> <button type="button" id="mob-rotate" class="min-h-[44px] rounded-lg border border-cad-border bg-cad-bg text-slate-200 flex flex-col items-center justify-center gap-0.5"><i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i><span>Xoay</span></button> <button type="button" id="mob-via" class="min-h-[44px] rounded-lg border border-cad-border bg-cad-bg text-amber-300 flex flex-col items-center justify-center gap-0.5"><i data-lucide="disc" class="w-3.5 h-3.5"></i><span>Via</span></button> <button type="button" id="mob-undo" class="min-h-[44px] rounded-lg border border-cad-border bg-cad-bg text-slate-200 disabled:opacity-40 flex flex-col items-center justify-center gap-0.5" ${pcb.undoStack.length === 0 ? 'disabled' : ''}><i data-lucide="undo-2" class="w-3.5 h-3.5"></i><span>Hoàn</span></button> <button type="button" id="mob-drc" class="min-h-[44px] rounded-lg bg-amber-500 text-slate-950 font-bold flex flex-col items-center justify-center gap-0.5"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i><span>DRC</span></button> </div> </div> <!-- Mobile Backdrop for DRC & Export Bottom Drawer -->
       <div id="lab-inspector-backdrop" class="${labDrcDrawerOpen ? 'fixed' : 'hidden'} lg:hidden inset-0 z-[74] bg-slate-950/75 backdrop-blur-[2px]"></div>
       <!-- Right Sidebar (Desktop lg:col-span-4) / Slide-Up Bottom Drawer (Mobile < lg) -->
       <div id="lab-inspector-drawer" class="${labDrcDrawerOpen ? 'fixed inset-x-0 bottom-0 z-[75] max-h-[82dvh] overflow-y-auto bg-cad-panel border-t border-cad-border rounded-t-2xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] shadow-2xl' : 'hidden'} lg:block lg:static lg:z-auto lg:max-h-none lg:overflow-visible lg:bg-transparent lg:border-0 lg:rounded-none lg:p-0 lg:shadow-none lg:col-span-4 space-y-4">
@@ -445,6 +525,7 @@ export function toggleLabFullscreen(forceState) {
   const stage = document.getElementById('lab-cad-stage');
   if (stage) stage.classList.toggle('lab-fullscreen-active', pcb.fullscreen);
   document.body.style.overflow = pcb.fullscreen ? 'hidden' : '';
+  const fExit = document.getElementById('btn-exit-fullscreen-float'); if (fExit) { fExit.classList.toggle('hidden', !pcb.fullscreen); fExit.classList.toggle('flex', pcb.fullscreen); }
   const btn = document.getElementById('btn-lab-fullscreen');
   if (btn) {
     btn.innerHTML = `<i data-lucide="${pcb.fullscreen ? 'minimize-2' : 'maximize-2'}" class="w-3.5 h-3.5"></i><span>${pcb.fullscreen ? 'Thu nhỏ' : 'Toàn màn'}</span>`;
@@ -548,16 +629,184 @@ export function toggleGndPour() {
   showToast(pcb.gndPourActive ? 'Đã phủ đồng Polygon Pour GND (T+G+A)!' : 'Đã tắt vùng phủ đồng GND.', 'info');
 }
 
+let anim3DFrame = null;
+let animPanFrame = null;
+let orbitInertiaFrame = null;
+
+function sync3DPresetButtons() {
+  const bar = document.getElementById('lab-3d-presets');
+  if (bar) {
+    bar.classList.toggle('hidden', !pcb.mode3D);
+    bar.classList.toggle('flex', pcb.mode3D);
+  }
+  const map = { top: 'btn-3d-top', bottom: 'btn-3d-bottom', iso: 'btn-3d-iso' };
+  Object.entries(map).forEach(([k, id]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.className = `min-h-[34px] px-2.5 py-1 rounded-lg font-bold transition ${
+      pcb.preset3D === k ? 'bg-sky-500 text-slate-950' : 'text-slate-200 hover:bg-slate-800'
+    }`;
+  });
+}
+
+export function set3DPreset(preset) {
+  if (!pcb.mode3D) toggle3DMode();
+  if (orbitInertiaFrame) { cancelAnimationFrame(orbitInertiaFrame); orbitInertiaFrame = null; }
+  if (anim3DFrame) { cancelAnimationFrame(anim3DFrame); anim3DFrame = null; }
+  pcb.preset3D = preset;
+  const target = preset === 'top'
+    ? { flip: false, yaw: 0, pitch: 1.52 }
+    : preset === 'bottom'
+      ? { flip: true, yaw: 0, pitch: 1.52 }
+      : { flip: false, yaw: 0.42, pitch: 0.58 };
+  pcb.flip3D = target.flip;
+  sync3DPresetButtons();
+  const startYaw = pcb.yaw3D;
+  const startPitch = pcb.pitch3D;
+  if (typeof requestAnimationFrame !== 'function' || typeof performance === 'undefined') {
+    pcb.yaw3D = target.yaw;
+    pcb.pitch3D = target.pitch;
+    drawPcb();
+    return;
+  }
+  const t0 = performance.now();
+  const dur = 240;
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / dur);
+    const ease = 1 - Math.pow(1 - p, 3);
+    pcb.yaw3D = startYaw + (target.yaw - startYaw) * ease;
+    pcb.pitch3D = startPitch + (target.pitch - startPitch) * ease;
+    drawPcb();
+    if (p < 1) anim3DFrame = requestAnimationFrame(step);
+    else anim3DFrame = null;
+  };
+  anim3DFrame = requestAnimationFrame(step);
+}
+
+export function panToBoardPoint(bx, by, minZoom = 1.45) {
+  if (!pcbCanvas) return;
+  const rect = pcbCanvas.getBoundingClientRect();
+  const cw = rect.width || 640;
+  const ch = rect.height || 420;
+  const targetZoom = Math.min(2.6, Math.max(pcb.zoom || 1, minZoom));
+  const newScale = Math.min(cw / 640, ch / 420) * targetZoom;
+  const targetPanX = (320 - bx) * newScale;
+  const targetPanY = (210 - by) * newScale;
+  if (animPanFrame) { cancelAnimationFrame(animPanFrame); animPanFrame = null; }
+  if (typeof requestAnimationFrame !== 'function' || typeof performance === 'undefined') {
+    pcb.zoom = +targetZoom.toFixed(2);
+    pcb.panX = targetPanX;
+    pcb.panY = targetPanY;
+    updateZoomText();
+    drawPcb();
+    return;
+  }
+  const z0 = pcb.zoom || 1, x0 = pcb.panX || 0, y0 = pcb.panY || 0;
+  const t0 = performance.now();
+  const dur = 240;
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / dur);
+    const ease = 1 - Math.pow(1 - p, 3);
+    pcb.zoom = +(z0 + (targetZoom - z0) * ease).toFixed(2);
+    pcb.panX = x0 + (targetPanX - x0) * ease;
+    pcb.panY = y0 + (targetPanY - y0) * ease;
+    updateZoomText();
+    drawPcb();
+    if (p < 1) animPanFrame = requestAnimationFrame(step);
+    else animPanFrame = null;
+  };
+  animPanFrame = requestAnimationFrame(step);
+}
+
+export function updateNetInspectorHud() {
+  const el = document.getElementById('lab-net-inspector-pill');
+  if (!el) return;
+  if (!pcb.inspectedNet || pcb.mode3D || pcb.routing) {
+    el.classList.add('hidden');
+    return;
+  }
+  const info = inspectNetMetrics(pcb.components, pcb.traces, pcb.vias, pcb.inspectedNet);
+  pcb.inspectedNetInfo = info;
+  if (!info) {
+    el.classList.add('hidden');
+    return;
+  }
+  const lenText = pcb.unit === 'mm'
+    ? `${info.totalLengthMm.toFixed(2)} mm`
+    : `${Math.round(info.totalLengthMm / 0.0254)} mil`;
+  const widthText = info.minWidthMil != null ? `${info.minWidthMil} mil` : 'Chưa đi dây';
+  el.classList.remove('hidden');
+  el.innerHTML = `
+    <div class="flex items-start justify-between gap-2">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 font-bold">NET: ${escapeHtml(info.net)}</span>
+          <span class="text-slate-200">${info.padCount} Pad • Dài: <strong class="text-white tabular-nums">${lenText}</strong></span>
+          <span class="text-slate-300">Cỡ dây: <strong class="text-amber-300 tabular-nums">${widthText}</strong></span>
+        </div>
+        ${info.widthWarn ? `<div class="px-2 py-1 rounded-lg bg-rose-500/20 border border-rose-400/50 text-rose-200 font-sans font-semibold text-[11px]">⚠ ${escapeHtml(info.warningMsg)}</div>` : ''}
+      </div>
+      <button type="button" id="btn-close-net-inspector" class="shrink-0 min-w-[26px] min-h-[26px] rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold" aria-label="Đóng Net Inspector">&times;</button>
+    </div>`;
+  el.querySelector('#btn-close-net-inspector')?.addEventListener('click', () => {
+    pcb.inspectedNet = null;
+    pcb.inspectedNetInfo = null;
+    updateNetInspectorHud();
+    drawPcb();
+  });
+}
+
+function updateDrcHintCard() {
+  const card = document.getElementById('lab-drc-hint-card');
+  if (!card) return;
+  const err = pcb.drcErrors[pcb.focusedDrcIdx];
+  if (!pcb.drcHintVisible || !err || pcb.mode3D) {
+    card.classList.add('hidden');
+    return;
+  }
+  const hint = getDrcFixHint(err);
+  card.classList.remove('hidden');
+  card.innerHTML = `
+    <div class="flex items-start justify-between gap-2">
+      <div class="font-mono font-bold text-[11px] text-amber-300 uppercase">Gợi ý sửa • ${escapeHtml(err.type)}</div>
+      <button type="button" id="btn-close-drc-hint" class="shrink-0 min-w-[26px] min-h-[26px] rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold" aria-label="Đóng gợi ý">&times;</button>
+    </div>
+    <p class="text-slate-200 leading-relaxed">${escapeHtml(hint)}</p>`;
+  card.querySelector('#btn-close-drc-hint')?.addEventListener('click', () => {
+    pcb.drcHintVisible = false;
+    updateDrcHintCard();
+  });
+}
+
+export function focusDrcError(idx, showHint = false) {
+  const errObj = pcb.drcErrors[idx];
+  if (!errObj) return;
+  pcb.focusedDrcIdx = idx;
+  pcb.drcHintVisible = !!showHint;
+  if (pcb.mode3D) toggle3DMode();
+  setLabDrcDrawer(false);
+  if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(15);
+  setStatusText(`Đang soi lỗi DRC: ${errObj.msg}`);
+  panToBoardPoint(errObj.x, errObj.y, Math.max(pcb.zoom || 1, 1.45));
+  updateDrcHintCard();
+}
+
 export function toggle3DMode() {
   pcb.mode3D = !pcb.mode3D;
   if (pcb.mode3D) {
     pcb.routing = null;
+    pcb.drcHintVisible = false;
     completeLabMission('m-3d');
   }
   const lbl = document.getElementById('view-mode-label');
   if (lbl) lbl.textContent = pcb.mode3D ? 'Về 2D' : 'Xem 3D';
+  const mob3d = document.getElementById('mob-btn-3d');
+  if (mob3d) mob3d.textContent = pcb.mode3D ? '2D' : '3D';
   const flipBtn = document.getElementById('btn-flip-3d');
   if (flipBtn) flipBtn.classList.toggle('hidden', !pcb.mode3D);
+  sync3DPresetButtons();
+  updateNetInspectorHud();
+  updateDrcHintCard();
   updateRouteActionBar();
   drawPcb();
 }
@@ -565,6 +814,8 @@ export function toggle3DMode() {
 export function flip3DBoard() {
   if (!pcb.mode3D) toggle3DMode();
   pcb.flip3D = !pcb.flip3D;
+  pcb.preset3D = pcb.flip3D ? 'bottom' : 'top';
+  sync3DPresetButtons();
   drawPcb();
   showToast(`Đã lật bo mạch 3D sang mặt ${pcb.flip3D ? 'BOTTOM' : 'TOP'} (V+B)`, 'info');
 }
@@ -625,12 +876,25 @@ export function runDrcCheck() {
     }
     if (log) {
       log.innerHTML = errors.map((er, idx) => `
-        <button type="button" data-drc-idx="${idx}" class="drc-item-btn w-full text-left p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/35 text-rose-200 transition"> <div class="font-mono font-bold text-[10px] text-rose-400">${escapeHtml(er.type)}</div> <div class="mt-0.5">${escapeHtml(er.msg)}</div> </button> `).join('');
+        <div class="rounded-lg bg-rose-500/10 border border-rose-500/35 text-rose-200 overflow-hidden">
+          <button type="button" data-drc-idx="${idx}" class="drc-item-btn w-full text-left p-2 hover:bg-rose-500/20 transition">
+            <div class="font-mono font-bold text-[10px] text-rose-400 flex items-center justify-between gap-1">
+              <span>${escapeHtml(er.type)}</span>
+              <span class="text-amber-300/90">Soi vị trí ↗</span>
+            </div>
+            <div class="mt-0.5">${escapeHtml(er.msg)}</div>
+          </button>
+          <div class="px-2 pb-2 pt-0.5 flex items-center justify-end">
+            <button type="button" data-drc-hint-idx="${idx}" class="btn-drc-hint px-2 py-1 rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-amber-300 font-mono text-[10px] font-bold transition">Gợi ý cách sửa</button>
+          </div>
+        </div> `).join('');
       log.querySelectorAll('.drc-item-btn').forEach(b => {
-        b.addEventListener('click', () => {
-          pcb.focusedDrcIdx = Number(b.dataset.drcIdx);
-          if (pcb.mode3D) toggle3DMode();
-          drawPcb();
+        b.addEventListener('click', () => focusDrcError(Number(b.dataset.drcIdx), false));
+      });
+      log.querySelectorAll('.btn-drc-hint').forEach(b => {
+        b.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          focusDrcError(Number(b.dataset.drcHintIdx), true);
         });
       });
     }
@@ -736,6 +1000,7 @@ function bindCadLabEvents() {
     showToast(pcb.tapRouteMode ? 'Đã bật Đi dây 2 Chạm (chạm Pad 1 → chạm Pad 2 tự nối 45° siêu mượt cho iPhone!)' : 'Đã tắt chế độ Đi dây 2 Chạm.', 'info');
   });
   sec.querySelector('#btn-lab-fullscreen')?.addEventListener('click', () => toggleLabFullscreen());
+  sec.querySelector('#btn-exit-fullscreen-float')?.addEventListener('click', () => toggleLabFullscreen(false));
   sec.querySelector('#mob-tool-select')?.addEventListener('click', () => setLabTool('select'));
   sec.querySelector('#mob-tool-route')?.addEventListener('click', () => setLabTool('route'));
   sec.querySelector('#mob-tap-route')?.addEventListener('click', () => sec.querySelector('#btn-tap-route')?.click());
@@ -779,6 +1044,7 @@ function bindCadLabEvents() {
   sec.querySelector('#btn-toggle-unit')?.addEventListener('click', e => {
     pcb.unit = pcb.unit === 'mm' ? 'mil' : 'mm';
     e.currentTarget.textContent = pcb.unit;
+    updateNetInspectorHud();
     drawPcb();
   });
   sec.querySelector('#layer-top')?.addEventListener('click', () => { pcb.layer = 'top'; updateToolbarActiveStyles(); drawPcb(); });
@@ -803,9 +1069,10 @@ function bindCadLabEvents() {
     if (pcb.traces.length || pcb.vias.length) {
       pushUndo();
       pcb.traces = []; pcb.vias = []; pcb.routing = null; pcb.drcErrors = []; pcb.drcStale = true;
+      pcb.focusedDrcIdx = -1; pcb.drcHintVisible = false;
       const badge = document.getElementById('drc-status-badge');
       if (badge) { badge.textContent = 'Chưa chạy'; badge.className = 'text-xs font-mono font-bold px-2 py-0.5 rounded bg-cad-bg border border-cad-border text-slate-400'; }
-      syncConnectivity(); persistLabDraft(); updateRouteActionBar(); drawPcb();
+      syncConnectivity(); persistLabDraft(); updateRouteActionBar(); updateNetInspectorHud(); updateDrcHintCard(); drawPcb();
       showToast('Đã xóa toàn bộ dây & Via.', 'info');
     }
   });
@@ -904,6 +1171,9 @@ function bindCadLabEvents() {
 
   sec.querySelector('#btn-route-finish')?.addEventListener('click', finishActiveRoute);
   sec.querySelector('#btn-route-cancel')?.addEventListener('click', () => { pcb.routing = null; updateRouteActionBar(); drawPcb(); });
+  sec.querySelector('#btn-3d-top')?.addEventListener('click', () => set3DPreset('top'));
+  sec.querySelector('#btn-3d-bottom')?.addEventListener('click', () => set3DPreset('bottom'));
+  sec.querySelector('#btn-3d-iso')?.addEventListener('click', () => set3DPreset('iso'));
 
   // Pointer events on canvas (Phase 2 v8.0: Multi-touch Pinch-to-Zoom, 2-Finger Pan, Wheel Zoom & Touch Loupe)
   if (pcbCanvas) {
@@ -932,7 +1202,7 @@ function bindCadLabEvents() {
         return;
       }
       if (e.button === 2) { pcb.routing = null; updateRouteActionBar(); drawPcb(); return; }
-      pcbCanvas.setPointerCapture?.(e.pointerId);
+      try { pcbCanvas.setPointerCapture?.(e.pointerId); } catch {}
       if (pcb.mode3D) {
         pcb.orbitDragging = true;
         pcb.orbitLast = { x: e.clientX, y: e.clientY };
@@ -942,7 +1212,22 @@ function bindCadLabEvents() {
       pcb.mouseBoard = pt;
 
       if (pcb.tool === 'select') {
-        const comp = findCompAt(pt.x, pt.y);
+        const padTol = PAD_RADIUS + (e.pointerType === 'touch' ? 10 : 5);
+        const tappedPad = getAllPads(pcb.components).find(p => Math.hypot(p.x - pt.x, p.y - pt.y) <= padTol);
+        if (tappedPad) {
+          pcb.inspectedNet = tappedPad.net;
+          updateNetInspectorHud();
+          const info = pcb.inspectedNetInfo;
+          if (info) {
+            const lTxt = pcb.unit === 'mm' ? `${info.totalLengthMm.toFixed(2)} mm` : `${Math.round(info.totalLengthMm / 0.0254)} mil`;
+            setStatusText(`Net Inspector [${info.net}]: ${info.padCount} Pad • Dài ${lTxt}${info.widthWarn ? ' • ⚠ Dây nguồn < 20 mil!' : ''}`);
+          }
+        } else {
+          pcb.inspectedNet = null;
+          pcb.inspectedNetInfo = null;
+          updateNetInspectorHud();
+        }
+        const comp = tappedPad ? pcb.components.find(c => c.id === tappedPad.compId) : findCompAt(pt.x, pt.y);
         if (comp) {
           pcb.selectedCompId = comp.id;
           pcb.draggingCompId = comp.id;
@@ -978,6 +1263,8 @@ function bindCadLabEvents() {
             syncConnectivity();
             persistLabDraft();
             updateRouteActionBar();
+            if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(18);
+            playFeedback(pcb.cachedConn.unroutedPairs.length === 0 ? 'success' : 'snap', appState.soundEnabled !== false);
             setStatusText('Đã nối dây & tự động lưu! Tiếp tục đi dây hoặc bấm Chạy DRC.');
           } else if (hit && hit.net !== pcb.routing.net) {
             showToast(`Sai Net! Đang đi [${pcb.routing.net}], không thể nối vào [${hit.net}].`, 'error');
@@ -1028,8 +1315,13 @@ function bindCadLabEvents() {
         const dx = e.clientX - pcb.orbitLast.x;
         const dy = e.clientY - pcb.orbitLast.y;
         pcb.orbitLast = { x: e.clientX, y: e.clientY };
-        pcb.yaw3D += dx * 0.01;
-        pcb.pitch3D = Math.max(0.18, Math.min(1.42, pcb.pitch3D + dy * 0.008));
+        const sens = e.pointerType === 'touch' ? 0.013 : 0.01;
+        pcb.orbitVelYaw = dx * sens;
+        pcb.orbitVelPitch = dy * (sens * 0.85);
+        pcb.yaw3D += pcb.orbitVelYaw;
+        pcb.pitch3D = Math.max(0.15, Math.min(1.55, pcb.pitch3D + pcb.orbitVelPitch));
+        pcb.preset3D = '';
+        sync3DPresetButtons();
         drawPcb();
         return;
       }
@@ -1068,7 +1360,25 @@ function bindCadLabEvents() {
       clearPointer(e);
       if (pcb.draggingCompId && pcb.dragMoved) persistLabDraft();
       pcb.draggingCompId = null;
+      const wasOrbit = pcb.orbitDragging;
       pcb.orbitDragging = false;
+      if (wasOrbit && pcb.mode3D && (Math.abs(pcb.orbitVelYaw) > 0.003 || Math.abs(pcb.orbitVelPitch) > 0.003) && typeof requestAnimationFrame === 'function') {
+        if (orbitInertiaFrame) cancelAnimationFrame(orbitInertiaFrame);
+        const coast = () => {
+          if (!pcb.mode3D || pcb.orbitDragging) { orbitInertiaFrame = null; return; }
+          pcb.orbitVelYaw *= 0.88;
+          pcb.orbitVelPitch *= 0.88;
+          pcb.yaw3D += pcb.orbitVelYaw;
+          pcb.pitch3D = Math.max(0.15, Math.min(1.55, pcb.pitch3D + pcb.orbitVelPitch));
+          drawPcb();
+          if (Math.abs(pcb.orbitVelYaw) > 0.0015 || Math.abs(pcb.orbitVelPitch) > 0.0015) {
+            orbitInertiaFrame = requestAnimationFrame(coast);
+          } else {
+            orbitInertiaFrame = null;
+          }
+        };
+        orbitInertiaFrame = requestAnimationFrame(coast);
+      }
     });
     pcbCanvas.addEventListener('contextmenu', e => e.preventDefault());
     // Prevent iOS Safari native pinch-zoom / page zoom gestures while routing on canvas

@@ -45,6 +45,16 @@ import {
   Volume2,
   VolumeX,
   Wrench,
+  FileCheck2,
+  HardDriveDownload,
+  ListTree,
+  Maximize2,
+  Minimize2,
+  PanelBottomOpen,
+  Radar,
+  SlidersHorizontal,
+  Undo2,
+  X,
   Zap
 } from 'lucide';
 
@@ -93,6 +103,16 @@ export const APP_ICONS = {
   Volume2,
   VolumeX,
   Wrench,
+  FileCheck2,
+  HardDriveDownload,
+  ListTree,
+  Maximize2,
+  Minimize2,
+  PanelBottomOpen,
+  Radar,
+  SlidersHorizontal,
+  Undo2,
+  X,
   Zap
 };
 

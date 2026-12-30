@@ -121,6 +121,15 @@ export function drawPcb(pcbCanvas, pcbCtx, pcb, getLevelObj, computeOrthogonal) 
     ctx.lineJoin = 'round';
     for (const tr of pcb.traces) {
       if (tr.layer !== drawLayer || tr.points.length < 2) continue;
+      if (pcb.inspectedNet && tr.net === pcb.inspectedNet) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.55)';
+        ctx.lineWidth = traceWidthPx(tr.widthMil) + 5;
+        ctx.beginPath();
+        tr.points.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.stroke();
+        ctx.restore();
+      }
       ctx.lineWidth = traceWidthPx(tr.widthMil);
       ctx.beginPath();
       tr.points.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
@@ -176,13 +185,25 @@ export function drawPcb(pcbCanvas, pcbCtx, pcb, getLevelObj, computeOrthogonal) 
 
     for (const p of c.pads) {
       const pos = getPadWorldPos(c, p);
+      const isInspected = pcb.inspectedNet && p.net === pcb.inspectedNet;
+      if (isInspected) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, PAD_RADIUS + 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.22)';
+        ctx.fill();
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        ctx.restore();
+      }
       ctx.beginPath(); ctx.arc(pos.x, pos.y, PAD_RADIUS, 0, Math.PI * 2);
-      ctx.fillStyle = (pcb.routing && pcb.routing.net === p.net) ? '#38bdf8' : '#d97706';
+      ctx.fillStyle = isInspected ? '#22d3ee' : (pcb.routing && pcb.routing.net === p.net) ? '#38bdf8' : '#d97706';
       ctx.fill();
-      ctx.lineWidth = 1.4; ctx.strokeStyle = '#fef08a'; ctx.stroke();
+      ctx.lineWidth = isInspected ? 1.8 : 1.4; ctx.strokeStyle = isInspected ? '#ecfeff' : '#fef08a'; ctx.stroke();
       ctx.beginPath(); ctx.arc(pos.x, pos.y, 3.1, 0, Math.PI * 2); ctx.fillStyle = '#090d14'; ctx.fill();
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = '8px "JetBrains Mono", monospace';
+      ctx.fillStyle = isInspected ? '#67e8f9' : '#e2e8f0';
+      ctx.font = `${isInspected ? 'bold ' : ''}8px "JetBrains Mono", monospace`;
       ctx.textAlign = 'center';
       ctx.fillText(p.net, pos.x, pos.y + PAD_RADIUS + 9);
     }
@@ -201,10 +222,24 @@ export function drawPcb(pcbCanvas, pcbCtx, pcb, getLevelObj, computeOrthogonal) 
   }
   ctx.restore();
 
-  // DRC error markers
+  // DRC error markers (v14.2: auto-pan focus halo & crosshair)
   pcb.drcErrors.forEach((er, idx) => {
     const foc = idx === pcb.focusedDrcIdx;
     ctx.save();
+    if (foc) {
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.16)';
+      ctx.beginPath();
+      ctx.arc(er.x, er.y, 24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(er.x - 28, er.y); ctx.lineTo(er.x - 18, er.y);
+      ctx.moveTo(er.x + 18, er.y); ctx.lineTo(er.x + 28, er.y);
+      ctx.moveTo(er.x, er.y - 28); ctx.lineTo(er.x, er.y - 18);
+      ctx.moveTo(er.x, er.y + 18); ctx.lineTo(er.x, er.y + 28);
+      ctx.stroke();
+    }
     ctx.strokeStyle = foc ? '#fde047' : '#fb7185';
     ctx.lineWidth = foc ? 3 : 2;
     ctx.beginPath();

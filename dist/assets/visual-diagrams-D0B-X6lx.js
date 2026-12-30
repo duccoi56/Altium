@@ -1,4 +1,4 @@
-import{e as n}from"./engine-cad-Bgtkme8A.js";const r=`
+import{e as n}from"./engine-cad-Boe6GdLA.js";const r=`
   <defs>
     <pattern id="td-grid" width="20" height="20" patternUnits="userSpaceOnUse">
       <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1e293b" stroke-width="0.7"/>
@@ -639,7 +639,7 @@ import{e as n}from"./engine-cad-Bgtkme8A.js";const r=`
           <div class="text-[10px] font-mono uppercase tracking-wider text-sky-400">Bản vẽ Kỹ thuật • Technical Blueprint</div>
           <figcaption class="text-xs sm:text-sm font-bold text-white truncate">${n(t.title)}</figcaption>
         </div>
-        <button type="button" data-zoom-diagram="${t.id}" class="btn-zoom-diagram px-2.5 py-1 rounded-lg border border-cad-border bg-cad-bg hover:border-sky-400 text-[11px] font-mono text-slate-300 hover:text-white shrink-0 transition">
+        <button type="button" data-zoom-diagram="${t.id}" class="btn-zoom-diagram min-h-[36px] px-3 py-1.5 rounded-lg border border-cad-border bg-cad-bg hover:border-sky-400 text-xs font-mono text-slate-300 hover:text-white shrink-0 transition">
           Phóng to
         </button>
       </div>
@@ -659,7 +659,7 @@ import{e as n}from"./engine-cad-Bgtkme8A.js";const r=`
           <h3 class="text-sm sm:text-base font-bold text-white mt-0.5">${n(i.title)}</h3>
           <p class="text-xs text-slate-400 mt-0.5">${n(i.subtitle)}</p>
         </div>
-        <button type="button" id="btn-close-diagram-lightbox" aria-label="Đóng bản vẽ" class="px-2.5 py-1 rounded-lg bg-cad-elevated text-slate-300 hover:text-white font-mono text-sm">&times;</button>
+        <button type="button" id="btn-close-diagram-lightbox" aria-label="Đóng bản vẽ" class="min-h-[38px] min-w-[38px] px-3 py-1.5 rounded-lg bg-cad-elevated text-slate-300 hover:text-white font-mono text-base flex items-center justify-center">&times;</button>
       </div>
       <div class="p-3 sm:p-5 bg-[#080d17]">
         ${i.svg}

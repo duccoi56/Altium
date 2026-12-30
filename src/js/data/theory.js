@@ -245,12 +245,12 @@ export const DATASHEET_LAB = [
     id: 'ds-ldo',
     part: 'AMS1117-3.3 (LDO SOT-223)',
     category: 'IC Nguồn tuyến tính',
-    summary: 'Học cách tránh cháy LDO bằng cách đọc đúng Dropout Voltage và Điện trở nhiệt θ_JA.',
+    summary: 'Học cách tránh cháy LDO bằng cách đọc đúng Dropout Voltage, Absolute Max và Điện trở nhiệt θ_JA.',
     rows: [
-      { key: 'Absolute Max Input Voltage', val: '15 V', level: 'danger', note: 'Ngưỡng phá hủy chip! Không bao giờ cấp sát 15V (nguồn 12V có thể vọt lên 14.5V khi khởi động).' },
-      { key: 'Dropout Voltage (I = 800mA)', val: '1.1 V (typ) / 1.3 V (max)', level: 'warn', note: 'Để ra ổn định 3.3V, V_in bắt buộc ≥ 3.3 + 1.3 = 4.6V. Không dùng AMS1117 với pin Li-ion 3.7V!' },
-      { key: 'Thermal Resistance θ_JA (SOT-223)', val: '≈ 90 °C/W (pad tiêu chuẩn)', level: 'danger', note: 'Mỗi 1 Watt đốt nhiệt làm chip nóng thêm 90°C! Nếu hạ 12V→3.3V ở 0.2A (P=1.74W) → T_J > 180°C → CHÁY!' },
-      { key: 'Output Capacitor Stability', val: '22 µF Tantalum / 10–22µF MLCC', level: 'ok', note: 'AMS1117 đời cũ nhạy với tụ quá thấp ESR; tụ gốm 10–22µF kèm 100nF hoặc LDO đời mới (AP2112K) ổn định hơn.' }
+      { symbol: 'V_IN(max)', key: 'Absolute Max Input Voltage', val: '15 V', level: 'danger', calcSub: 'tab:thermal', calcLabel: 'Tính nhiệt LDO', note: 'Ngưỡng phá hủy chip! Không bao giờ cấp sát 15V (nguồn 12V có thể vọt lên 14.5V khi khởi động).', practical: 'Luôn chừa biên an toàn ≥ 20% dưới Absolute Max; nếu nguồn vào 12V hãy ưu tiên Buck Converter (MP1584) thay vì LDO.' },
+      { symbol: 'V_DO', key: 'Dropout Voltage (I = 800mA)', val: '1.1 V (typ) / 1.3 V (max)', level: 'warn', calcSub: 'tab:power_sys', calcLabel: 'Tính Power Budget', note: 'Để ra ổn định 3.3V, V_in bắt buộc ≥ 3.3 + 1.3 = 4.6V. Không dùng AMS1117 với pin Li-ion 3.7V!', practical: 'Với hệ chạy pin 1S (3.0–4.2V), chọn LDO siêu thấp áp rơi như AP2112K hoặc ME6211 (Dropout ≈ 250 mV).' },
+      { symbol: 'θ_JA', key: 'Thermal Resistance θ_JA (SOT-223)', val: '≈ 90 °C/W (pad tiêu chuẩn)', level: 'danger', calcSub: 'tab:thermal', calcLabel: 'Tính nhiệt T_J', note: 'Mỗi 1 Watt đốt nhiệt làm chip nóng thêm 90°C! Nếu hạ 12V→3.3V ở 0.2A (P=1.74W) → T_J > 180°C → CHÁY!', practical: 'Kiểm tra ngay T_J = T_A + (V_in − V_out)×I_load×θ_JA < 110°C; đổ đồng tản nhiệt rộng nối vào Tab giữa.' },
+      { symbol: 'C_OUT', key: 'Output Capacitor Stability', val: '22 µF Tantalum / 10–22µF MLCC', level: 'ok', calcSub: 'tab:ipc', calcLabel: 'Tính dây IPC-2221', note: 'AMS1117 đời cũ nhạy với tụ quá thấp ESR; tụ gốm 10–22µF kèm 100nF đặt sát chân OUT giúp chống tự kích.', practical: 'Đặt tụ C_IN và C_OUT cách chân IC < 5 mm, đi dây nguồn ≥ 25 mil.' }
     ]
   },
   {
@@ -259,10 +259,58 @@ export const DATASHEET_LAB = [
     category: 'Đóng cắt Logic-Level 3.3V',
     summary: 'Sai lầm số 1 khi chọn MOSFET là chỉ nhìn V_GS(th) mà quên soi bảng R_DS(on) tại 2.5V/3.3V.',
     rows: [
-      { key: 'V_DS (Max Drain-Source)', val: '30 V', level: 'ok', note: 'Dùng tốt cho tải 5V, 12V, 24V (luôn chừa biên an toàn ≥ 1.5× điện áp nguồn tải).' },
-      { key: 'V_GS(th) (Gate Threshold)', val: '0.65V – 1.45V (tại I_D = 250µA)', level: 'warn', note: 'Cẩn thận! V_GS(th) chỉ là ngưỡng BẮT ĐẦU hé mở (0.25 mA), KHÔNG phải ngưỡng mở bão hòa dòng lớn!' },
-      { key: 'R_DS(on) @ V_GS = 2.5V', val: '≤ 52 mΩ (I_D = 4A)', level: 'ok', note: 'Thông số VÀNG xác nhận AO3400A mở bão hòa hoàn toàn ngay ở mức GPIO 3.3V của STM32/ESP32!' },
-      { key: 'Pinout SOT-23 (Chân 1-2-3)', val: '1: Gate • 2: Source • 3: Drain', level: 'danger', note: 'Cực kỳ dễ đảo nhầm chân 1-2-3 khi tạo thư viện Altium! Luôn đối chiếu trang Package Outline cuối Datasheet.' }
+      { symbol: 'V_DS', key: 'V_DS (Max Drain-Source)', val: '30 V', level: 'ok', calcSub: 'tab:thermal', calcLabel: 'Tính công suất MOSFET', note: 'Dùng tốt cho tải 5V, 12V, 24V (luôn chừa biên an toàn ≥ 1.5× điện áp nguồn tải).', practical: 'Với tải cảm (Relay/Motor 12V), bắt buộc mắc Diode Flyback song song tải để gai áp không vượt 30V.' },
+      { symbol: 'V_GS(th)', key: 'V_GS(th) (Gate Threshold)', val: '0.65V – 1.45V (tại I_D = 250µA)', level: 'warn', calcSub: 'tab:thermal', calcLabel: 'Tính nhiệt I²R', note: 'Cẩn thận! V_GS(th) chỉ là ngưỡng BẮT ĐẦU hé mở (0.25 mA), KHÔNG phải ngưỡng mở bão hòa dòng lớn!', practical: 'Để MOSFET dẫn mát, điện áp kích Gate phải cao gấp 2–3 lần V_GS(th) và phải kiểm tra dòng R_DS(on) tương ứng.' },
+      { symbol: 'R_DS(on)', key: 'R_DS(on) @ V_GS = 2.5V', val: '≤ 52 mΩ (I_D = 4A)', level: 'ok', calcSub: 'tab:thermal', calcLabel: 'Tính tổn hao MOSFET', note: 'Thông số VÀNG xác nhận AO3400A mở bão hòa hoàn toàn ngay ở mức GPIO 3.3V của STM32/ESP32!', practical: 'Tổn hao dẫn P = I² × R_DS(on): ở 2A chỉ tỏa 4 × 0.052 = 0.21 W — chạy mát lạnh không cần tản nhiệt.' },
+      { symbol: 'θ_JA / Pin', key: 'Pinout SOT-23 & Nhiệt θ_JA', val: '1:G • 2:S • 3:D • θ_JA 125°C/W', level: 'danger', calcSub: 'tab:ipc', calcLabel: 'Tính dây tải dòng', note: 'Cực kỳ dễ đảo nhầm chân 1-2-3 khi tạo thư viện Altium! Luôn đối chiếu trang Package Outline cuối Datasheet.', practical: 'Thêm trở Pull-down 10kΩ từ Gate xuống GND để tải không tự bật loạn khi MCU đang reset.' }
+    ]
+  },
+  {
+    id: 'ds-stm32',
+    part: 'STM32F103C8T6 (MCU Cortex-M3)',
+    category: 'Vi điều khiển 32-bit 72 MHz',
+    summary: '4 thông số sống còn giúp STM32 chạy ổn định, không chết chân GPIO và thạch anh 8 MHz luôn dao động.',
+    rows: [
+      { symbol: 'V_DD', key: 'Operating Supply Voltage (V_DD)', val: '2.0 V – 3.6 V (Chuẩn 3.3V)', level: 'danger', calcSub: 'tab:power_sys', calcLabel: 'Tính Power Budget', note: 'Absolute Max = 4.0V! Cấp nhầm 5V trực tiếp vào chân VDD sẽ đánh thủng lõi chip ngay lập tức.', practical: 'Mỗi cặp chân VDD/VSS bắt buộc có 1 tụ gốm 100nF X7R đặt sát chân (< 3 mm) + 1 tụ tổng 4.7µF.' },
+      { symbol: 'FT / TT', key: 'I/O 5V-Tolerant (Chân FT vs 3.3V)', val: 'Chân FT chịu 5.5V • Chân thường ≤ VDD+0.3V', level: 'warn', calcSub: 'tab:analog', calcLabel: 'Tính Cầu phân áp', note: 'Chỉ những chân ghi ký hiệu "FT" trong bảng Pin Definitions mới chịu được tín hiệu 5V; chân ADC KHÔNG chịu 5V!', practical: 'Khi đọc cảm biến 5V vào chân ADC, luôn dùng cầu phân áp hoặc mạch Level Shifter.' },
+      { symbol: 'I_IO', key: 'Dòng tải chân GPIO (I_OH / I_OL)', val: 'Tối đa ±25 mA/chân • Tổng chip ≤ 150 mA', level: 'warn', calcSub: 'tab:ipc', calcLabel: 'Tính độ rộng dây', note: 'Không bao giờ kích trực tiếp Relay, Motor hay còi công suất lớn từ chân GPIO!', practical: 'Chân MCU chỉ nên kéo LED chỉ thị 5–10 mA; mọi tải > 20 mA phải đệm qua MOSFET AO3400A.' },
+      { symbol: 'C_L', key: 'Thạch anh ngoài HSE (8 MHz)', val: 'C_L = 18–20 pF → Tụ tải C1=C2 ≈ 22–33 pF', level: 'ok', calcSub: 'tab:impedance', calcLabel: 'Tính tụ Thạch anh', note: 'Sai tụ tải C1/C2 khiến tần số lệch chuẩn (lỗi UART/USB) hoặc thạch anh không khởi động nổi.', practical: 'Đặt thạch anh sát chân OSC_IN/OSC_OUT (< 10 mm), chọn tụ gốm C0G/NP0 và không luồn dây khác dưới bụng thạch anh.' }
+    ]
+  },
+  {
+    id: 'ds-esp32',
+    part: 'ESP32-WROOM-32E (Wi-Fi/BLE)',
+    category: 'Module SoC Không dây 2.4 GHz',
+    summary: 'Tại sao mạch ESP32 hay tự Reset (Brownout) khi bật Wi-Fi và cách đặt Anten đạt sóng khỏe nhất.',
+    rows: [
+      { symbol: 'I_PEAK', key: 'Peak TX Current (Phát Wi-Fi)', val: '350 – 500 mA (Xung đột ngột)', level: 'danger', calcSub: 'tab:power_sys', calcLabel: 'Tính Power & Pin', note: 'Dòng trung bình chỉ ~80 mA nhưng mỗi khi phát gói Wi-Fi dòng vọt lên 500 mA trong vài ms!', practical: 'Thiết kế nguồn 3.3V tối thiểu ≥ 600 mA–1A và đặt tụ 10µF + 100nF sát chân 3V3 của module để đỡ xung dòng.' },
+      { symbol: 'V_DD', key: 'Operating Voltage & Brownout', val: '3.0 V – 3.6 V (Brownout ≈ 2.43 V)', level: 'warn', calcSub: 'tab:thermal', calcLabel: 'Tính nhiệt Nguồn', note: 'Dây nguồn 3.3V quá mảnh hoặc nguồn yếu sẽ sụt áp dưới 3.0V gây lỗi "Brownout detector was triggered".', practical: 'Đi dây 3V3 ≥ 25–30 mil và cấp nguồn bằng Buck (MP1584/SY8089) nếu nguồn vào ≥ 9–12V.' },
+      { symbol: 'STRAP', key: 'Strapping Pins (GPIO0, 2, 12, 15)', val: 'GPIO0=LOW vào Boot • GPIO12=LOW chọn Flash 3.3V', level: 'danger', calcSub: 'tab:ipc', calcLabel: 'Kiểm tra thiết kế', note: 'Kéo nhầm mức logic GPIO12 lên HIGH lúc khởi động sẽ khiến ESP32 không boot được Flash 3.3V!', practical: 'Tránh nối tải/Pull-up mạnh vào GPIO0, GPIO2, GPIO12; thêm mạch RC (10kΩ + 1µF) ở chân EN để ổn định Reset.' },
+      { symbol: 'RF_KO', key: 'Antenna Keepout Zone 2.4 GHz', val: 'Thò đầu Anten ra mép bo • Trống đồng ≥ 15 mm', level: 'ok', calcSub: 'tab:impedance', calcLabel: 'Tính Microstrip 50Ω', note: 'Đổ đồng GND hoặc đi dây ngay dưới bụng Anten PCB sẽ hấp thụ toàn bộ sóng Wi-Fi/BLE.', practical: 'Tạo vùng cấm Keepout xuyên suốt mọi lớp ngay dưới Anten đúng theo khuyến cáo Hardware Design Guidelines.' }
+    ]
+  },
+  {
+    id: 'ds-mp1584',
+    part: 'MP1584EN (Buck Converter 3A)',
+    category: 'IC Nguồn xung Step-Down',
+    summary: '4 thông số cốt lõi khi thiết kế nguồn xung 12V→3.3V hiệu suất ~90%, mát mẻ và ít nhiễu EMI.',
+    rows: [
+      { symbol: 'V_IN', key: 'Input Voltage Range', val: '4.5 V – 28 V (Abs Max 30 V)', level: 'ok', calcSub: 'tab:power_sys', calcLabel: 'Tính Buck Converter', note: 'Dải áp rộng lý tưởng cho nguồn Adapter 12V/24V công nghiệp và pin 2S–6S.', practical: 'Đặt tụ gốm đầu vào C_IN (10–22µF / 35V–50V X7R) sát chân VIN và GND của IC để khép kín Hot Loop.' },
+      { symbol: 'V_FB', key: 'Feedback Reference Voltage (V_FB)', val: '0.80 V (±1.5%)', level: 'warn', calcSub: 'tab:analog', calcLabel: 'Tính cầu trở FB', note: 'Điện áp ra được quyết định bởi cầu phân áp R1/R2 về chân FB: V_OUT = 0.8 × (1 + R1/R2).', practical: 'Đi dây Feedback (FB) nhỏ gọn, tránh xa cuộn cảm L1 và node SW đang đóng cắt mạnh để không bị nhiễu áp ra.' },
+      { symbol: 'f_SW', key: 'Switching Frequency (Chân FREQ)', val: '100 kHz – 1.5 MHz (Chỉnh bằng R_FREQ)', level: 'warn', calcSub: 'tab:power_sys', calcLabel: 'Tính cuộn cảm Buck', note: 'Tần số càng cao cuộn cảm L1 càng nhỏ nhưng tổn hao chuyển mạch và phát xạ EMI càng lớn.', practical: 'Mức cân bằng đẹp cho mạch 12V→3.3V là 400–600 kHz kèm cuộn cảm shielded 4.7–10 µH (I_sat ≥ 1.5× I_load).' },
+      { symbol: 'SW / Loop', key: 'Node SW & Hot Loop PCB Layout', val: 'Dây công suất ≥ 30 mil • Node SW ngắn gọn', level: 'danger', calcSub: 'tab:ipc', calcLabel: 'Tính dây công suất', note: 'Node SW dao động 0V↔12V hàng trăm nghìn lần/giây — kéo dây SW dài sẽ biến nó thành Anten phát nhiễu!', practical: 'Đặt L1 và Diode Schottky (nếu dùng ngoài) dính sát chân SW; gom C_IN + IC + L1 thành cụm khép kín.' }
+    ]
+  },
+  {
+    id: 'ds-tvs',
+    part: 'USBLC6-2SC6 (TVS Bảo vệ ESD)',
+    category: 'Bảo vệ ESD & Quá áp USB',
+    summary: '4 thông số bắt buộc đọc để TVS xả sạch tia sét 8 kV mà không làm hỏng sóng USB hay cháy khi chạy bình thường.',
+    rows: [
+      { symbol: 'V_RWM', key: 'V_RWM (Reverse Standoff Voltage)', val: '5.25 V (VBUS & D+/D−)', level: 'ok', calcSub: 'tab:power_sys', calcLabel: 'Kiểm tra nguồn 5V', note: 'Mức áp làm việc tối đa mà TVS còn khóa kín (dòng rò < 1 µA). Luôn chọn V_RWM ≥ điện áp cao nhất bình thường.', practical: 'V_RWM = 5.25V phù hợp hoàn hảo cho cổng USB 5V±5%.' },
+      { symbol: 'V_CL', key: 'V_CL (Clamping Voltage @ I_PP)', val: '≈ 12 V – 17 V (tại xung 8/20µs)', level: 'danger', calcSub: 'tab:ipc', calcLabel: 'Kiểm tra dây GND', note: 'Điện áp đỉnh còn lọt vào IC khi TVS đang xả xung sét! Phải kiểm tra V_CL đủ thấp để bảo vệ IC phía sau.', practical: 'Chân GND của USBLC6 phải cắm Via trực tiếp xuống mặt phẳng GND ngay sát pad để giảm điện cảm ký sinh.' },
+      { symbol: 'C_IO', key: 'C_IO (Line Capacitance)', val: 'USBLC6: ~1.8 pF vs SMF5.0A: ~400 pF', level: 'warn', calcSub: 'tab:impedance', calcLabel: 'Tính trở kháng USB 90Ω', note: 'TUYỆT ĐỐI không gắn TVS nguồn (hàng trăm pF) lên dây USB D+/D− hay SPI/CAN vì sẽ làm bẹp tín hiệu tốc độ cao!', practical: 'Dung kháng siêu thấp 1.8 pF giữ nguyên mắt tín hiệu USB 2.0 (480 Mbps).' },
+      { symbol: 'ESD', key: 'Chuẩn ESD & Thứ tự Flow-Through', val: '±15 kV Air • ±8 kV Contact (IEC 61000-4-2)', level: 'ok', calcSub: 'tab:impedance', calcLabel: 'Tính vi sai 90Ω', note: 'Đặt theo đúng thứ tự: Cổng USB → USBLC6 → MCU (không rẽ nhánh dài tạo stub).', practical: 'Đi cặp USB_DP/DM song song 90Ω xuyên thẳng qua 2 cặp chân của gói SOT-23-6.' }
     ]
   },
   {
@@ -271,10 +319,10 @@ export const DATASHEET_LAB = [
     category: 'Linh kiện Thụ động thực tế',
     summary: 'Tại sao hai tụ cùng ghi "10µF" nhưng một tụ lọc sạch nguồn còn tụ kia khiến MCU treo liên tục?',
     rows: [
-      { key: 'C0G / NP0 (Class I)', val: 'Sai số ±5%, 0% DC Bias', level: 'ok', note: 'Siêu ổn định theo nhiệt độ và điện áp — BẮT BUỘC dùng cho tụ tải Thạch anh (12pF–22pF) và mạch lọc chính xác.' },
-      { key: 'X7R / X5R (Class II)', val: '−55°C..+125°C, DC Bias trung bình', level: 'ok', note: 'Chuẩn công nghiệp cho tụ Decoupling 100nF và tụ nguồn 10µF; chọn V_rated ≥ 2× V_mạch (vd 16V/25V cho đường 5V).' },
-      { key: 'Y5V / Z5U (Rẻ tiền)', val: 'Mất tới 80% dung lượng khi có áp DC!', level: 'danger', note: 'TRÁNH DÙNG trong mạch nguồn/lọc ổn định: ở 5V tụ 10µF Y5V có thể chỉ còn 2µF thực tế.' },
-      { key: 'Kích thước vỏ vs ESL', val: '0402/0603 có ESL thấp hơn 1206', level: 'warn', note: 'Tụ Decoupling 100nF chọn vỏ nhỏ (0603/0402) để tần số tự cộng hưởng f_SRF cao, dập nhiễu xung nhanh tốt hơn.' }
+      { symbol: 'C0G/NP0', key: 'C0G / NP0 (Class I)', val: 'Sai số ±5%, 0% DC Bias', level: 'ok', calcSub: 'tab:impedance', calcLabel: 'Tính tụ Thạch anh', note: 'Siêu ổn định theo nhiệt độ và điện áp — BẮT BUỘC dùng cho tụ tải Thạch anh (12pF–22pF) và mạch lọc chính xác.', practical: 'Không bao giờ dùng tụ X5R/Y5V cho mạch tạo dao động thạch anh.' },
+      { symbol: 'X7R/X5R', key: 'X7R / X5R (Class II)', val: '−55°C..+125°C, DC Bias trung bình', level: 'ok', calcSub: 'tab:power_sys', calcLabel: 'Tính nguồn', note: 'Chuẩn công nghiệp cho tụ Decoupling 100nF và tụ nguồn 10µF; chọn V_rated ≥ 2× V_mạch (vd 16V/25V cho đường 5V).', practical: 'Tụ 10µF 0603 điện áp 6.3V khi đặt lên đường 5V sẽ tụt chỉ còn ~3µF vì DC Bias.' },
+      { symbol: 'Y5V', key: 'Y5V / Z5U (Rẻ tiền)', val: 'Mất tới 80% dung lượng khi có áp DC!', level: 'danger', calcSub: 'tab:power_sys', calcLabel: 'Tính Power Budget', note: 'TRÁNH DÙNG trong mạch nguồn/lọc ổn định: ở 5V tụ 10µF Y5V có thể chỉ còn 2µF thực tế.', practical: 'Luôn ghi rõ mã vật liệu X7R/X5R trong file BOM xuất xưởng.' },
+      { symbol: 'ESL', key: 'Kích thước vỏ vs ESL', val: '0402/0603 có ESL thấp hơn 1206', level: 'warn', calcSub: 'tab:ipc', calcLabel: 'Tính dây PCB', note: 'Tụ Decoupling 100nF chọn vỏ nhỏ (0603/0402) để tần số tự cộng hưởng f_SRF cao, dập nhiễu xung nhanh tốt hơn.', practical: 'Đặt tụ 100nF sát chân VCC nhất, tụ bulk 10µF đặt ngay phía ngoài.' }
     ]
   },
   {
@@ -283,34 +331,22 @@ export const DATASHEET_LAB = [
     category: 'Thiết kế Thư viện .PcbLib',
     summary: '4 điểm kỹ sư bắt buộc soi ở trang Mechanical Drawing của Datasheet trước khi xuất Gerber.',
     rows: [
-      { key: 'Pitch (Bước chân IC)', val: 'SOIC: 1.27mm • LQFP: 0.5mm • QFN: 0.4–0.5mm', level: 'warn', note: 'Lệch pitch 0.05 mm trên IC 64 chân sẽ cộng dồn lệch toàn bộ hàng chân cuối — luôn dùng đơn vị mm theo Datasheet.' },
-      { key: 'Exposed Thermal Pad (QFN)', val: 'Paste Mask chia ô 50–70% + Thermal Via', level: 'danger', note: 'Nếu đổ 100% kem thiếc ở bụng QFN, thiếc chảy sẽ đẩy nổi IC lên làm hở các chân viền! Phải chia lưới cửa sổ Paste.' },
-      { key: 'Pin 1 Dot & Polarity Silk', val: 'Chấm tròn ngoài thân IC, không đè Pad', level: 'ok', note: 'Đặt dấu Pin 1 nhìn thấy được NGAY CẢ SAU KHI ĐÃ HÀN IC lên bo để phục vụ kiểm tra QC/AOI.' },
-      { key: 'Courtyard (Mechanical 15)', val: 'Bao ngoài Pad + 0.25 mm biên an toàn', level: 'ok', note: 'Giúp DRC phát hiện sớm va chạm linh kiện trước khi đặt xưởng PCBA.' }
-    ]
-  },
-  {
-    id: 'ds-tvs',
-    part: 'USBLC6-2SC6 / SMF5.0A (TVS Bảo vệ ESD)',
-    category: 'Bảo vệ ESD & Quá áp Ngõ vào',
-    summary: '4 thông số bắt buộc đọc để TVS xả sạch tia sét 8 kV mà không làm hỏng sóng USB hay cháy khi chạy bình thường.',
-    rows: [
-      { key: 'V_RWM (Reverse Standoff Voltage)', val: '5.0 V (cho đường 5V) / 3.3 V (cho 3.3V)', level: 'ok', note: 'Mức áp làm việc tối đa mà TVS còn khóa kín (dòng rò < 1 µA). Luôn chọn V_RWM ≥ điện áp cao nhất bình thường của đường dây.' },
-      { key: 'V_C (Clamping Voltage @ I_PP)', val: '≈ 9.2V – 15V (tùy dòng xung)', level: 'danger', note: 'Điện áp đỉnh còn lọt vào IC khi TVS đang xả xung sét! Phải kiểm tra V_C đủ thấp hoặc có trở nối tiếp nhỏ để bảo vệ IC phía sau.' },
-      { key: 'C_IO (Line Capacitance)', val: 'USBLC6: ~1.8 pF (USB) vs SMF5.0A: ~400 pF (Nguồn)', level: 'warn', note: 'TUYỆT ĐỐI không gắn TVS nguồn (hàng trăm pF) lên dây USB D+/D− hay SPI/CAN vì sẽ làm bẹp hoàn toàn tín hiệu tốc độ cao!' },
-      { key: 'Thứ tự Layout (Flow-Through)', val: 'Connector → TVS → IC (không rẽ nhánh dài)', level: 'ok', note: 'Đặt TVS sát cổng kết nối nhất có thể; dây từ chân GND của TVS cắm thẳng Via xuống mặt phẳng GND để giảm độ tự cảm.' }
+      { symbol: 'Pitch', key: 'Pitch (Bước chân IC)', val: 'SOIC: 1.27mm • LQFP: 0.5mm • QFN: 0.4–0.5mm', level: 'warn', calcSub: 'tab:stackup', calcLabel: 'Xem năng lực Xưởng', note: 'Lệch pitch 0.05 mm trên IC 64 chân sẽ cộng dồn lệch toàn bộ hàng chân cuối — luôn dùng đơn vị mm theo Datasheet.', practical: 'Kiểm tra giới hạn khe hở 3.5/5/6 mil của xưởng JLCPCB trước khi chọn chip QFN pitch 0.4 mm.' },
+      { symbol: 'EPad', key: 'Exposed Thermal Pad (QFN)', val: 'Paste Mask chia ô 50–70% + Thermal Via', level: 'danger', calcSub: 'tab:thermal', calcLabel: 'Tính tản nhiệt', note: 'Nếu đổ 100% kem thiếc ở bụng QFN, thiếc chảy sẽ đẩy nổi IC lên làm hở các chân viền! Phải chia lưới cửa sổ Paste.', practical: 'Dùng mảng Thermal Via 0.3 mm khoan lưới 1.0 mm để dẫn nhiệt xuống lớp GND.' },
+      { symbol: 'Pin 1', key: 'Pin 1 Dot & Polarity Silk', val: 'Chấm tròn ngoài thân IC, không đè Pad', level: 'ok', calcSub: 'tab:stackup', calcLabel: 'Xem quy chuẩn Fab', note: 'Đặt dấu Pin 1 nhìn thấy được NGAY CẢ SAU KHI ĐÃ HÀN IC lên bo để phục vụ kiểm tra QC/AOI.', practical: 'Chữ Silkscreen cao tối thiểu 0.8 mm, nét dày ≥ 0.15 mm để in rõ.' },
+      { symbol: 'Ctyd', key: 'Courtyard (Mechanical 15)', val: 'Bao ngoài Pad + 0.25 mm biên an toàn', level: 'ok', calcSub: 'tab:stackup', calcLabel: 'Xem quy chuẩn Fab', note: 'Giúp DRC phát hiện sớm va chạm linh kiện trước khi đặt xưởng PCBA.', practical: 'Đảm bảo các linh kiện cao không cấn nhau khi lắp vào vỏ hộp.' }
     ]
   },
   {
     id: 'ds-charger',
-    part: 'TP4056 vs BQ24075 (Sạc Li-Ion 1S & Power-Path)',
+    part: 'TP4056 vs BQ24075 (Sạc Li-Ion 1S)',
     category: 'Quản lý Pin & Năng lượng',
     summary: 'Hiểu rõ giới hạn nhiệt của IC sạc tuyến tính và lý do sản phẩm thương mại luôn cần Power-Path + NTC.',
     rows: [
-      { key: 'R_PROG (Cài dòng sạc CC)', val: 'I_chg ≈ 1200 / R_prog (vd 2.4kΩ → 500 mA)', level: 'ok', note: 'Không đặt dòng sạc vượt quá 0.5C–1C của cell pin (pin 500 mAh chỉ nên sạc 250–500 mA) để đảm bảo tuổi thọ và an toàn.' },
-      { key: 'Tổn hao nhiệt Sạc tuyến tính', val: 'P = (5V − 3.2V) × 1A = 1.8 W (rất nóng!)', level: 'danger', note: 'Khi pin cạn 3.2V mà sạc 1A từ USB 5V, TP4056 phải đốt 1.8W nhiệt! Bắt buộc có mảng Thermal Via dưới Exposed Pad hoặc giảm dòng sạc.' },
-      { key: 'Chân TEMP (NTC 10kΩ)', val: 'Ngắt sạc ngoài dải 0°C – 45°C', level: 'warn', note: 'Pin Li-Ion sạc dưới 0°C sẽ tạo mạ kim loại Lithium gây chập cháy nội bộ; không nối tắt chân TEMP nếu làm sản phẩm thật.' },
-      { key: 'Power-Path (Load Sharing)', val: 'TP4056: Không có • BQ24075: Tích hợp sẵn', level: 'ok', note: 'Power-Path tách riêng dòng nuôi hệ thống và dòng sạc pin, giúp IC ngắt sạc chính xác ở 4.20V và bật máy chạy ngay cả khi pin cạn 0%.' }
+      { symbol: 'R_PROG', key: 'R_PROG (Cài dòng sạc CC)', val: 'I_chg ≈ 1200 / R_prog (vd 2.4kΩ → 500 mA)', level: 'ok', calcSub: 'tab:power_sys', calcLabel: 'Tính Pin & Thời lượng', note: 'Không đặt dòng sạc vượt quá 0.5C–1C của cell pin (pin 500 mAh chỉ nên sạc 250–500 mA) để đảm bảo tuổi thọ.', practical: 'Chọn điện trở R_PROG sai số 1% để dòng sạc chính xác.' },
+      { symbol: 'P_DISS', key: 'Tổn hao nhiệt Sạc tuyến tính', val: 'P = (5V − 3.2V) × 1A = 1.8 W (rất nóng!)', level: 'danger', calcSub: 'tab:thermal', calcLabel: 'Tính nhiệt IC', note: 'Khi pin cạn 3.2V mà sạc 1A từ USB 5V, TP4056 phải đốt 1.8W nhiệt! Bắt buộc có mảng Thermal Via dưới Exposed Pad.', practical: 'Có thể thêm điện trở xả nhiệt nhỏ (0.4Ω / 1W) nối tiếp đường 5V vào TP4056 để chia bớt nhiệt ra khỏi chip.' },
+      { symbol: 'NTC', key: 'Chân TEMP (NTC 10kΩ)', val: 'Ngắt sạc ngoài dải 0°C – 45°C', level: 'warn', calcSub: 'tab:analog', calcLabel: 'Tính cầu phân áp NTC', note: 'Pin Li-Ion sạc dưới 0°C sẽ tạo mạ kim loại Lithium gây chập cháy nội bộ; không nối tắt chân TEMP nếu làm sản phẩm thật.', practical: 'Dùng điện trở NTC 10kΩ B=3950 áp sát thân cell pin.' },
+      { symbol: 'P-Path', key: 'Power-Path (Load Sharing)', val: 'TP4056: Không có • BQ24075: Tích hợp sẵn', level: 'ok', calcSub: 'tab:power_sys', calcLabel: 'Tính Power Budget', note: 'Power-Path tách riêng dòng nuôi hệ thống và dòng sạc pin, giúp IC ngắt sạc chính xác ở 4.20V.', practical: 'Nếu dùng TP4056 cho mạch vừa sạc vừa chạy, thêm 1 P-MOSFET + 1 Schottky tạo mạch chuyển nguồn tự động.' }
     ]
   }
 ];

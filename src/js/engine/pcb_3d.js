@@ -48,6 +48,24 @@ export function drawPcb3D(ctx, cw, ch, state) {
     proj(b.x, b.y + b.h, zBot)
   ];
 
+  // v14.2: Soft ambient board drop shadow for crisp 3D depth separation
+  ctx.save();
+  const shadowCorners = [
+    proj(b.x, b.y, zBot - 14),
+    proj(b.x + b.w, b.y, zBot - 14),
+    proj(b.x + b.w, b.y + b.h, zBot - 14),
+    proj(b.x, b.y + b.h, zBot - 14)
+  ];
+  ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
+  ctx.beginPath();
+  ctx.moveTo(shadowCorners[0].x, shadowCorners[0].y);
+  ctx.lineTo(shadowCorners[1].x, shadowCorners[1].y);
+  ctx.lineTo(shadowCorners[2].x, shadowCorners[2].y);
+  ctx.lineTo(shadowCorners[3].x, shadowCorners[3].y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
   // FR-4 side edges (painter-sorted by average depth)
   const edgePairs = [[0, 1], [1, 2], [2, 3], [3, 0]].map(([i, j]) => ({
     pts: [topCorners[i], topCorners[j], botCorners[j], botCorners[i]],
@@ -209,6 +227,13 @@ export function drawPcb3D(ctx, cw, ch, state) {
     ctx.lineWidth = 0.9;
     ctx.stroke();
 
+    if (cType === 'IC') {
+      const p1 = proj(c.x - hw + 6, c.y - hh + 6, zTopComp);
+      ctx.beginPath();
+      ctx.arc(p1.x, p1.y, Math.max(2, 2.6 * scale), 0, Math.PI * 2);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fill();
+    }
     const lbl = proj(c.x, c.y, zTopComp);
     ctx.fillStyle = cType === 'XTAL' || cType === 'CONN' ? '#0f172a' : '#f8fafc';
     ctx.font = `bold ${Math.max(9, Math.round(10 * scale))}px "JetBrains Mono", monospace`;

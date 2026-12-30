@@ -62,7 +62,7 @@ import {
 } from './views/lab_view.js';
 import { initShortcutsView, renderShortcutsView, handleShortcutsKeydown, normalizeKeyEvent } from './views/shortcuts_view.js';
 import { initCalcView, renderCalcView, handleCalcSubAction } from './views/calc_view.js';
-import { initAssessmentView, renderAssessmentView, resetAssessmentSession } from './views/assessment_view.js';
+import { initAssessmentView, renderAssessmentView, resetAssessmentSession, handleAssessmentSubAction } from './views/assessment_view.js';
 
 // Register metadata counts for progress & skill radar
 progressMeta.stages = CURRICULUM_STAGES;
@@ -318,7 +318,10 @@ function boot() {
       if (subAction) handleCalcSubAction(subAction);
       else renderCalcView();
     }
-    if (viewName === 'quiz') renderAssessmentView();
+    if (viewName === 'quiz') {
+      if (subAction) handleAssessmentSubAction(subAction);
+      else renderAssessmentView();
+    }
   });
 
   // Init all 6 views
@@ -344,13 +347,14 @@ function boot() {
   searchModal?.addEventListener('click', e => { if (e.target === searchModal) closeGlobalSearch(); });
   document.getElementById('global-search-input')?.addEventListener('input', e => renderSearchResults(e.target.value));
 
-  // Theme toggle
-  document.getElementById('theme-toggle-btn')?.addEventListener('click', () => {
+  // Theme toggle (shared between Desktop header & Mobile Quick Settings Sheet)
+  const toggleTheme = () => {
     const next = appState.theme === 'light' ? 'dark' : 'light';
     applyTheme(next);
     saveState();
     showToast(`Đã chuyển sang giao diện ${next === 'light' ? 'Sáng' : 'Tối'}.`, 'info');
-  });
+  };
+  document.getElementById('theme-toggle-btn')?.addEventListener('click', toggleTheme);
 
   // Global Inline Glossary Tooltip delegation
   document.addEventListener('click', e => {
@@ -416,13 +420,15 @@ function boot() {
     const stats = computeGlobalStats();
     const radar = computeSkillRadar();
     const lines = [
-      `# Hồ sơ Năng lực Kỹ sư — AltiumLab Academy v13.0`,
+      `# Hồ sơ Năng lực Kỹ sư — AltiumLab Academy v16.0`,
       `- **Danh hiệu hiện tại:** ${stats.rankTitle}`,
       `- **Tổng tiến độ:** ${stats.pct}% (${stats.xp} XP) • Chuỗi học: ${appState.studyStreakDays || 1} ngày`,
       `- **Chặng hoàn thành (tự kiểm):** ${Object.values(appState.solvedStageChecks || {}).filter(Boolean).length}/${CURRICULUM_STAGES.length}`,
       `- **Thử thách Thiết kế Tự chấm:** ${Object.values(appState.solvedDesignChallenges || {}).filter(Boolean).length}/${sandboxSim.DESIGN_CHALLENGES.length}`,
       `- **Lab PCB CAD (6 màn):** ${Object.keys(appState.completedLabLevels || {}).length}/${LAB_LEVELS.length}`,
       `- **Săn lỗi (Schematic + PCB):** ${Object.values(appState.solvedSchBugs || {}).filter(Boolean).length}/${SCH_BUG_HUNTS.length} & ${Object.values(appState.solvedPcbBugs || {}).filter(Boolean).length}/${PCB_BUG_HUNTS.length}`,
+      `- **Ca Chết mạch (Post-Mortem):** ${Object.values(appState.solvedPostMortems || {}).filter(Boolean).length}/${POSTMORTEM_CASES.length}`,
+      `- **Chứng chỉ Mini Dự án:** ${getCapstoneFlowStatus(appState).isCertified ? 'Đã mở khóa (' + CAPSTONE_FLOW.certTitle + ')' : getCapstoneFlowStatus(appState).completedCount + '/4 bước'}`,
       `- **Pre-Fab Sign-off:** ${Object.values(appState.prefabChecks || {}).filter(Boolean).length}/${PREFAB_CHECKLIST.length}`,
       `- **Kỷ lục Quiz:** ${appState.quizBest} • **SRS Nhớ vững (Hộp 3–5):** ${Object.values(appState.srsCards || {}).filter(c => c && c.box >= 3).length}`,
       ``,
@@ -467,7 +473,19 @@ function boot() {
             return `
               <div class="p-2.5 rounded-xl bg-cad-bg border border-cad-border space-y-1"> <div class="flex items-center justify-between gap-2"> <span class="font-semibold text-white">${escapeHtml(tr.num)}: ${escapeHtml(tr.name)} (${sts.length} chặng)</span> <span class="font-mono font-bold ${pct >= 60 ? 'text-emerald-400' : 'text-amber-400'}">${pct}%</span> </div> <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden"> <div class="h-full bg-gradient-to-r from-amber-500 to-emerald-400" style="width:${pct}%"></div> </div> </div> `;
           }).join('')}
-        </div> `;
+        </div>
+        ${(() => {
+          const cap = getCapstoneFlowStatus(appState);
+          return `
+            <div id="profile-capstone-cert" class="p-3.5 rounded-xl border ${cap.isCertified ? 'bg-amber-500/15 border-amber-400 text-amber-100' : 'bg-cad-bg border-cad-border text-slate-300'} space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-[11px] font-bold uppercase ${cap.isCertified ? 'text-amber-300' : 'text-sky-400'}">${cap.isCertified ? '★ Chứng chỉ Mini Dự án Đã mở khóa' : 'Chứng chỉ Mini Dự án (Liên hoàn 4 bước)'}</span>
+                <span class="font-mono text-xs font-bold">${cap.completedCount}/${cap.total} bước</span>
+              </div>
+              <div class="font-bold text-white">${escapeHtml(CAPSTONE_FLOW.certTitle)}</div>
+              <div class="text-[11px] ${cap.isCertified ? 'text-amber-200' : 'text-slate-400'}">${cap.isCertified ? 'Đã hoàn thành trọn vẹn quy trình: Tính toán Tab 4 → Datasheet Tab 2 → Layout 0 lỗi DRC & Gerber Tab 3.' : 'Hoàn thành 4 bước Thực hành Liên hoàn ở Tab 1 để mở khóa chứng chỉ này.'}</div>
+            </div>`;
+        })()} `;
     }
     profileModal.classList.remove('hidden');
   }
@@ -508,14 +526,52 @@ function boot() {
     }
   });
 
-  // Register Service Worker for GitHub Pages + iOS PWA offline caching
+  // v15.0: Register Service Worker + Smooth PWA Update Banner ("Đã có bản cập nhật mới — Chạm để tải lại")
+  const showPwaUpdateBanner = (waitingWorker) => {
+    const banner = document.getElementById('pwa-update-banner');
+    const reloadBtn = document.getElementById('btn-pwa-reload');
+    const dismissBtn = document.getElementById('btn-pwa-dismiss');
+    if (!banner) return;
+    banner.classList.remove('hidden');
+    if (reloadBtn) {
+      reloadBtn.onclick = () => {
+        if (waitingWorker) waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+        else window.location.reload();
+      };
+    }
+    if (dismissBtn) {
+      dismissBtn.onclick = () => banner.classList.add('hidden');
+    }
+  };
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    let swReloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (swReloading) return;
+      swReloading = true;
+      window.location.reload();
+    });
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      if (reg.waiting && navigator.serviceWorker.controller) {
+        showPwaUpdateBanner(reg.waiting);
+      }
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            showPwaUpdateBanner(nw);
+          }
+        });
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reg.update().catch(() => {});
+      });
+    }).catch(() => {});
   }
 
   // Expose testable engine handle for QA automation
   window.__AltiumLabEngine = {
-    version: '7.0.0',
+    version: '15.5.0',
     calculators,
     sandboxSim,
     cadGeometry,
@@ -562,7 +618,12 @@ function boot() {
       stats,
       radar,
       fsrsSummary,
-      streakDays: appState.studyStreakDays || 1
+      streakDays: appState.studyStreakDays || 1,
+      labLevels: LAB_LEVELS.map(lv => ({ num: lv.num, title: lv.title, score: appState.completedLabLevels?.[lv.id] ?? null })),
+      postMortems: POSTMORTEM_CASES.map(pm => ({ code: pm.code, title: pm.title, solved: !!appState.solvedPostMortems?.[pm.id] })),
+      designChallenges: sandboxSim.DESIGN_CHALLENGES.map(dc => ({ id: dc.id, title: dc.title, solved: !!appState.solvedDesignChallenges?.[dc.id] })),
+      capstoneStatus: getCapstoneFlowStatus(appState),
+      debugCases: DEBUG_BENCH_CASES.map(dc => ({ code: dc.code, title: dc.title, solved: !!appState.solvedDebugCases?.[dc.id] }))
     });
     const win = window.open('', '_blank', 'width=900,height=720');
     if (win) {
@@ -632,7 +693,7 @@ function boot() {
   document.getElementById('btn-close-qs-sheet')?.addEventListener('click', closeQs);
   qsSheet?.addEventListener('click', e => { if (e.target === qsSheet) closeQs(); });
   document.getElementById('qs-theme-btn')?.addEventListener('click', () => {
-    document.getElementById('theme-toggle-btn')?.click();
+    toggleTheme();
     syncQuickSettingsSheet();
   });
   document.getElementById('qs-sound-btn')?.addEventListener('click', () => {

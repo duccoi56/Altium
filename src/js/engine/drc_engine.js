@@ -504,3 +504,67 @@ export function analyzeSignalIntegrity(tracesList = []) {
 
   return { acidTraps, diffPairs };
 }
+
+
+/**
+ * v14.2: Interactive Physical-Rule Fix Hints for DRC Errors
+ */
+export function getDrcFixHint(error) {
+  const type = String(error?.type || '');
+  const msg = String(error?.msg || '');
+  if (type === 'Un-Routed Net') {
+    if (msg.includes('GND')) {
+      return 'Bật nút "Phủ GND" (T+G+A) để đổ đồng nối tự động toàn bộ các chân GND, hoặc dùng công cụ Đi dây (Ctrl+W) nối thủ công.';
+    }
+    return 'Chọn công cụ Đi dây (Ctrl+W) hoặc chế độ 2 Chạm, nối liền các Pad cùng tên Net còn dây trắng (Ratsnest). Dây nguồn nên rộng ≥ 25 mil.';
+  }
+  if (type === 'Short-Circuit') {
+    return 'Hai dây khác Net đang cắt nhau trên cùng 1 lớp đồng! Xóa 1 dây và nhấn phím * (Thả Via) để nhảy xuống lớp Bottom (xanh dương) chui qua an toàn.';
+  }
+  if (type.includes('Clearance')) {
+    return 'Quy tắc vật lý: giữ khe hở cách điện (Clearance) tối thiểu ≥ 6 mil (0.15 mm) giữa hai dây/Pad/Via khác Net để xưởng không bị chập khi ăn mòn đồng.';
+  }
+  if (type === 'Component Collision') {
+    return 'Chuyển sang công cụ Chọn (Di chuyển) và kéo tách hai linh kiện đang chồng đè để đảm bảo khoảng hở lắp ráp SMT (Courtyard).';
+  }
+  if (type === 'Keep-Out Violation') {
+    return 'Giữ đường đồng cách mép bo tối thiểu ≥ 0.5 mm (20 mil) bên trong khung vàng Keep-Out để lưỡi phay V-Cut không cắt đứt dây.';
+  }
+  if (type === 'Return Path Violation') {
+    return 'Không đi dây tốc độ cao cắt ngang khe hở trên mặt phẳng L2 GND! Hãy đi vòng lên vùng GND liền mạch phía trên (Y < 145) để giữ dòng hồi tiếp liên tục.';
+  }
+  if (type === 'RF Keepout Violation') {
+    return 'Giữ sạch tuyệt đối vùng Antenna Keepout 2.4 GHz (không đi dây đồng hoặc RS-485 xâm lấn vùng cấm) để tránh lệch cộng hưởng Anten.';
+  }
+  return 'Kiểm tra khe hở Clearance ≥ 6 mil, đặt tụ lọc 100nF cách chân VCC < 3 mm và ưu tiên bẻ góc 45°.';
+}
+
+/**
+ * v14.2: Pad & Net Inspector — compute total routed length, min trace width, and power-net < 20 mil warning
+ */
+export function inspectNetMetrics(components = [], traces = [], vias = [], netName = '') {
+  const target = String(netName || '').trim();
+  if (!target) return null;
+  const allPads = getAllPads(components);
+  const netPads = allPads.filter(p => p.net === target);
+  const netTraces = traces.filter(t => t.net === target && t.points && t.points.length >= 2);
+  const netVias = vias.filter(v => v.net === target);
+  const totalLengthMm = +netTotalLengthMm(traces, target).toFixed(2);
+  const widths = netTraces.map(t => Number(t.widthMil) || 12);
+  const minWidthMil = widths.length > 0 ? Math.min(...widths) : null;
+  const isPowerNet = /^(\+|V|GND|SW|5V|3V3|12V|VCC|VDD|VIN|VBUS)/i.test(target);
+  const widthWarn = isPowerNet && minWidthMil !== null && minWidthMil < 20;
+  return {
+    net: target,
+    padCount: netPads.length,
+    traceCount: netTraces.length,
+    viaCount: netVias.length,
+    totalLengthMm,
+    minWidthMil,
+    isPowerNet,
+    widthWarn,
+    warningMsg: widthWarn
+      ? `Cảnh báo: Dây nguồn [${target}] đang mỏng (${minWidthMil} mil < 20 mil) — dễ sụt áp/nóng mạch!`
+      : null
+  };
+}

@@ -1,6 +1,8 @@
 // View 6: Competency Assessment (7-Axis SVG Skill Radar, 105 Tiered Questions & Smart Missed-Questions Review Queue)
 
 import { QUIZ_AXES, QUIZ_QUESTIONS } from '../data/quiz_bank.js';
+import { GLOSSARY_TERMS } from '../data/theory.js';
+import { DEBUG_BENCH_CASES } from '../data/debug_simulator.js';
 import { buildDailyMicroDrill, computeFsrsSummary } from '../engine/fsrs_engine.js';
 import {
   appState,
@@ -18,7 +20,14 @@ let activeAxis = 'all';
 let activeTrackFilter = 'all';
 let smartReviewMode = false;
 let assessmentMode = 'standard';
-let mobileQuizTab = 'exam'; // 'exam' | 'radar' (mobile < lg) // 'standard' | 'micro' | 'interview'
+let mobileQuizTab = 'exam'; // 'exam' | 'flashcard' | 'radar'
+let flashcardIdx = 0;
+let flashcardFlipped = false;
+let desktopFlashcardMode = false; // 'standard' | 'micro' | 'interview'
+let desktopDebugMode = false;
+let activeDebugIdx = 0;
+const debugProbedMap = {};
+const debugPickedMap = {};
 let interviewRemainingSec = 900;
 let interviewTimerId = null;
 
@@ -42,6 +51,20 @@ export function shuffleQuestionOptions(q, rng = Math.random) {
     options: tagged.map(t => t.text),
     answer: tagged.findIndex(t => t.isCorrect)
   };
+}
+
+export function handleAssessmentSubAction(sub) {
+  if (sub === 'mode:flashcards') {
+    mobileQuizTab = 'flashcard';
+    desktopFlashcardMode = true;
+    desktopDebugMode = false;
+    renderAssessmentView();
+  } else if (sub === 'mode:debug') {
+    mobileQuizTab = 'debug';
+    desktopDebugMode = true;
+    desktopFlashcardMode = false;
+    renderAssessmentView();
+  }
 }
 
 export function initAssessmentView() {
@@ -130,7 +153,16 @@ function renderRadarSvg(axesData) {
   const labels = axesData.map((a, i) => {
     const p = ptAt(i, 1.22);
     const anchor = Math.abs(p.x - cx) < 12 ? 'middle' : p.x > cx ? 'start' : 'end';
-    const shortName = a.label.split(' ')[0].replace(',', '');
+    const shortMap = {
+      'Điện tử nền tảng': 'Nền tảng',
+      'Đọc mạch & Datasheet': 'Sơ đồ/DS',
+      'Altium & Quy trình': 'Altium',
+      'Nguồn & Analog': 'Analog',
+      'Bring-up & Đo kiểm': 'Bring-up',
+      'SI/PI & EMC': 'SI/PI',
+      'DFM & Sản xuất': 'DFM'
+    };
+    const shortName = (shortMap[a.label] || a.label.split(' ').slice(0, 2).join(' ')).replace(/[,&]+$/, '').trim();
     return `<text class="radar-lbl" x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" text-anchor="${anchor}" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#cbd5e1">${escapeHtml(shortName)} ${a.pct}%</text>`;
   }).join('');
 
@@ -159,26 +191,39 @@ export function renderAssessmentView() {
   const timerS = String(interviewRemainingSec % 60).padStart(2, '0');
 
   sec.innerHTML = `
-    <!-- Mobile Segmented Switch: Phòng thi (Default Above-the-Fold) vs Radar & Lọc đề -->
-    <div id="quiz-mobile-switch" class="lg:hidden grid grid-cols-2 gap-1 p-1 rounded-xl bg-cad-panel border border-cad-border text-xs font-bold">
-      <button type="button" data-quiz-mob-tab="exam" class="quiz-mob-tab-btn min-h-[40px] px-3 py-2 rounded-lg transition flex items-center justify-center gap-1.5 ${mobileQuizTab === 'exam' ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'}">
-        <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i><span>Phòng thi (${QUIZ_QUESTIONS.length})</span>
+    <!-- Mobile Segmented Switch: Phòng thi | Debug (5) | Thẻ (70) | Radar -->
+    <div id="quiz-mobile-switch" class="lg:hidden grid grid-cols-4 gap-1 p-1 rounded-xl bg-cad-panel border border-cad-border text-[11px] font-bold">
+      <button type="button" data-quiz-mob-tab="exam" class="quiz-mob-tab-btn min-h-[40px] px-1.5 py-2 rounded-lg transition flex items-center justify-center gap-1 ${mobileQuizTab === 'exam' ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'}">
+        <i data-lucide="file-check-2" class="w-3.5 h-3.5 shrink-0"></i><span class="truncate">Thi</span>
       </button>
-      <button type="button" data-quiz-mob-tab="radar" class="quiz-mob-tab-btn min-h-[40px] px-3 py-2 rounded-lg transition flex items-center justify-center gap-1.5 ${mobileQuizTab === 'radar' ? 'bg-sky-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'}">
-        <i data-lucide="radar" class="w-3.5 h-3.5"></i><span>Radar &amp; Lọc đề</span>
+      <button type="button" data-quiz-mob-tab="debug" class="quiz-mob-tab-btn min-h-[40px] px-1.5 py-2 rounded-lg transition flex items-center justify-center gap-1 ${mobileQuizTab === 'debug' ? 'bg-rose-500 text-white shadow' : 'text-slate-300 hover:text-white'}">
+        <i data-lucide="wrench" class="w-3.5 h-3.5 shrink-0"></i><span class="truncate">Debug (${DEBUG_BENCH_CASES.length})</span>
+      </button>
+      <button type="button" data-quiz-mob-tab="flashcard" class="quiz-mob-tab-btn min-h-[40px] px-1.5 py-2 rounded-lg transition flex items-center justify-center gap-1 ${mobileQuizTab === 'flashcard' ? 'bg-teal-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'}">
+        <i data-lucide="layers" class="w-3.5 h-3.5 shrink-0"></i><span class="truncate">Thẻ</span>
+      </button>
+      <button type="button" data-quiz-mob-tab="radar" class="quiz-mob-tab-btn min-h-[40px] px-1.5 py-2 rounded-lg transition flex items-center justify-center gap-1 ${mobileQuizTab === 'radar' ? 'bg-sky-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'}">
+        <i data-lucide="radar" class="w-3.5 h-3.5 shrink-0"></i><span class="truncate">Radar</span>
       </button>
     </div>
 
-    <div class="rounded-xl border border-cad-border bg-cad-panel p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 text-xs"> <div class="space-y-0.5"> <div class="font-mono uppercase text-[10px] text-sky-400 tabular-nums">FSRS • Nhớ ${fsrsSum.avgRetentionPct}% • ${fsrsSum.masteredCount} vững • ${fsrsSum.dueCount} đến hạn</div> <div class="hidden sm:block font-bold text-white text-sm">Luyện nhanh 5 phút mỗi ngày &amp; Phỏng vấn Kỹ sư Phần cứng (Mock Interview)</div> </div> <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto"> <button type="button" id="btn-start-micro-drill" class="min-h-[40px] px-2.5 sm:px-3 py-2 rounded-xl font-bold transition text-center ${assessmentMode === 'micro' ? 'bg-emerald-500 text-slate-950' : 'bg-emerald-500/15 border border-emerald-500/45 text-emerald-300 hover:bg-emerald-500/25'}">Micro-Drill (5 câu)</button> <button type="button" id="btn-start-mock-interview" class="min-h-[40px] px-2.5 sm:px-3 py-2 rounded-xl font-bold transition text-center ${assessmentMode === 'interview' ? 'bg-purple-500 text-white' : 'bg-purple-500/15 border border-cad-border text-purple-300 hover:bg-purple-500/25'}">Mock Interview (15p)</button> ${assessmentMode === 'interview' ? `<span id="interview-timer-readout" class="col-span-2 sm:col-span-1 text-center px-2.5 py-1.5 rounded-lg bg-rose-500/20 border border-rose-500/50 text-rose-300 font-mono font-bold tabular-nums">${timerM}:${timerS}</span>` : ''}
-      </div> </div> <!-- Skill Radar & Mastery Overview --> <div id="quiz-radar-panel" class="${mobileQuizTab === 'radar' ? 'grid' : 'hidden'} lg:grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch"> <div class="lg:col-span-5 rounded-xl border border-cad-border bg-cad-panel p-5 flex flex-col justify-between gap-3"> <div> <span class="text-[11px] font-mono uppercase tracking-wider text-sky-400">Hồ sơ Năng lực Kỹ sư (7 Trục)</span> <h2 class="text-lg font-bold text-white mt-0.5">${escapeHtml(stats.rankTitle)}</h2> </div> ${renderRadarSvg(radar)}
-        <div class="p-3 rounded-xl bg-cad-bg border border-cad-border text-xs flex items-center justify-between gap-2"> <div> <div class="text-slate-400">Trục cần ưu tiên rèn thêm:</div> <strong class="text-amber-300">${escapeHtml(weakest.label)} (${weakest.pct}%)</strong> </div> <button type="button" id="btn-boost-weakest" data-weak-track="${weakest.track}" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold shrink-0">Học ngay</button> </div> </div> <!-- 7-Axis Breakdown + Assessment Controls --> <div class="lg:col-span-7 rounded-xl border border-cad-border bg-cad-panel p-5 flex flex-col justify-between gap-4"> <div class="space-y-3"> <div class="flex flex-wrap items-center justify-between gap-2"> <h3 class="text-base font-bold text-white">Chi tiết 7 Trục Năng lực &amp; Ngân hàng ${QUIZ_QUESTIONS.length} Câu hỏi</h3> <span class="text-xs font-mono text-amber-400">Kỷ lục Quiz: <strong>${appState.quizBest}</strong> • Nhớ vững SRS: <strong class="text-emerald-400">${srsMasteredCount}</strong></span> </div> <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"> ${radar.map(r => `
+    <div class="rounded-xl border border-cad-border bg-cad-panel p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 text-xs"> <div class="space-y-0.5"> <div class="font-mono uppercase text-[10px] text-sky-400 tabular-nums">FSRS • Nhớ ${fsrsSum.avgRetentionPct}% • ${fsrsSum.masteredCount} vững • ${fsrsSum.dueCount} đến hạn</div> <div class="hidden sm:block font-bold text-white text-sm">Luyện nhanh 5 phút mỗi ngày &amp; Phỏng vấn Kỹ sư Phần cứng (Mock Interview)</div> </div> <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto"> <button type="button" id="btn-start-micro-drill" class="min-h-[40px] px-2.5 sm:px-3 py-2 rounded-xl font-bold transition text-center ${assessmentMode === 'micro' ? 'bg-emerald-500 text-slate-950' : 'bg-emerald-500/15 border border-emerald-500/45 text-emerald-300 hover:bg-emerald-500/25'}">Micro-Drill (5 câu)</button> <button type="button" id="btn-start-mock-interview" class="min-h-[40px] px-2.5 sm:px-3 py-2 rounded-xl font-bold transition text-center ${assessmentMode === 'interview' ? 'bg-purple-500 text-white' : 'bg-purple-500/15 border border-cad-border text-purple-300 hover:bg-purple-500/25'}">Mock Interview (15p)</button> <button type="button" id="btn-toggle-flashcards" class="hidden lg:inline-flex min-h-[40px] px-3 py-2 rounded-xl font-bold transition items-center gap-1.5 ${desktopFlashcardMode ? 'bg-teal-500 text-slate-950' : 'bg-teal-500/15 border border-teal-500/45 text-teal-300 hover:bg-teal-500/25'}"><i data-lucide="layers" class="w-3.5 h-3.5"></i><span>Thẻ ghi nhớ (${GLOSSARY_TERMS.length})</span></button> <button type="button" id="btn-toggle-debug-sim" class="hidden lg:inline-flex min-h-[40px] px-3 py-2 rounded-xl font-bold transition items-center gap-1.5 ${desktopDebugMode ? 'bg-rose-500 text-white' : 'bg-rose-500/15 border border-rose-500/45 text-rose-300 hover:bg-rose-500/25'}"><i data-lucide="wrench" class="w-3.5 h-3.5"></i><span>Phỏng vấn Debug (${DEBUG_BENCH_CASES.length})</span></button> ${assessmentMode === 'interview' ? `<span id="interview-timer-readout" class="col-span-2 sm:col-span-1 text-center px-2.5 py-1.5 rounded-lg bg-rose-500/20 border border-rose-500/50 text-rose-300 font-mono font-bold tabular-nums">${timerM}:${timerS}</span>` : ''}
+      </div> </div> <!-- Skill Radar & Mastery Overview --> <div id="quiz-radar-panel" class="${mobileQuizTab === 'radar' ? 'grid' : 'hidden'} lg:grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch"> <div class="lg:col-span-5 rounded-xl border border-cad-border bg-cad-panel p-5 flex flex-col justify-between gap-3"> <div> <span class="text-[11px] font-mono uppercase tracking-wider text-sky-400">Hồ sơ Năng lực Kỹ sư (${radar.length} Trục)</span> <h2 class="text-lg font-bold text-white mt-0.5">${escapeHtml(stats.rankTitle)}</h2> </div> ${renderRadarSvg(radar)}
+        <div class="p-3 rounded-xl bg-cad-bg border border-cad-border text-xs flex items-center justify-between gap-2"> <div> <div class="text-slate-400">Trục cần ưu tiên rèn thêm:</div> <strong class="text-amber-300">${escapeHtml(weakest.label)} (${weakest.pct}%)</strong> </div> <button type="button" id="btn-boost-weakest" data-weak-track="${weakest.track}" class="min-h-[36px] px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold shrink-0">Học ngay</button> </div> </div> <!-- 7-Axis Breakdown + Assessment Controls --> <div class="lg:col-span-7 rounded-xl border border-cad-border bg-cad-panel p-5 flex flex-col justify-between gap-4"> <div class="space-y-3"> <div class="flex flex-wrap items-center justify-between gap-2"> <h3 class="text-base font-bold text-white">Chi tiết ${radar.length} Trục Năng lực &amp; Ngân hàng ${QUIZ_QUESTIONS.length} Câu hỏi</h3> <span class="text-xs font-mono text-amber-400">Kỷ lục Quiz: <strong>${appState.quizBest}</strong> • Nhớ vững SRS: <strong class="text-emerald-400">${srsMasteredCount}</strong></span> </div> <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"> ${radar.map(r => `
               <div class="p-2.5 rounded-xl bg-cad-bg border border-cad-border space-y-1.5"> <div class="flex items-center justify-between"> <span class="font-semibold text-slate-200">${escapeHtml(r.label)}</span> <span class="font-mono font-bold ${r.pct >= 75 ? 'text-emerald-400' : r.pct >= 40 ? 'text-amber-400' : 'text-slate-400'}">${r.pct}%</span> </div> <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden"> <div class="h-full bg-gradient-to-r from-sky-500 to-emerald-400" style="width:${r.pct}%"></div> </div> </div> `).join('')}
           </div> </div> <!-- Quiz Filters & Spaced Repetition (SRS) Review Queue --> <div class="pt-3 border-t border-cad-border space-y-2.5 text-xs"> <div class="flex flex-wrap items-center gap-1.5"> <span class="font-mono text-slate-400 mr-1">Cấp độ:</span> ${[['all', 'Tất cả'], ['track-0', 'Cấp 0'], ['track-1', 'Cấp 1'], ['track-2', 'Cấp 2'], ['track-3', 'Cấp 3'], ['track-4', 'Cấp 4']].map(([id, lbl]) => `
-              <button type="button" data-q-track="${id}" class="q-track-btn px-2.5 py-1 rounded-lg font-semibold border ${!smartReviewMode && activeTrackFilter === id ? 'bg-amber-500/20 text-amber-300 border-amber-400' : 'bg-cad-bg text-slate-300 border-cad-border'}">${lbl}</button> `).join('')}
-            <button type="button" id="btn-smart-review" class="ml-auto px-3 py-1 rounded-lg font-bold border transition ${smartReviewMode ? 'bg-rose-500 text-white border-rose-400' : 'bg-rose-500/15 text-rose-300 border-rose-500/40 hover:bg-rose-500/25'}"> Ôn tập SRS đến hạn (${srsDueIds.length})
+              <button type="button" data-q-track="${id}" class="q-track-btn min-h-[36px] px-2.5 py-1.5 rounded-lg font-semibold border ${!smartReviewMode && activeTrackFilter === id ? 'bg-amber-500/20 text-amber-300 border-amber-400' : 'bg-cad-bg text-slate-300 border-cad-border'}">${lbl}</button> `).join('')}
+            <button type="button" id="btn-smart-review" class="ml-auto min-h-[36px] px-3 py-1.5 rounded-lg font-bold border transition ${smartReviewMode ? 'bg-rose-500 text-white border-rose-400' : 'bg-rose-500/15 text-rose-300 border-rose-500/40 hover:bg-rose-500/25'}"> Ôn tập SRS đến hạn (${srsDueIds.length})
             </button> </div> <div class="flex flex-wrap items-center justify-between gap-2"> <div class="flex flex-wrap gap-1.5"> ${QUIZ_AXES.map(ax => `
-                <button type="button" data-q-axis="${ax.id}" class="q-axis-btn px-2 py-1 rounded-lg border text-[11px] ${!smartReviewMode && activeAxis === ax.id ? 'bg-sky-500/20 text-sky-300 border-sky-400' : 'bg-cad-bg text-slate-400 border-cad-border hover:text-white'}">${ax.label}</button> `).join('')}
-            </div> <button type="button" id="btn-shuffle-quiz" class="px-2.5 py-1 rounded-lg border border-cad-border bg-cad-elevated text-slate-200 hover:border-amber-400 font-semibold">Xáo trộn đề</button> </div> </div> </div> </div> <!-- Active Question Card --> <div id="quiz-card-wrap" class="${mobileQuizTab === 'exam' ? 'block' : 'hidden'} lg:block rounded-xl border border-cad-border bg-cad-panel p-4 sm:p-6"> ${renderQuizCardHtml()}
+                <button type="button" data-q-axis="${ax.id}" class="q-axis-btn min-h-[36px] px-2.5 py-1.5 rounded-lg border text-[11px] ${!smartReviewMode && activeAxis === ax.id ? 'bg-sky-500/20 text-sky-300 border-sky-400' : 'bg-cad-bg text-slate-400 border-cad-border hover:text-white'}">${ax.label}</button> `).join('')}
+            </div> <button type="button" id="btn-shuffle-quiz" class="min-h-[36px] px-3 py-1.5 rounded-lg border border-cad-border bg-cad-elevated text-slate-200 hover:border-amber-400 font-semibold">Xáo trộn đề</button> </div> </div> </div> </div> <!-- 1-Tap / Swipe Flashcards (70 Terms) -->
+    <div id="debug-sim-panel" class="${mobileQuizTab === 'debug' ? 'block' : 'hidden'} ${desktopDebugMode ? 'lg:block' : 'lg:hidden'} rounded-xl border border-rose-500/40 bg-cad-panel p-4 sm:p-6">
+      ${renderDebugSimulatorHtml()}
+    </div>
+    <div id="flashcard-panel" class="${mobileQuizTab === 'flashcard' ? 'block' : 'hidden'} ${desktopFlashcardMode ? 'lg:block' : 'lg:hidden'} rounded-xl border border-teal-500/40 bg-cad-panel p-4 sm:p-6">
+      ${renderFlashcardHtml()}
+    </div>
+    <!-- Active Question Card --> <div id="quiz-card-wrap" class="${mobileQuizTab === 'exam' ? 'block' : 'hidden'} ${(desktopFlashcardMode || desktopDebugMode) ? 'lg:hidden' : 'lg:block'} rounded-xl border border-cad-border bg-cad-panel p-4 sm:p-6"> ${renderQuizCardHtml()}
     </div> `;
 
   bindAssessmentEvents();
@@ -190,7 +235,97 @@ export function renderAssessmentView() {
     });
   });
 
-  sec.querySelector('#btn-start-micro-drill')?.addEventListener('click', () => {
+  sec.querySelector('#btn-toggle-flashcards')?.addEventListener('click', () => {
+    desktopFlashcardMode = !desktopFlashcardMode;
+    if (desktopFlashcardMode) desktopDebugMode = false;
+    renderAssessmentView();
+  });
+
+  sec.querySelector('#btn-toggle-debug-sim')?.addEventListener('click', () => {
+    desktopDebugMode = !desktopDebugMode;
+    if (desktopDebugMode) desktopFlashcardMode = false;
+    renderAssessmentView();
+  });
+
+  sec.querySelectorAll('.dbg-case-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeDebugIdx = Number(btn.dataset.dbgIdx || 0);
+      renderAssessmentView();
+    });
+  });
+
+  sec.querySelectorAll('.dbg-inst-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const c = DEBUG_BENCH_CASES[activeDebugIdx] || DEBUG_BENCH_CASES[0];
+      const inst = btn.dataset.dbgInst;
+      if (!debugProbedMap[c.id]) debugProbedMap[c.id] = [];
+      if (inst && !debugProbedMap[c.id].includes(inst)) {
+        debugProbedMap[c.id].push(inst);
+      }
+      renderAssessmentView();
+    });
+  });
+
+  sec.querySelectorAll('.dbg-opt-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const c = DEBUG_BENCH_CASES[activeDebugIdx] || DEBUG_BENCH_CASES[0];
+      const pick = Number(btn.dataset.dbgOpt);
+      debugPickedMap[c.id] = pick;
+      if (pick === c.answer) {
+        if (!appState.solvedDebugCases) appState.solvedDebugCases = {};
+        if (!appState.solvedDebugCases[c.id]) {
+          appState.solvedDebugCases[c.id] = true;
+          saveState();
+          showToast(`Chẩn đoán chính xác ${c.code}! (+40 XP Bench Debug)`, 'success');
+        } else {
+          showToast(`Chính xác! Bạn đã làm chủ ca ${c.code}.`, 'success');
+        }
+      } else {
+        showToast('Chưa đúng nguyên nhân gốc — hãy dùng thêm máy đo (VOM / Scope / Nhiệt) ở trên!', 'warn');
+      }
+      renderAssessmentView();
+    });
+  });
+
+  const fcStage = sec.querySelector('#flashcard-stage');
+  if (fcStage) {
+    fcStage.addEventListener('click', () => {
+      flashcardFlipped = !flashcardFlipped;
+      renderAssessmentView();
+    });
+    let touchStartX = 0;
+    fcStage.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches?.[0]?.clientX || 0;
+    }, { passive: true });
+    fcStage.addEventListener('touchend', (e) => {
+      const dx = (e.changedTouches?.[0]?.clientX || 0) - touchStartX;
+      if (Math.abs(dx) > 55) {
+        if (dx > 0) sec.querySelector('#btn-fc-good')?.click();
+        else sec.querySelector('#btn-fc-again')?.click();
+      }
+    }, { passive: true });
+  }
+
+  sec.querySelector('#btn-fc-again')?.addEventListener('click', () => {
+    flashcardIdx = (flashcardIdx + 1) % GLOSSARY_TERMS.length;
+    flashcardFlipped = false;
+    renderAssessmentView();
+  });
+
+  sec.querySelector('#btn-fc-good')?.addEventListener('click', () => {
+    const item = GLOSSARY_TERMS[flashcardIdx % GLOSSARY_TERMS.length];
+    if (!appState.masteredFlashcards) appState.masteredFlashcards = {};
+    if (item && !appState.masteredFlashcards[item.term]) {
+      appState.masteredFlashcards[item.term] = true;
+      saveState();
+      showToast(`Đã thuộc "${item.term}"! (+10 XP)`, 'success');
+    }
+    flashcardIdx = (flashcardIdx + 1) % GLOSSARY_TERMS.length;
+    flashcardFlipped = false;
+    renderAssessmentView();
+  });
+
+    sec.querySelector('#btn-start-micro-drill')?.addEventListener('click', () => {
     smartReviewMode = false;
     assessmentMode = 'micro';
     mobileQuizTab = 'exam';
@@ -342,4 +477,152 @@ function bindAssessmentEvents() {
       renderAssessmentView();
     }
   });
+}
+
+
+function renderFlashcardHtml() {
+  const total = GLOSSARY_TERMS.length;
+  const item = GLOSSARY_TERMS[flashcardIdx % total];
+  const masteredCnt = Object.keys(appState.masteredFlashcards || {}).length;
+  const isMastered = !!appState.masteredFlashcards?.[item.term];
+  return `
+    <div class="space-y-4">
+      <div class="flex items-center justify-between gap-2 text-xs font-mono">
+        <span class="text-teal-400 font-bold">THẺ ${(flashcardIdx % total) + 1} / ${total}</span>
+        <span class="text-emerald-400 tabular-nums">Đã thuộc: <strong>${masteredCnt}/${total}</strong></span>
+      </div>
+      <button type="button" id="flashcard-stage" class="w-full min-h-[210px] p-5 rounded-2xl border ${flashcardFlipped ? 'border-teal-400 bg-teal-500/10' : 'border-cad-border bg-cad-bg'} text-left flex flex-col justify-between gap-3 transition cursor-pointer">
+        <div class="flex items-center justify-between gap-2 text-[10px] font-mono uppercase">
+          <span class="px-2 py-0.5 rounded bg-cad-panel border border-cad-border text-sky-300">${escapeHtml(item.cat || 'thuật ngữ')}</span>
+          <span class="text-slate-400">${flashcardFlipped ? 'Mặt sau • Giải thích' : 'Chạm để lật thẻ • Vuốt trái/phải'}</span>
+        </div>
+        ${!flashcardFlipped ? `
+          <div class="py-4 text-center space-y-2">
+            <div class="text-xl sm:text-2xl font-bold text-white tracking-tight">${escapeHtml(item.term)}</div>
+            <div class="text-xs text-slate-400">Chạm vào thẻ để kiểm tra ý nghĩa kỹ thuật</div>
+          </div>
+        ` : `
+          <div class="space-y-2">
+            <div class="text-base font-bold text-teal-300">${escapeHtml(item.term)} — ${escapeHtml(item.short)}</div>
+            <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${escapeHtml(item.desc)}</p>
+          </div>
+        `}
+        <div class="text-[10px] font-mono text-right ${isMastered ? 'text-emerald-400' : 'text-slate-500'}">${isMastered ? '✓ Đã đánh dấu thuộc' : 'Chưa thuộc'}</div>
+      </button>
+      <div class="grid grid-cols-2 gap-2.5 text-xs font-bold">
+        <button type="button" id="btn-fc-again" class="min-h-[48px] px-4 py-3 rounded-xl border border-rose-500/45 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 transition">← Cần ôn lại</button>
+        <button type="button" id="btn-fc-good" class="min-h-[48px] px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">Đã thuộc (+10 XP) →</button>
+      </div>
+    </div>`;
+}
+
+
+function renderDebugSimulatorHtml() {
+  const c = DEBUG_BENCH_CASES[activeDebugIdx] || DEBUG_BENCH_CASES[0];
+  const probed = debugProbedMap[c.id] || [];
+  const picked = debugPickedMap[c.id];
+  const solvedCount = DEBUG_BENCH_CASES.filter(x => appState.solvedDebugCases?.[x.id]).length;
+  const isSolved = !!appState.solvedDebugCases?.[c.id];
+
+  const instMeta = [
+    { id: 'vom', label: 'Đồng hồ VOM', sub: 'Đo áp / Thông mạch', icon: 'activity' },
+    { id: 'psu', label: 'Nguồn CC Bench', sub: 'Đo dòng tiêu thụ', icon: 'zap' },
+    { id: 'scope', label: 'Oscilloscope', sub: 'Soi dạng sóng / Gai', icon: 'scan-search' },
+    { id: 'thermal', label: 'Camera Nhiệt', sub: 'Soi điểm nóng °C', icon: 'cpu' }
+  ];
+
+  return `
+    <div class="space-y-4 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cad-border pb-3">
+        <div>
+          <span class="font-mono text-[10px] uppercase tracking-wider text-rose-400">Phỏng vấn Thực chiến • Live Bench Debug Simulator (v16.0)</span>
+          <h3 class="text-base sm:text-lg font-bold text-white mt-0.5">Thực hành Đo đạc &amp; Bắt bệnh Mạch thật (${solvedCount}/${DEBUG_BENCH_CASES.length} ca đạt)</h3>
+        </div>
+        <span class="px-2.5 py-1 rounded-full font-mono text-[11px] font-bold ${isSolved ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-amber-500/15 text-amber-300 border border-amber-500/40'}">${escapeHtml(c.code)} • ${escapeHtml(c.difficulty)}${isSolved ? ' • ✓ ĐÃ GIẢI' : ''}</span>
+      </div>
+
+      <div class="flex flex-nowrap overflow-x-auto snap-x no-scrollbar gap-2 pb-1">
+        ${DEBUG_BENCH_CASES.map((item, idx) => {
+          const ok = !!appState.solvedDebugCases?.[item.id];
+          const active = idx === activeDebugIdx;
+          return `
+            <button type="button" data-dbg-idx="${idx}" class="dbg-case-btn snap-start shrink-0 min-h-[40px] px-3 py-2 rounded-xl border text-left transition ${
+              active ? 'bg-rose-500 text-white border-rose-400 font-bold' : ok ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200' : 'bg-cad-bg border-cad-border text-slate-300 hover:border-slate-500'
+            }">
+              <span class="font-mono text-[10px] block opacity-85">${escapeHtml(item.code)} ${ok ? '✓' : ''}</span>
+              <span class="text-[11px] line-clamp-1 max-w-[180px]">${escapeHtml(item.title)}</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-cad-bg border border-cad-border space-y-1.5">
+        <div class="font-mono text-[10px] uppercase text-amber-400 font-bold">Hiện tượng trên bàn Lab / Đề bài Phỏng vấn</div>
+        <h4 class="text-sm sm:text-base font-bold text-white">${escapeHtml(c.title)}</h4>
+        <p class="text-slate-300 leading-relaxed">${escapeHtml(c.symptom)}</p>
+      </div>
+
+      <div class="space-y-2">
+        <div class="font-mono text-[10px] uppercase text-sky-400 font-bold">Bước 1 — Chọn Thiết bị Đo để Thu thập Bằng chứng (${probed.length}/4 đã đo)</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          ${instMeta.map(im => {
+            const done = probed.includes(im.id);
+            return `
+              <button type="button" data-dbg-inst="${im.id}" class="dbg-inst-btn min-h-[44px] p-2.5 rounded-xl border text-left transition flex items-start gap-2 ${
+                done ? 'bg-sky-500/15 border-sky-400 text-sky-200' : 'bg-cad-bg border-cad-border text-slate-200 hover:border-sky-400'
+              }">
+                <i data-lucide="${im.icon}" class="w-4 h-4 text-sky-400 shrink-0 mt-0.5"></i>
+                <div class="min-w-0">
+                  <div class="font-bold text-[11px] truncate">${im.label} ${done ? '✓' : ''}</div>
+                  <div class="text-[10px] text-slate-400 truncate">${im.sub}</div>
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+        <div id="dbg-probe-log" class="space-y-1.5">
+          ${probed.length === 0 ? `
+            <div class="p-3 rounded-xl bg-cad-bg/60 border border-dashed border-cad-border text-slate-400 italic">
+              Hãy chạm vào ít nhất 1–2 thiết bị đo ở trên (VOM, Nguồn CC, Oscilloscope, Camera Nhiệt) để xem thông số thực tế trước khi kết luận!
+            </div>
+          ` : probed.map(id => {
+            const meta = instMeta.find(m => m.id === id);
+            return `
+              <div class="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/35 text-slate-200 leading-relaxed">
+                <strong class="font-mono text-sky-300">[${meta ? meta.label : id}]</strong> ${escapeHtml(c.instruments[id])}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="space-y-2 pt-1">
+        <div class="font-mono text-[10px] uppercase text-emerald-400 font-bold">Bước 2 — Chẩn đoán Nguyên nhân gốc &amp; Cách sửa chuẩn Kỹ sư</div>
+        <div class="font-bold text-white text-sm">${escapeHtml(c.question)}</div>
+        <div class="space-y-2">
+          ${c.options.map((opt, idx) => {
+            const isPicked = picked === idx;
+            const isRight = idx === c.answer;
+            let cls = 'bg-cad-bg border-cad-border text-slate-200 hover:border-amber-400';
+            if (picked !== undefined) {
+              if (isRight) cls = 'bg-emerald-500/15 border-emerald-400 text-emerald-200 font-semibold';
+              else if (isPicked) cls = 'bg-rose-500/15 border-rose-400 text-rose-200';
+            }
+            return `
+              <button type="button" data-dbg-opt="${idx}" class="dbg-opt-btn w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border text-left transition flex items-start gap-2 ${cls}">
+                <span class="font-mono font-bold text-amber-400 shrink-0">${String.fromCharCode(65 + idx)}.</span>
+                <span class="leading-snug">${escapeHtml(opt)}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+        ${picked !== undefined ? `
+          <div class="p-3.5 rounded-xl border ${picked === c.answer ? 'bg-emerald-500/10 border-emerald-500/45 text-emerald-100' : 'bg-amber-500/10 border-amber-500/45 text-amber-100'} leading-relaxed">
+            <strong class="block font-mono text-[11px] mb-1">${picked === c.answer ? '✓ PHÂN TÍCH SENIOR ENGINEER:' : '💡 GỢI Ý PHÂN TÍCH:'}</strong>
+            ${escapeHtml(c.explanation)}
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `;
 }
