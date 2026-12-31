@@ -145,12 +145,15 @@ export function computeThermal({ mode = 'ldo', vin = 12, vout = 3.3, iLoad = 0.5
     const vOut = Math.max(0, Number(vout) || 0);
     if (vIn < vOut) {
       ldoWarning = 'LDO là mạch hạ áp tuyến tính, không thể nâng áp (V_in phải lớn hơn V_out + V_dropout).';
+    } else if (vIn === vOut && vOut > 0) {
+      ldoWarning = 'V_in đang bằng V_out (thiếu biên điện áp rơi V_dropout) — LDO không thể ổn áp được trong thực tế.';
     }
     const vDrop = Math.max(0, vIn - vOut);
     pLossW = vDrop * i;
     efficiencyPct = (vIn > 0 && vIn >= vOut) ? Math.min(100, (vOut / vIn) * 100) : 0;
   } else {
-    const rOhm = Math.max(0.0001, (Number(rdsOnMohm) || 30) / 1000);
+    const rawRds = Number(rdsOnMohm);
+    const rOhm = (Number.isFinite(rawRds) && rawRds >= 0) ? rawRds / 1000 : 0.03;
     const rawDuty = Number(duty);
     const d = Math.max(0, Math.min(100, Number.isFinite(rawDuty) ? rawDuty : 100)) / 100;
     // Conduction loss I^2 * R_DS(on) * D (with ~1.35x hot R_DS(on) derating factor noted separately)
@@ -182,13 +185,23 @@ export function computeOpAmp({ topo = 'noninv', targetGain = 10, r1K = 10, vInMv
 
   if (topo === 'noninv') {
     if (gReq < 1) {
-      warning = 'Mạch Op-Amp không đảo luôn có độ lợi tối thiểu G = 1 + R2/R1 ≥ 1; đã giới hạn về G ≈ 1.01.';
+      warning = 'Mạch Op-Amp không đảo luôn có độ lợi tối thiểu G = 1 + R2/R1 ≥ 1; đã giới hạn về G = 1.0 (Voltage Follower).';
+      refGain = 1;
+      r2CalcOhm = 0;
+      r2StdOhm = 0;
+      actualGain = 1;
+    } else if (gReq === 1) {
+      warning = 'Độ lợi G = 1.0 là mạch đệm Voltage Follower: nối tắt trực tiếp V_out về V− (R2 = 0 Ω, không cần R1).';
+      refGain = 1;
+      r2CalcOhm = 0;
+      r2StdOhm = 0;
+      actualGain = 1;
+    } else {
+      refGain = gReq;
+      r2CalcOhm = r1Ohm * (gReq - 1);
+      r2StdOhm = nearestE24Resistor(r2CalcOhm, 'nearest');
+      actualGain = 1 + r2StdOhm / r1Ohm;
     }
-    const effG = Math.max(1.01, gReq);
-    refGain = effG;
-    r2CalcOhm = r1Ohm * (effG - 1);
-    r2StdOhm = nearestE24Resistor(r2CalcOhm, 'nearest');
-    actualGain = 1 + r2StdOhm / r1Ohm;
   } else if (topo === 'inv') {
     r2CalcOhm = r1Ohm * gReq;
     r2StdOhm = nearestE24Resistor(r2CalcOhm, 'nearest');
@@ -207,17 +220,34 @@ export function computeOpAmp({ topo = 'noninv', targetGain = 10, r1K = 10, vInMv
 
 // Synchronous Buck Converter Preliminary Design Calculator
 export function computeBuckConverter({ vin = 12, vout = 5, iOut = 2, fSwKhz = 500, rippleRatio = 0.3, vRef = 0.8, esrMohm = 30, lFixedUh = null }) {
-  const vIn = Math.max(1, Number(vin) || 12);
-  const vOut = Math.max(0.5, Number(vout) || 5);
-  const iLoad = Math.max(0.05, Number(iOut) || 1);
-  const fHz = Math.max(50, Number(fSwKhz) || 500) * 1000;
-  const rRatio = Math.max(0.1, Math.min(0.6, Number(rippleRatio) || 0.3));
+  const rawVin = Number(vin);
+  const rawVout = Number(vout);
+  const rawIout = Number(iOut);
+  const rawFsw = Number(fSwKhz);
+  if (!Number.isFinite(rawVin) || rawVin <= 0) {
+    return { valid: false, error: 'Điện áp đầu vào V_in phải lớn hơn 0V!' };
+  }
+  if (!Number.isFinite(rawVout) || rawVout <= 0) {
+    return { valid: false, error: 'Điện áp đầu ra V_out phải lớn hơn 0V!' };
+  }
+  if (!Number.isFinite(rawIout) || rawIout <= 0) {
+    return { valid: false, error: 'Dòng tải I_out phải lớn hơn 0A!' };
+  }
+  if (!Number.isFinite(rawFsw) || rawFsw <= 0) {
+    return { valid: false, error: 'Tần số đóng cắt f_sw phải lớn hơn 0 kHz!' };
+  }
+  const vIn = rawVin;
+  const vOut = rawVout;
+  const iLoad = Math.max(0.01, rawIout);
+  const fHz = Math.max(50, rawFsw) * 1000;
+  const rawRR = Number(rippleRatio);
+  const rRatio = Math.max(0.1, Math.min(0.6, Number.isFinite(rawRR) && rawRR > 0 ? rawRR : 0.3));
   const rawVref = Number(vRef);
   const vrefInput = Number.isFinite(rawVref) ? rawVref : 0.8;
-  if (vrefInput <= 0 || vrefInput >= vOut) {
-    return { valid: false, error: 'Điện áp tham chiếu V_ref của IC phải dương (> 0V) và nhỏ hơn V_out mục tiêu!' };
+  if (vrefInput < 0.2 || vrefInput >= vOut) {
+    return { valid: false, error: 'Điện áp tham chiếu V_ref của IC Buck phải trong khoảng 0.2V ≤ V_ref < V_out!' };
   }
-  const vref = Math.max(0.2, vrefInput);
+  const vref = vrefInput;
 
   if (vIn < vOut + 0.5) {
     return { valid: false, error: 'Với mạch Buck hạ áp, V_in phải lớn hơn V_out tối thiểu ~0.5V!' };
@@ -381,10 +411,15 @@ export function computeMicrostripImpedance({ targetZ0 = 50, targetZdiff = 90, hM
 
 // Crystal Load Capacitance Calculator: C1 = C2 = 2 * (C_L - C_stray)
 export function computeCrystalLoadCaps({ cLoadPf = 12, cStrayPf = 4 }) {
-  const cl = Math.max(4, Number(cLoadPf) || 12);
-  const cs = Math.max(1, Number(cStrayPf) || 4);
+  const rawCl = Number(cLoadPf);
+  const rawCs = Number(cStrayPf);
+  const cl = Number.isFinite(rawCl) && rawCl > 0 ? rawCl : 12;
+  const cs = Number.isFinite(rawCs) && rawCs >= 0 ? rawCs : 4;
   const cExactPf = Math.max(0, 2 * (cl - cs));
-  const cStdPf = nearestStdCapPf(cExactPf);
+  const cStdPf = cExactPf === 0 ? 0 : nearestStdCapPf(cExactPf);
   const actualClPf = cStdPf / 2 + cs;
-  return { cExactPf, cStdPf, actualClPf };
+  const warning = cl <= cs
+    ? `Không thể đạt C_L = ${cl} pF vì điện dung ký sinh bo mạch (C_stray = ${cs} pF) đã ≥ C_L! Cần rút ngắn dây thạch anh để giảm C_stray hoặc chọn thạch anh có C_L cao hơn.`
+    : null;
+  return { cExactPf, cStdPf, actualClPf, warning };
 }

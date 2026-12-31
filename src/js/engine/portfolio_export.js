@@ -59,11 +59,11 @@ export function generatePortfolioHtml({
   const radarSvg = buildRadarSvg(radar || []);
   const rows = [
     ['Lộ trình Thực hành (30 Chặng)', `${stats.doneSteps}/${stats.totalSteps} bước`],
-    ['Dự án Capstone Thực chiến', `${stats.doneCapstones}/${stats.totalCapstones} dự án`],
+    ['Dự án Capstone Thực chiến', `${stats.doneCapstones}/${stats.totalCapstones} tiêu chí`],
     ['Thử thách Thiết kế Tự chấm', `${stats.doneDesignChallenges}/${stats.totalDesignChallenges} bài`],
     ['Phòng Lab PCB CAD & Sandbox', `${stats.doneLabLevels}/${stats.totalLabLevels} màn`],
     ['Săn lỗi Sơ đồ & PCB Bug Hunt', `${stats.doneSchBugs + stats.donePcbBugs}/${stats.totalSchBugs + stats.totalPcbBugs} tình huống`],
-    ['Kỷ lục Đánh giá / Mock Interview', `${stats.quizBest || 0}%`],
+    ['Kỷ lục Đánh giá / Mock Interview', `${stats.quizBest || 0} câu đúng/phiên`],
     ['Phỏng vấn Thực chiến Bench Debug', `${stats.doneDebugCases || 0}/${stats.totalDebugCases || 5} ca`],
     ['Độ bền Trí nhớ FSRS', `${fsrsSummary?.avgRetentionPct ?? 100}% (${fsrsSummary?.masteredCount ?? 0} thẻ vững)`]
   ];

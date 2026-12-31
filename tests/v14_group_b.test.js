@@ -21,7 +21,7 @@ describe('v14.0 Group B: Interactive Lab DRC, Post-Mortem Cases, Project Paths &
   it('provides 6 real-world Post-Mortem Board Failure cases with valid answers & root causes', () => {
     expect(POSTMORTEM_CASES.length).toBe(6);
     for (const c of POSTMORTEM_CASES) {
-      expect(c.options.length).toBe(3);
+      expect(c.options.length).toBe(4);
       expect(c.answer).toBeGreaterThanOrEqual(0);
       expect(c.answer).toBeLessThan(c.options.length);
       expect(c.rootCause.length).toBeGreaterThan(40);

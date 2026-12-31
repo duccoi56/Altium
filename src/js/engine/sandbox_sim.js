@@ -211,7 +211,8 @@ export function convertUnit({ value = 100, fromUnit = 'nF', group = 'cap' }) {
 
 // Li-ion Battery Runtime & System Power Budget Calculators
 export function computeBatteryRuntime({ capacityMah = 2000, activeMa = 80, sleepMa = 0.05, activeDutyPct = 10, usableFactor = 0.85 }) {
-  const cap = Math.max(10, Number(capacityMah) || 1000);
+  const rawCap = Number(capacityMah);
+  const cap = Number.isFinite(rawCap) ? Math.max(0, rawCap) : 1000;
   const act = Math.max(0, Number(activeMa) || 0);
   const slp = Math.max(0, Number(sleepMa) || 0);
   const duty = Math.max(0, Math.min(100, Number(activeDutyPct) || 0)) / 100;
@@ -273,6 +274,9 @@ export function simulatePwmMosfet({ vSupply = 12, dutyPct = 60, freqHz = 1000, h
   } else if (duty === 0) {
     status = 'off';
     msg = 'Duty = 0% (PWM luôn ở mức 0V) → MOSFET khóa hoàn toàn, quạt dừng, dòng tải = 0 mA.';
+  } else if (!hasFlyback && duty === 100) {
+    status = 'ok';
+    msg = `Đang cấp 100% DC liên tục (V_avg = ${vAvg.toFixed(1)}V, MOSFET mát ${(pMosW * 1000).toFixed(0)} mW) nên chưa xuất hiện gai áp đóng cắt. Tuy nhiên vẫn BẮT BUỘC lắp Diode Flyback để bảo vệ MOSFET khi tắt tải!`;
   } else {
     status = 'ok';
     msg = `Chạy chuẩn đẹp! Áp trung bình V_avg = ${vAvg.toFixed(1)}V (tốc độ quạt ${duty}%), MOSFET mát rượi (${(pMosW * 1000).toFixed(0)} mW), Diode Flyback kẹp gọn gai áp ở ${vSpike.toFixed(1)}V.`;
@@ -283,15 +287,17 @@ export function simulatePwmMosfet({ vSupply = 12, dutyPct = 60, freqHz = 1000, h
 
 // ==================== V5: VOLTAGE DIVIDER LOADING & PULL-UP SIMULATOR ====================
 export function simulateDividerPullup({ mode = 'pullup', vcc = 3.3, r1K = 30, r2K = 10, rLoadK = 1000, btnPressed = false, hasPullup = true }) {
+  const rawVcc = Number(vcc);
+  const vSupply = Number.isFinite(rawVcc) ? Math.max(0, rawVcc) : 3.3;
   if (mode === 'pullup') {
     if (btnPressed) {
       return {
         mode: 'pullup',
         vPin: 0,
         logic: 'LOW (0)',
-        iPullMa: hasPullup ? (vcc / 10) : 0,
+        iPullMa: hasPullup ? (vSupply / 10) : 0,
         status: 'low',
-        msg: 'Đang BẤM nút: chân GPIO nối thẳng xuống GND (0V) → MCU đọc chắc chắn mức 0 (LOW).' + (hasPullup ? ` Dòng qua trở Pull-up 10kΩ chỉ ${(vcc / 10).toFixed(2)} mA rất an toàn.` : '')
+        msg: 'Đang BẤM nút: chân GPIO nối thẳng xuống GND (0V) → MCU đọc chắc chắn mức 0 (LOW).' + (hasPullup ? ` Dòng qua trở Pull-up 10kΩ chỉ ${(vSupply / 10).toFixed(2)} mA rất an toàn.` : '')
       };
     }
     if (!hasPullup) {
@@ -306,11 +312,11 @@ export function simulateDividerPullup({ mode = 'pullup', vcc = 3.3, r1K = 30, r2
     }
     return {
       mode: 'pullup',
-      vPin: vcc,
+      vPin: vSupply,
       logic: 'HIGH (1)',
       iPullMa: 0,
       status: 'high',
-      msg: `Đang NHẢ nút có Pull-up 10kΩ: chân GPIO được kéo chắc chắn lên +${vcc.toFixed(1)}V → MCU đọc mức 1 (HIGH) tuyệt đối ổn định.`
+      msg: `Đang NHẢ nút có Pull-up 10kΩ: chân GPIO được kéo chắc chắn lên +${vSupply.toFixed(1)}V → MCU đọc mức 1 (HIGH) tuyệt đối ổn định.`
     };
   }
 
@@ -364,9 +370,9 @@ export function generateProtocolWaveforms({ protocol = 'uart', byteVal = 0x41 })
       scl.push(0, 1);
       labels.push('', `B${i}=${bit}`);
     }
-    sda.push(0, 0, 0, 1);
-    scl.push(0, 1, 1, 1);
-    labels.push('', 'ACK', '', 'STOP');
+    sda.push(0, 0, 0, 0, 1);
+    scl.push(0, 1, 0, 1, 1);
+    labels.push('', 'ACK', '', '', 'STOP');
     return {
       protocol: 'i2c', hex2, bin8, ascii,
       title: `I2C (400 kHz) — 2 dây Open-Drain (SDA + SCL + Pull-up 2.2kΩ–4.7kΩ)`,
@@ -699,8 +705,15 @@ export function computeWorstCaseFeedback({ vRef = 0.8, vRefTolPct = 1.0, rTopK =
 export function evaluateDesignChallenge(id, raw) {
   const inp = raw || {};
   if (id === 'dc-adc-div') {
-    const r1 = Math.max(0.1, Number(inp.r1K) || 0);
-    const r2 = Math.max(0.1, Number(inp.r2K) || 0);
+    const r1 = Number(inp.r1K);
+    const r2 = Number(inp.r2K);
+    if (!Number.isFinite(r1) || r1 <= 0 || !Number.isFinite(r2) || r2 <= 0) {
+      return {
+        pass: false,
+        checks: [{ ok: false, label: 'Giá trị điện trở R1 và R2 phải là số dương (> 0 kΩ)!' }],
+        summary: 'Đầu vào không hợp lệ: hãy nhập giá trị R1, R2 > 0 kΩ.'
+      };
+    }
     const vOut = 12 * (r2 / (r1 + r2));
     const rTh = (r1 * r2) / (r1 + r2);
     const iMa = 12 / (r1 + r2);
@@ -821,12 +834,22 @@ export function evaluateDesignChallenge(id, raw) {
   }
 
   if (id === 'dc-worst-case') {
+    const rTop = Number(inp.rTopK);
+    const rBot = Number(inp.rBotK);
+    const rTol = Number(inp.rTolPct);
+    if (!Number.isFinite(rTop) || rTop <= 0 || !Number.isFinite(rBot) || rBot <= 0 || !Number.isFinite(rTol) || rTol <= 0) {
+      return {
+        pass: false,
+        checks: [{ ok: false, label: 'R_top, R_bot (> 0 kΩ) và dung sai điện trở (> 0%) phải hợp lệ!' }],
+        summary: 'Đầu vào không hợp lệ: hãy nhập giá trị dương cho R_top, R_bot và dung sai.'
+      };
+    }
     const wc = computeWorstCaseFeedback({
       vRef: 0.8,
       vRefTolPct: 1.0,
-      rTopK: Number(inp.rTopK) || 33,
-      rBotK: Number(inp.rBotK) || 10,
-      rTolPct: Number(inp.rTolPct) || 5,
+      rTopK: rTop,
+      rBotK: rBot,
+      rTolPct: rTol,
       targetV: 3.3
     });
     const checks = [
@@ -861,7 +884,7 @@ export function evaluateDesignChallenge(id, raw) {
 
   // dc-sys-spec (#10 Blank-Sheet System Architecture)
   const checks = [
-    { ok: inp.regArch === 'lowiq', label: inp.regArch === 'lowiq' ? 'Ổn áp Low-Iq (~1–2 µA) / Buck-Boost Nano-Iq: giúp Pin Li-ion 1S chạy bền ≥ 6 tháng!' : 'AMS1117 ngốn Iq = 5 mA & Dropout 1.2V → cạn sạch pin trong 2 tuần và sập MCU khi pin tụt < 4.4V!' },
+    { ok: inp.regArch === 'lowiq', label: inp.regArch === 'lowiq' ? 'Ổn áp Low-Iq (~1–2 µA) / Buck-Boost Nano-Iq: giúp Pin Li-ion 1S chạy bền ≥ 6 tháng!' : 'AMS1117 ngốn Iq = 5 mA & Dropout 1.2V (cần V_in ≥ 4.5V, thậm chí pin Li-ion 1S đầy 4.2V vẫn thiếu biên!) → cạn sạch pin trong 2 tuần và sập nguồn MCU!' },
     { ok: inp.usbPath === 'pp', label: inp.usbPath === 'pp' ? 'USB-C CC 5.1kΩ + BMS DW01A + P-MOSFET Power Path (vừa cắm USB vừa chạy an toàn)' : 'Thiếu CC 5.1kΩ sẽ mất nguồn cáp C-to-C, thiếu Power Path làm phồng pin khi vừa sạc vừa chạy!' },
     { ok: inp.bomStatus === 'active2', label: inp.bomStatus === 'active2' ? '100% linh kiện Active + có mã Second-Source sẵn sàng sản xuất 5.000 bo' : 'Linh kiện NRND sẽ đứt hàng giữa chừng khiến dây chuyền PCBA phải dừng vẽ lại bo!' }
   ];

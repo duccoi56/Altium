@@ -306,7 +306,7 @@ function sanitizePlainObject(obj, depth = 0) {
 const VALID_VIEWS = new Set(['curriculum', 'schematic', 'lab', 'calculators', 'shortcuts', 'quiz']);
 const VALID_THEMES = new Set(['dark', 'light']);
 const VALID_EDA_MODES = new Set(['both', 'altium', 'kicad']);
-const VALID_USER_LEVELS = new Set(['zero', 'beginner', 'intermediate', 'advanced']);
+const VALID_USER_LEVELS = new Set(['zero', 'beginner', 'junior', 'mid', 'intermediate', 'advanced']);
 
 export function importProgressJson(rawJson) {
   try {
@@ -422,7 +422,6 @@ export function computeGlobalStats() {
 
 export function updateGlobalProgress() {
   if (typeof document === 'undefined') return;
-  if (typeof document === 'undefined') return;
   const { pct, xp } = computeGlobalStats();
   const txt = document.getElementById('header-progress-text');
   const bar = document.getElementById('header-progress-bar');
@@ -464,7 +463,7 @@ export function computeSkillRadar() {
     }
     if (ax.id === 'pcb_2l') {
       maxPts += 40;
-      earned += Math.min(40, Object.values(appState.completedMissions || {}).filter(Boolean).length * 6 + ((appState.completedLabLevels?.['lvl-1'] || 0) >= 80 ? 15 : 0));
+      earned += Math.min(40, Object.values(appState.completedMissions || {}).filter(Boolean).length * 6 + ((appState.completedLabLevels?.['lvl-1'] || 0) >= 80 ? 15 : 0) + ((appState.completedLabLevels?.['lvl-2'] || 0) >= 75 ? 10 : 0));
     }
     if (ax.id === 'analog_power') {
       maxPts += 40;
@@ -477,7 +476,7 @@ export function computeSkillRadar() {
     }
     if (ax.id === 'bringup_debug') {
       maxPts += 30;
-      earned += Math.min(30, Object.values(appState.solvedSchBugs || {}).filter(Boolean).length * 4 + Object.values(appState.solvedPcbBugs || {}).filter(Boolean).length * 4 + Object.values(appState.completedBenchLabs || {}).filter(Boolean).length * 4 + Object.values(appState.solvedDebugCases || {}).filter(Boolean).length * 5);
+      earned += Math.min(30, Object.values(appState.solvedSchBugs || {}).filter(Boolean).length * 4 + Object.values(appState.solvedPcbBugs || {}).filter(Boolean).length * 4 + Object.values(appState.completedBenchLabs || {}).filter(Boolean).length * 4 + Object.values(appState.solvedDebugCases || {}).filter(Boolean).length * 5 + Object.values(appState.solvedPostMortems || {}).filter(Boolean).length * 4);
     }
 
     const pct = maxPts > 0 ? Math.min(100, Math.round((earned / maxPts) * 100)) : 0;

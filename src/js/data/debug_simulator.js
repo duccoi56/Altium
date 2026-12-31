@@ -76,7 +76,8 @@ export function estimateFabOrder({
   if (lyr === 4 && finish === 'hasl_lf') {
     warnings.push('Bo 4 lớp có IC chân mịn (QFN/BGA) nên cân nhắc bề mặt ENIG (mạ vàng phẳng) để tránh cầu thiếc.');
   }
-  if (warnings.length === 0) {
+  const isOptimal = warnings.length === 0;
+  if (isOptimal) {
     warnings.push('Cấu hình tối ưu chi phí & DFM chuẩn xưởng: sẵn sàng xuất Gerber + BOM + CPL!');
   }
 
@@ -88,13 +89,17 @@ export function estimateFabOrder({
     leadDays,
     areaCm2: Number(areaCm2.toFixed(1)),
     isPromoSize,
+    isOptimal,
     warnings
   };
 }
 
 export function buildSampleBomCsv() {
-  const header = 'Comment,Designator,Footprint,LCSC Part #';
-  const rows = JLCPCB_BASIC_PARTS.map(p => `"${p.val}","${p.des}","${p.footprint}","${p.lcsc}"`);
+  const header = 'Comment,Designator,Footprint,Quantity,LCSC Part #';
+  const rows = JLCPCB_BASIC_PARTS.map(p => {
+    const qty = String(p.des || '').split(',').map(s => s.trim()).filter(Boolean).length || 1;
+    return `"${p.val}","${p.des}","${p.footprint}",${qty},"${p.lcsc}"`;
+  });
   return [header, ...rows].join('\n');
 }
 
@@ -124,7 +129,7 @@ export const DEBUG_BENCH_CASES = [
       vom: 'Đo V_in = 4.95V, V_out = 3.28V lúc nghỉ, nhưng tụt xuống 2.65V khi Wi-Fi bật. Đo thông mạch 3V3-GND không chập (1.8 kΩ).',
       psu: 'Cấp nguồn bàn 5.0V (CC 600 mA): dòng nghỉ 65 mA, khi ESP32 phát Wi-Fi dòng vọt lên 420 mA (chưa chạm ngưỡng CC).',
       scope: 'Đặt trigger 2.9V trên đường 3V3: thấy xung sụt áp sâu -900 mV (chạm ~2.38V) kéo dài 2.5 ms mỗi khi RF TX phát gói tin. Tụ đầu ra đo thực tế chỉ có 100nF (thiếu tụ lớn 22µF/47µF)!',
-      thermal: 'Camera nhiệt: AMS1117 đạt 92°C vì không có vùng đồng tản nhiệt (Thermal Pad + Via) dưới tab SOT-223, P = (5 - 3.3) × 0.35A (dòng trung bình khi phát) ≈ 0.6W (đỉnh 420 mA ≈ 0.71W).'
+      thermal: 'Camera nhiệt: AMS1117 đạt 92°C vì không có vùng đồng tản nhiệt (Thermal Pad + Via) dưới tab SOT-223, P = (4.95–5.0V − 3.3V) × 0.35A (dòng trung bình khi phát) ≈ 0.58–0.60W (đỉnh 420 mA ≈ 0.71W).'
     },
     question: 'Nguyên nhân gốc rễ nào gây ra đồng thời hiện tượng Brownout Reset và AMS1117 quá nhiệt?',
     options: [
@@ -207,7 +212,7 @@ export const DEBUG_BENCH_CASES = [
     code: 'CASE-05',
     title: 'Kênh ADC đọc cảm biến nhiệt NTC nhảy loạn xạ ±15% khi bật Wi-Fi / PWM',
     difficulty: 'Senior',
-    symptom: 'Mạch đo nhiệt độ dùng cầu phân áp NTC + R_ref 100 kΩ đưa thẳng vào chân ADC của MCU. Khi tắt tải PWM và Wi-Fi thì số đo rất êm, nhưng vừa bật tải là giá trị ADC nhảy lên xuống ±15%.',
+    symptom: 'Mạch đo nhiệt độ dùng cầu phân áp NTC 100 kΩ (ở 25°C) + R_ref 100 kΩ đưa thẳng vào chân ADC của MCU. Khi tắt tải PWM và Wi-Fi thì số đo rất êm, nhưng vừa bật tải là giá trị ADC nhảy lên xuống ±15%.',
     instruments: {
       vom: 'Đồng hồ VOM đo trung bình chân ADC vẫn giữ 1.65V (do VOM lấy trung bình chậm nên không thấy gai nhiễu!).',
       psu: 'Dòng tải nguồn 5V có xung 500 mA theo nhịp PWM 20 kHz.',

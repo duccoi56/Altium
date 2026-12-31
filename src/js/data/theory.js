@@ -236,7 +236,7 @@ export const BASICS_TOPICS = [
       'Không đặt Via mở không phủ (Via-in-Pad) ngay trên chân linh kiện SMD để tránh thiếc chảy tụt xuống lỗ gây hở chân.',
       'Đặt mảng Testpoint (Ø0.8–1.0 mm) trên cùng 1 mặt đáy (Bottom) cho nguồn, GND, SWD, UART để đóng khuôn Test Jig kiểm thử tự động.'
     ],
-    formula: 'Fiducial: Pad 1.0mm / Mask 2.0mm  |  QFN Paste: 50–70%  |  V-Cut keepout: ≥ 1.0mm'
+    formula: 'Fiducial: Pad 1.0mm / Mask 2.0mm  |  QFN Paste: 50–70%  |  V-Cut keepout: đồng ≥ 1.0mm, tụ MLCC ≥ 2–3mm'
   }
 ];
 

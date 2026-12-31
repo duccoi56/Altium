@@ -87,7 +87,7 @@ export const QUIZ_QUESTIONS = [
     "options": [
       "Điện trở vẫn hoạt động mát mẻ vì định mức 0603 chịu được tới 250 mW liên tục",
       "Dòng điện qua điện trở tự giới hạn xuống 25 mA nhờ hệ số nhiệt điện trở dương",
-      "Công suất đốt P = 200 mW gấp đôi định mức 0603 nên điện trở quá nhiệt và cháy đen",
+      "Công suất P = 200 mW vượt gấp đôi định mức 0603 nên điện trở quá nhiệt, cháy đen",
       "Điện áp rơi trên điện trở tự giảm xuống còn 2V để bảo vệ lớp màng điện trở SMD"
     ],
     "answer": 2,
@@ -101,7 +101,7 @@ export const QUIZ_QUESTIONS = [
     "q": "Sự khác biệt cơ bản giữa BJT (NPN) và MOSFET kênh N khi dùng làm công tắc đóng cắt là gì?",
     "options": [
       "BJT chỉ đóng cắt được tín hiệu xoay chiều AC; MOSFET dùng riêng cho tải một chiều DC",
-      "BJT điều khiển bằng dòng Base (cần R_B); MOSFET điều khiển bằng điện áp V_GS (dòng tĩnh ≈ 0)",
+      "BJT điều khiển bằng dòng Base (cần R_B); MOSFET điều khiển bằng điện áp V_GS (dòng cổng ≈ 0)",
       "BJT có điện trở dẫn R_CE gần bằng 0 Ω; MOSFET luôn có điện áp rơi cố định 0.7V khi dẫn",
       "BJT chịu được tần số đóng cắt cao hơn nhiều; MOSFET chỉ phù hợp đóng cắt dưới 1 kHz"
     ],
@@ -190,7 +190,7 @@ export const QUIZ_QUESTIONS = [
     "bloom": "remember",
     "q": "Khi vẽ Schematic trên Altium, thao tác nhanh nhất để làm nổi bật toàn bộ các chân thuộc cùng 1 Net xuyên suốt các trang là gì?",
     "options": [
-      "Nhấn Alt + Click lên dây Net cần soi",
+      "Nhấn Alt + Click lên dây Net",
       "Nhấn Ctrl + M lên dây Net cần soi",
       "Nhấn Shift + S trên trang sơ đồ",
       "Nhấn phím Space khi chọn tên Net"
@@ -223,7 +223,7 @@ export const QUIZ_QUESTIONS = [
       "Để giới hạn dòng điện trên đường SDA/SCL xuống dưới 1 mA nhằm bảo vệ cảm biến",
       "Để nâng mức điện áp logic từ 3.3V lên 5V tương thích với chuẩn giao tiếp nối tiếp",
       "Để tạo trở kháng phối hợp 120 Ω chống phản xạ sóng trên đường truyền I2C hai dây",
-      "Vì ngõ ra I2C kiểu Open-Drain chỉ kéo xuống 0V, không tự đẩy dây lên mức HIGH (+3V3)"
+      "Vì ngõ ra I2C Open-Drain chỉ kéo xuống 0V, không tự đẩy lên mức HIGH (+3V3)"
     ],
     "answer": 3,
     "explain": "Khi không có thiết bị nào kéo xuống GND, điện trở Pull-up nạp đường dây lên mức +3V3."
@@ -237,7 +237,7 @@ export const QUIZ_QUESTIONS = [
     "options": [
       "Thông số V_GS(th) tối đa khoảng 2.0V là đủ đảm bảo MOSFET dẫn dòng định mức",
       "Điện áp chịu đựng V_DS tối thiểu 100V và dòng xung tối đa I_DM lớn hơn 20A",
-      "Bảng R_DS(on) cam kết trị số thấp (vài chục mΩ) ngay tại V_GS = 2.5V hoặc 3.3V",
+      "Thông số R_DS(on) cam kết thấp (vài chục mΩ) ngay tại V_GS = 2.5V hoặc 3.3V",
       "Điện dung cổng C_iss nhỏ hơn 500 pF và tổng điện tích cổng Q_g dưới 15 nC"
     ],
     "answer": 2,
@@ -266,7 +266,7 @@ export const QUIZ_QUESTIONS = [
     "q": "Trong Datasheet của IC, bảng \"Absolute Maximum Ratings\" có ý nghĩa gì?",
     "options": [
       "Dải điện áp và nhiệt độ khuyến nghị để IC vận hành ổn định trong suốt vòng đời",
-      "Ngưỡng phá hủy tối đa — vượt quá là chip có thể hỏng vĩnh viễn, không dùng để chạy thường",
+      "Ngưỡng phá hủy tối đa — vượt quá là chip có thể hỏng vĩnh viễn, không chạy liên tục",
       "Thông số giới hạn nhiệt độ lò hàn Reflow tối đa khi gia công dán linh kiện PCBA",
       "Mức công suất danh định tối ưu giúp IC đạt hiệu suất chuyển đổi năng lượng cao nhất"
     ],
@@ -387,7 +387,7 @@ export const QUIZ_QUESTIONS = [
     "options": [
       "Keep-Out định nghĩa lỗ khoan cơ khí; Top Overlay quy định vùng mở sơn phủ xanh",
       "Keep-Out là lớp đồng mặt trên Top; Top Overlay là lớp đồng phủ GND mặt dưới Bottom",
-      "Keep-Out giới hạn vùng cấm đồng/viền cắt; Top Overlay là lớp in chữ ký hiệu mặt trên",
+      "Keep-Out giới hạn vùng cấm đồng/viền cắt; Top Overlay là lớp in ký hiệu mặt trên",
       "Keep-Out dùng cho linh kiện xuyên lỗ; Top Overlay chỉ dùng cho linh kiện dán SMD"
     ],
     "answer": 2,
@@ -461,7 +461,7 @@ export const QUIZ_QUESTIONS = [
     "q": "Trong Altium PCB, phím tắt V + B và phím tắt L khác nhau ở điểm nào?",
     "options": [
       "V + B xoay toàn bộ bo mạch 90°; phím L khóa cố định vị trí linh kiện đang chọn",
-      "V + B lật góc nhìn cả bo mạch; phím L chuyển linh kiện đang giữ giữa Top và Bottom",
+      "V + B lật góc nhìn cả bo mạch; phím L lật linh kiện giữa hai lớp Top/Bottom",
       "V + B ẩn vùng phủ đồng Bottom; phím L bật nhanh hộp thoại Layer Stack Manager",
       "V + B bật chế độ xem 3D mặt đáy; phím L đo khoảng cách giữa hai pad linh kiện"
     ],
@@ -670,7 +670,7 @@ export const QUIZ_QUESTIONS = [
     "bloom": "remember",
     "q": "Khi đo độ gợn sóng (Ripple) của nguồn xung Buck bằng Oscilloscope, tại sao cần tháo kẹp cá sấu mát dài và dùng lò xo tiếp mát ngắn (Ground Spring)?",
     "options": [
-      "Vòng dây mát dài làm ăng-ten thu từ trường cuộn cảm L1, tạo nhiễu giả lớn hơn Ripple thật",
+      "Vòng dây mát dài thành ăng-ten thu từ trường L1, tạo nhiễu giả lớn hơn Ripple thật",
       "Kẹp cá sấu có điện trở tiếp xúc quá lớn làm suy hao một nửa biên độ điện áp DC đo được",
       "Lò xo mát ngắn giúp tăng băng thông đầu đo từ 100 MHz lên 1 GHz và tự động bù tải 50 Ω",
       "Kẹp cá sấu không chịu được chế độ AC Coupling nên sẽ gây ngắn mạch tụ đầu ra nguồn Buck"
@@ -703,7 +703,7 @@ export const QUIZ_QUESTIONS = [
       "Chuyển DMM sang thang đo điện áp xoay chiều AC để xác định hướng dòng rò trên mạch",
       "Cấp thẳng nguồn 5V không giới hạn dòng vào đường 3V3 để linh kiện lỗi tự cháy tách khỏi mạch",
       "Tháo lần lượt từng IC dán trên bo mạch bằng máy khò cho đến khi hết kêu thông mạch",
-      "Tách từng nhánh qua trở 0Ω/cuộn cảm, hoặc bơm dòng thấp (~0.5A @ 1V) soi điểm nóng bằng cồn/camera nhiệt"
+      "Tách nhánh qua trở 0Ω/cuộn cảm, hoặc bơm dòng thấp (~0.5A @ 1V) soi điểm nóng bằng camera nhiệt"
     ],
     "answer": 3,
     "explain": "Kỹ thuật cô lập từng nhánh hoặc bơm dòng giới hạn an toàn (≤ 1V) kết hợp camera nhiệt/cồn bay hơi giúp chỉ đích danh tụ/IC chập trong vài phút."
@@ -717,7 +717,7 @@ export const QUIZ_QUESTIONS = [
     "options": [
       "Đồng hồ vạn năng số (DMM) ở chế độ đo tần số Hz và đo chu kỳ xung Duty Cycle",
       "Nguồn đa năng lập trình có biểu đồ hiển thị dòng điện tiêu thụ theo thời gian thực",
-      "Logic Analyzer (Saleae / PulseView) tích hợp bộ giải mã giao thức (Protocol Decoder)",
+      "Logic Analyzer (Saleae / PulseView) có sẵn bộ giải mã giao thức (Protocol Decoder)",
       "Camera nhiệt hồng ngoại kết hợp đầu đo nhiệt độ tiếp xúc để dò gói tin truyền lỗi"
     ],
     "answer": 2,
@@ -730,7 +730,7 @@ export const QUIZ_QUESTIONS = [
     "bloom": "analyze",
     "q": "Một nút nhấn cơ học nối vào chân ngắt ngoài MCU: mỗi lần bấm 1 cái nhưng bộ đếm nhảy tăng thêm 4–6 đơn vị. Nguyên nhân và cách sửa phần cứng là?",
     "options": [
-      "Hiện tượng dội tiếp điểm (Contact Bounce) — xử lý bằng lọc RC (10kΩ + 100nF) và debounce 15–20 ms",
+      "Hiện tượng dội tiếp điểm (Contact Bounce) — xử lý bằng lọc RC và phần mềm debounce 15–20 ms",
       "Nhiễu gợn sóng từ đường nguồn 3.3V — xử lý bằng cách thay LDO sang nguồn xung Buck 500 kHz",
       "Tần số xung nhịp MCU quá thấp — xử lý bằng cách tăng thạch anh ngoài từ 8 MHz lên 24 MHz",
       "Chân ngắt ngoài bị cấu hình sai cực tính — xử lý bằng cách nối trực tiếp nút nhấn lên +12V"
@@ -761,7 +761,7 @@ export const QUIZ_QUESTIONS = [
     "q": "Khi đặt chế độ AC Coupling trên Oscilloscope để đo đường nguồn +5V DC, màn hình sẽ hiển thị đại lượng nào?",
     "options": [
       "Hiển thị chính xác mức điện áp một chiều 5.0V dưới dạng một đường thẳng nằm ngang",
-      "Chặn thành phần 5V DC và phóng đại phần nhiễu gợn sóng AC (Ripple & Noise) theo mVpp",
+      "Chặn thành phần 5V DC và phóng đại phần gợn sóng AC (Ripple & Noise) theo mVpp",
       "Đo trực tiếp nội trở tương đương ESR của tụ lọc đầu ra tính bằng đơn vị mili-Ohm",
       "Hiển thị phổ tần số nhiễu điện từ theo trục ngang MHz tương tự máy phân tích phổ"
     ],
@@ -868,7 +868,7 @@ export const QUIZ_QUESTIONS = [
       "Làm lỗ định vị bắt vít cơ khí cố định bo mạch vào vỏ hộp kim loại hoặc khung tản nhiệt",
       "Làm điểm tiếp xúc đo kiểm điện áp tự động cho khuôn kim Pogo Pin trong công đoạn test FCT",
       "Làm điểm nối xả tĩnh điện ESD từ viền bo mạch ra vỏ thiết bị để giảm nhiễu bức xạ EMI",
-      "Làm mốc quang học giúp camera máy gắp SMD căn chỉnh chính xác tọa độ X/Y và góc lệch bo mạch"
+      "Làm mốc quang học giúp camera máy gắp SMD căn chỉnh chính xác tọa độ X/Y và góc xoay"
     ],
     "answer": 3,
     "explain": "3 dấu Fiducial không thẳng hàng giúp máy gắp tự động bù lệch vị trí X/Y và góc xoay của bo trước khi đặt IC chân mịn."
@@ -983,12 +983,12 @@ export const QUIZ_QUESTIONS = [
     "track": "track-0",
     "axis": "basics",
     "bloom": "remember",
-    "q": "Trên bảng cắm thử Breadboard, nếu bạn cắm cả hai chân của một bóng LED vào CÙNG một hàng 5 lỗ ở vùng giữa, điều gì sẽ xảy ra?",
+    "q": "Trên bảng cắm thử Breadboard, nếu bạn cắm cả hai chân của một bóng LED vào CÙNG một cột 5 lỗ ở vùng giữa, điều gì sẽ xảy ra?",
     "options": [
       "Hai chân LED được mắc song song với nguồn nên độ sáng tăng gấp đôi nhưng nhanh nóng hơn",
       "Dòng điện chỉ chạy qua chân Anode trước làm LED nhấp nháy yếu rồi tự đổi sang màu cam",
       "Hai chân LED bị thanh đồng bên dưới nối tắt (short) vào nhau nên LED không bao giờ sáng",
-      "Điện trở tiếp xúc của hàng 5 lỗ tự hạn dòng xuống 1 mA khiến LED chỉ sáng mờ rất yếu"
+      "Điện trở tiếp xúc của cột 5 lỗ tự hạn dòng xuống 1 mA khiến LED chỉ sáng mờ rất yếu"
     ],
     "answer": 2,
     "explain": "5 lỗ cùng một cột ở vùng giữa Breadboard được nối liền nhau bên dưới. Luôn cắm 2 chân linh kiện vào 2 cột khác nhau (hoặc bắc qua rãnh giữa)."
@@ -1060,7 +1060,7 @@ export const QUIZ_QUESTIONS = [
     "bloom": "analyze",
     "q": "Vì sao khi thiết kế thiết bị dùng pin Li-ion 1S (4.2V–3.0V) sạc qua TP4056, nếu nối trực tiếp tải nặng song song với pin mà không có mạch Power Path sẽ gây nguy hiểm gì?",
     "options": [
-      "TP4056 không phát hiện dòng ngắt sạc (C/10) do dòng tải cộng gộp, sạc kéo dài 4.2V làm chai/phồng pin",
+      "TP4056 không thấy dòng ngắt (C/10) do dòng tải cộng gộp, sạc kéo dài 4.2V làm chai/phồng pin",
       "Mạch bảo vệ quá dòng của TP4056 sẽ tự động đẩy điện áp đầu ra lên 5.0V để gánh cả pin lẫn tải",
       "Thời gian sạc đầy pin giảm xuống còn một nửa nhưng làm mất khả năng cấp nguồn khi rút cáp USB",
       "Dòng điện từ pin sẽ chảy ngược qua TP4056 về cổng USB máy tính gây ngắt nguồn cổng USB ngay lập tức"
@@ -1078,10 +1078,10 @@ export const QUIZ_QUESTIONS = [
       "Khoảng 4.2 ngày (100 giờ)",
       "Khoảng 14.5 ngày (350 giờ)",
       "Khoảng 117.6 ngày (2820 giờ)",
-      "Khoảng 41.6 ngày (1000 giờ)"
+      "Khoảng 41.7 ngày (1000 giờ)"
     ],
     "answer": 3,
-    "explain": "Thời gian = 1700 mAh / 1.7 mA = 1000 giờ ≈ 41.6 ngày! Tối ưu dòng Sleep (chọn LDO dòng tĩnh Iq thấp ~1–2 µA) quyết định tuổi thọ pin."
+    "explain": "Thời gian = 1700 mAh / 1.7 mA = 1000 giờ ≈ 41.7 ngày! Tối ưu dòng Sleep (chọn LDO dòng tĩnh Iq thấp ~1–2 µA) quyết định tuổi thọ pin."
   },
   {
     "id": "q-sys1",
@@ -1197,7 +1197,7 @@ export const QUIZ_QUESTIONS = [
     "options": [
       "Chế độ hỏng đoản mạch (Fail-Short) nối thẳng pha AC xuống vỏ PE để kích cầu dao chống giật nhanh hơn",
       "Chế độ tự phục hồi điện môi bằng tụ gốm X7R 50V mắc nối tiếp nhiều tầng nhằm tăng áp chịu đựng",
-      "Chế độ hỏng ngắn mạch có kiểm soát (Fail-Short) để tự ngắt cầu chì tổng đầu vào trong vòng 10 ms",
+      "Bắt buộc dùng tụ hóa phân cực dung lượng lớn (> 100 µF) để lọc mạnh nhiễu chế độ chung về vỏ máy",
       "Chế độ hỏng hở mạch (Fail-Open) đạt chuẩn an toàn cao áp, ngăn chập pha 220V AC ra vỏ kim loại"
     ],
     "answer": 3,
@@ -1333,7 +1333,7 @@ export const QUIZ_QUESTIONS = [
       "Chọn V_RWM = 3.3V để TVS kẹp sớm mọi xung nhiễu nhỏ ngay cả khi tín hiệu chỉ đạt mức 4V",
       "Chọn V_RWM = 60V để tăng độ bền chịu nhiệt và giảm tối đa dòng rò ngược trong mọi điều kiện",
       "Không cần quan tâm đến V_RWM, chỉ cần chọn vỏ linh kiện công suất lớn (SMA/SMB) và điện dung thấp",
-      "Chọn V_RWM ≥ 5.0V để không ảnh hưởng tín hiệu thường, đồng thời V_clamp thấp hơn ngưỡng chịu của IC"
+      "Chọn V_RWM ≥ 5.0V không ảnh hưởng tín hiệu thường, và V_clamp thấp hơn ngưỡng chịu của IC"
     ],
     "answer": 3,
     "explain": "Nếu V_RWM < 5V, TVS sẽ rò dòng và kẹp mất tín hiệu 5V bình thường; còn V_clamp quá cao sẽ khiến chân IC chết trước khi TVS kịp bảo vệ!"
@@ -1403,7 +1403,7 @@ export const QUIZ_QUESTIONS = [
     "track": "track-0",
     "axis": "basics",
     "bloom": "calculate",
-    "q": "Trên vỏ một con tụ gốm dán ghi mã 3 số \"105\". Dung lượng của tụ này bằng bao nhiêu?",
+    "q": "Trên vỏ một con tụ gốm (loại xuyên lỗ/monolithic) ghi mã 3 số \"105\". Dung lượng của tụ này bằng bao nhiêu?",
     "options": [
       "105 pF",
       "100 nF (0.1 µF)",
@@ -1888,7 +1888,7 @@ export const QUIZ_QUESTIONS = [
       "1.2 kΩ (tương ứng dòng 1000 mA)",
       "2.4 kΩ (tương ứng dòng 500 mA)",
       "12.0 kΩ (tương ứng dòng 100 mA)",
-      "6.0 kΩ (chọn E24 6.2 kΩ → ~194 mA)"
+      "6.0 kΩ (E24 chọn 6.2 kΩ → ~194 mA)"
     ],
     "answer": 3,
     "explain": "R_prog = 1200 / 0.2A = 6000 Ω (6 kΩ). Sạc dòng 1A (2.5C) cho pin 400 mAh sẽ làm pin quá nóng và phồng nhanh."
@@ -1903,7 +1903,7 @@ export const QUIZ_QUESTIONS = [
       "Để bù sụt áp trên dây cáp USB dài khi dòng sạc tăng lên mức tối đa 1.0 A",
       "Để tính toán chính xác dung lượng pin còn lại theo phần trăm hiển thị lên màn hình",
       "Để tự động tăng dòng sạc lên mức 2C–3C nhằm làm ấm cell pin nhanh khi trời lạnh",
-      "Ngắt sạc tự động khi pin < 0°C (tránh mạ Lithium chập nội) hoặc > 45°C (tránh cháy nổ)"
+      "Ngắt sạc tự động khi pin < 0°C (tránh mạ Lithium) hoặc > 45°C (tránh quá nhiệt)"
     ],
     "answer": 3,
     "explain": "Theo chuẩn an toàn JEITA, sạc pin Li-Ion ở nhiệt độ < 0°C gây hiện tượng Lithium Plating tạo sợi tinh thể đâm thủng màng ngăn."
@@ -1991,7 +1991,7 @@ export const QUIZ_QUESTIONS = [
     "q": "Cần khuếch đại tín hiệu cảm biến tần số tối đa f_sig = 20 kHz với độ lợi A_v = 50 lần bằng 1 tầng Op-Amp. Tích độ lợi–băng thông (GBW) tối thiểu của Op-Amp nên chọn là bao nhiêu để không bị suy hao biên độ?",
     "options": [
       "≥ 1.0 MHz (chọn bằng đúng tích A_v × f_sig = 50 × 20 kHz)",
-      "≥ 10 MHz (theo quy tắc GBW ≥ 10 × A_v × f_sig = 10 × 50 × 20 kHz)",
+      "≥ 10 MHz (áp dụng GBW ≥ 10 × A_v × f_sig = 10 × 50 × 20 kHz)",
       "≥ 200 kHz (chọn gấp 10 lần tần số tín hiệu f_sig = 20 kHz)",
       "≥ 100 kHz (chọn gấp 2 lần độ lợi điện áp A_v ở dải âm thanh)"
     ],
@@ -2186,7 +2186,7 @@ export const QUIZ_QUESTIONS = [
     "q": "Khi ghép vỉ sản xuất (Panelization) dùng rãnh cắt V-Cut, vì sao các tụ gốm dán MLCC (0603/0805/1206) cần đặt cách rãnh V-Cut tối thiểu 2–3 mm và xoay trục thân song song với rãnh bẻ?",
     "options": [
       "Để đầu hút chân không của máy gắp SMT có đủ không gian thao tác không va chạm vào rãnh phay mép",
-      "Để tránh lực uốn cơ học lúc bẻ tách vỉ làm nứt ngầm lõi gốm MLCC gây chập nguồn về sau (Flex Crack)",
+      "Tránh lực uốn cơ học khi bẻ tách vỉ làm nứt ngầm lõi gốm MLCC gây chập nguồn (Flex Crack)",
       "Để có đủ diện tích in rõ ký hiệu Silkscreen giá trị tụ và cực tính dọc theo mép cắt của bo mạch",
       "Để hạn chế thay đổi hằng số điện môi FR-4 gần mép cắt gây sai lệch dung lượng của tụ gốm dán"
     ],
@@ -2201,7 +2201,7 @@ export const QUIZ_QUESTIONS = [
     "q": "Vì sao KHÔNG NÊN đặt lỗ Via khoan hở thông thường ngay trực tiếp trên Pad hàn linh kiện SMD (Via-in-Pad) nếu không đặt gia công POFV (Plated Over Filled Via)?",
     "options": [
       "Lỗ Via đặt trên Pad làm tăng kích thước chân linh kiện khiến máy gắp SMD không nhận diện được tâm",
-      "Thiếc hàn nóng chảy trong lò Reflow bị hút tụt xuống lỗ Via (Solder Wicking) gây thiếu thiếc/hở chân",
+      "Thiếc hàn nóng chảy bị hút tụt xuống lỗ Via (Solder Wicking) gây thiếu thiếc/hở chân",
       "Các xưởng gia công PCB tiêu chuẩn không thể khoan lỗ Via đường kính nhỏ hơn 1.0 mm xuyên qua Pad",
       "Khoan lỗ xuyên qua Pad SMD sẽ làm bong toàn bộ lớp phủ sơn xanh Solder Mask quanh linh kiện đó"
     ],
@@ -2233,7 +2233,7 @@ export const QUIZ_QUESTIONS = [
       "Tại các góc rẽ tù 135° (bẻ 45°) khi đường mạch đổi hướng đi vòng quanh chân linh kiện dán",
       "Tại các lỗ khoan cơ khí không mạ đồng (NPTH) dùng để bắt ốc cố định bo mạch vào vỏ hộp",
       "Tại các vùng trống đồng Keep-Out sát mép bo nơi lưỡi dao phay CNC tách rời từng bo mạch",
-      "Tại điểm hai đường đồng gặp nhau tạo góc nhọn (< 90°), dễ giữ hóa chất ăn mòn làm đứt mạch mảnh"
+      "Tại giao điểm hai đường đồng tạo góc nhọn (< 90°), dễ đọng hóa chất ăn mòn làm đứt mạch"
     ],
     "answer": 3,
     "explain": "Luôn đi dây bằng góc tù 135° (bẻ 45°) hoặc ngã ba chữ T 90° — không bao giờ tạo ngách nhọn < 90°."

@@ -23,6 +23,14 @@ let assessmentMode = 'standard';
 let mobileQuizTab = 'exam'; // 'exam' | 'flashcard' | 'radar'
 let flashcardIdx = 0;
 let flashcardFlipped = false;
+let flashcardReviewQueue = [];
+
+export function pauseInterviewTimer() {
+  if (interviewTimerId) {
+    clearInterval(interviewTimerId);
+    interviewTimerId = null;
+  }
+}
 let desktopFlashcardMode = false; // 'standard' | 'micro' | 'interview'
 let desktopDebugMode = false;
 let activeDebugIdx = 0;
@@ -209,8 +217,8 @@ export function renderAssessmentView() {
   const stats = computeGlobalStats();
   const weakest = radar.slice().sort((a, b) => a.pct - b.pct)[0];
   const srsDueIds = getSrsDueIds();
-  const srsMasteredCount = Object.values(appState.srsCards || {}).filter(c => c && c.box >= 3).length;
   const fsrsSum = computeFsrsSummary(appState.srsCards);
+  const srsMasteredCount = fsrsSum.masteredCount;
   const timerM = String(Math.floor(interviewRemainingSec / 60)).padStart(2, '0');
   const timerS = String(interviewRemainingSec % 60).padStart(2, '0');
 
@@ -331,7 +339,15 @@ export function renderAssessmentView() {
   }
 
   sec.querySelector('#btn-fc-again')?.addEventListener('click', () => {
-    flashcardIdx = (flashcardIdx + 1) % GLOSSARY_TERMS.length;
+    const curIdx = flashcardIdx % GLOSSARY_TERMS.length;
+    if (!flashcardReviewQueue.includes(curIdx)) {
+      flashcardReviewQueue.push(curIdx);
+    }
+    if (flashcardReviewQueue.length >= 3) {
+      flashcardIdx = flashcardReviewQueue.shift();
+    } else {
+      flashcardIdx = (flashcardIdx + 1) % GLOSSARY_TERMS.length;
+    }
     flashcardFlipped = false;
     renderAssessmentView();
   });
@@ -419,6 +435,7 @@ function bindAssessmentEvents() {
 
   sec.querySelectorAll('.q-track-btn').forEach(b => {
     b.addEventListener('click', () => {
+      assessmentMode = 'standard';
       smartReviewMode = false;
       activeTrackFilter = b.dataset.qTrack;
       mobileQuizTab = 'exam';
@@ -429,6 +446,7 @@ function bindAssessmentEvents() {
 
   sec.querySelectorAll('.q-axis-btn').forEach(b => {
     b.addEventListener('click', () => {
+      assessmentMode = 'standard';
       smartReviewMode = false;
       activeAxis = b.dataset.qAxis;
       mobileQuizTab = 'exam';
@@ -438,6 +456,7 @@ function bindAssessmentEvents() {
   });
 
   sec.querySelector('#btn-smart-review')?.addEventListener('click', () => {
+    assessmentMode = 'standard';
     smartReviewMode = !smartReviewMode;
     mobileQuizTab = 'exam';
     buildSession(true);
@@ -451,6 +470,7 @@ function bindAssessmentEvents() {
   });
 
   sec.querySelector('#btn-reset-qfilter')?.addEventListener('click', () => {
+    assessmentMode = 'standard';
     smartReviewMode = false;
     activeAxis = 'all';
     activeTrackFilter = 'all';
@@ -489,7 +509,7 @@ function bindAssessmentEvents() {
       if (exp) {
         exp.classList.remove('hidden');
         exp.className = `p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed border ${ok ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200' : 'bg-rose-500/10 border-rose-500/40 text-rose-200'}`;
-        exp.innerHTML = `<strong>${ok ? ' Chính xác (+20 XP):' : ' Chưa chính xác (Đã thêm vào hàng đợi ôn lại):'}</strong> ${escapeHtml(q.explain)}`;
+        exp.innerHTML = `<strong>${ok ? ' Chính xác (+20 XP khi phá kỷ lục phiên):' : ' Chưa chính xác (Đã thêm vào hàng đợi ôn lại):'}</strong> ${escapeHtml(q.explain)}`;
       }
       sec.querySelector('#btn-quiz-next')?.classList.remove('hidden');
     });

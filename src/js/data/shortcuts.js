@@ -2,7 +2,7 @@
 
 export const SHORTCUTS_DATA = [
   // Basic Tier (Track 2 — Core Workflow)
-  { keys: 'Ctrl+W', kicad: 'X', norm: 'ctrl+w', cat: 'Routing', tier: 'basic', desc: 'Bắt đầu đi dây PCB (Interactive Routing)', tip: 'Phím dùng nhiều nhất khi layout PCB.' },
+  { keys: 'Ctrl+W', kicad: 'X', norm: 'ctrl+w', cat: 'Routing', tier: 'basic', desc: 'Bắt đầu đi dây PCB (Interactive Routing)', tip: 'Phím dùng nhiều nhất trong PCB Editor (ở Schematic Editor, Ctrl+W cũng là Place Wire).' },
   { keys: 'P + W', kicad: 'W', norm: 'p+w', cat: 'Schematic', tier: 'basic', desc: 'Vẽ dây kết nối điện (Place Wire)', tip: 'Khác với Line, Wire tạo kết nối điện thực.' },
   { keys: 'Shift+S', kicad: 'H (High Contrast Mode)', norm: 'shift+s', cat: 'PCB', tier: 'basic', desc: 'Bật/tắt chế độ xem 1 lớp (Single Layer Mode)', tip: 'Cực kỳ hữu ích khi mạch 2–4 lớp dày đặc.' },
   { keys: 'Q', kicad: 'Ctrl+U / Thanh trái', norm: 'q', cat: 'General', tier: 'basic', desc: 'Chuyển đổi nhanh đơn vị mm ↔ mil', tip: 'Dùng được ở cả Schematic và PCB Editor.' },
@@ -26,14 +26,14 @@ export const SHORTCUTS_DATA = [
   // Advanced Engineer Tier (Track 3–4 — High-Speed, Multi-layer & Power User)
   { keys: 'D + R', kicad: 'Board Setup → Rules', norm: 'd+r', cat: 'PCB', tier: 'advanced', desc: 'Mở bảng quy tắc thiết kế (Design Rules)', tip: 'Cài đặt Clearance, Width, Diff Pair & Impedance trước khi đi dây.' },
   { keys: 'D + K', kicad: 'Board Setup → Stackup', norm: 'd+k', cat: 'PCB', tier: 'advanced', desc: 'Mở trình quản lý xếp lớp (Layer Stack Manager)', tip: 'Khai báo Stackup 4–6 lớp (7628/3313) và hồ sơ trở kháng 50Ω/90Ω.' },
-  { keys: 'T + R', kicad: '7 / 8 / 9 (Tune)', norm: 't+r', cat: 'Routing', tier: 'advanced', desc: 'Cân bằng độ dài dây (Interactive Length Tuning)', tip: 'Tạo đoạn uốn lượn Meander cân bằng cặp vi sai USB / bus song song.' },
-  { keys: 'T + G + M', kicad: 'E (Zone Properties) / Ctrl+B (Unfill All)', norm: 't+g+m', cat: 'PCB', tier: 'advanced', desc: 'Mở Polygon Pour Manager', tip: 'Quản lý thứ tự ưu tiên đổ đồng và Shelve/Unshelve các vùng đồng lớn.' },
+  { keys: 'T + R', kicad: '7 / 8 / 9 (Tune)', norm: 't+r', cat: 'Routing', tier: 'advanced', desc: 'Cân bằng độ dài dây (Interactive Length Tuning)', tip: 'Áp dụng trong PCB Editor: tạo đoạn uốn lượn Meander cân bằng cặp vi sai USB / bus song song.' },
+  { keys: 'T + G + M', kicad: 'E (Zone Properties) / Ctrl+B (Unfill All)', norm: 't+g+m', cat: 'PCB', tier: 'advanced', desc: 'Mở Polygon Pour Manager', tip: 'Áp dụng trong PCB Editor: quản lý thứ tự ưu tiên đổ đồng và Shelve/Unshelve các vùng đồng lớn.' },
   { keys: 'T + C', kicad: 'Tự đồng bộ mặc định', norm: 't+c', cat: 'General', tier: 'advanced', desc: 'Dò chéo linh kiện/Net (Cross Probe Sch ↔ PCB)', tip: 'Bấm linh kiện trên Schematic, Altium lập tức zoom tới đúng vị trí trên PCB.' },
   { keys: 'Ctrl+Shift+X', kicad: 'Cross-Probing Auto', norm: 'ctrl+shift+x', cat: 'General', tier: 'advanced', desc: 'Bật/tắt Cross Select Mode', tip: 'Chọn nguyên một khối mạch trên Schematic để gom nhóm nhanh trên PCB.' },
   { keys: 'U + N', kicad: 'U lặp lại / U+I (chọn Net) rồi Delete', norm: 'u+n', cat: 'Routing', tier: 'advanced', desc: 'Gỡ bỏ nhanh toàn bộ dây của 1 Net (Un-Route Net)', tip: 'Phím chuẩn Un-Route → Net trong Altium (U+M là Un-Route Component, U+A là Un-Route All).' },
   { keys: 'Ctrl+H', kicad: 'U (Select Track)', norm: 'ctrl+h', cat: 'PCB', tier: 'advanced', desc: 'Chọn toàn bộ đường đồng nối liền (Select Connected Copper)', tip: 'Kiểm tra nhanh một nhánh mạch đồng thực sự nối tới đâu.' },
   { keys: 'Shift+F', kicad: 'Edit → Global Edit', norm: 'shift+f', cat: 'General', tier: 'advanced', desc: 'Tìm đối tượng tương tự (Find Similar Objects)', tip: 'Sửa hàng loạt kích thước chữ Silkscreen hoặc lỗ Via trong 3 giây.' },
-  { keys: 'E + O + S', kicad: 'Place → Grid Origin', norm: 'e+o+s', cat: 'PCB', tier: 'advanced', desc: 'Đặt lại gốc tọa độ bo mạch (Set Origin)', tip: 'Luôn đặt gốc (0,0) tại góc dưới trái viền bo để dễ đọc tọa độ cơ khí.' },
+  { keys: 'E + O + S', kicad: 'Place → Drill/Place File Origin (Gerber/CPL) / Grid Origin', norm: 'e+o+s', cat: 'PCB', tier: 'advanced', desc: 'Đặt lại gốc tọa độ bo mạch (Set Origin)', tip: 'Luôn đặt gốc (0,0) tại góc dưới trái viền bo để dễ đọc tọa độ cơ khí.' },
   { keys: 'N + H + A', kicad: 'Appearance → Ratsnest', norm: 'n+h+a', cat: 'PCB', tier: 'advanced', desc: 'Ẩn toàn bộ dây gợi ý Ratsnest (Hide All Connections)', tip: 'Dùng N+S+A để hiện lại; giúp màn hình thoáng khi kiểm tra đồng.' },
   { keys: 'Shift+C', kicad: 'Esc / Clear Highlight', norm: 'shift+c', cat: 'General', tier: 'advanced', desc: 'Xóa sạch bộ lọc mờ & đường đo (Clear Filter)', tip: 'Trả lại màn hình rõ nét sau khi dùng Alt+Click hoặc Ctrl+M.' }
 ];

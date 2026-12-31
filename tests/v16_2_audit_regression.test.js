@@ -171,7 +171,9 @@ describe('v16.2 — Full Deep Audit Remediation Regression Suite (Wave 1–5)', 
       expect(g.layers[key]).toContain('%LPD*%');
       expect(g.layers[key]).toContain('G01*');
     }
-    expect(g.drill).toContain('METRIC,TZ,000.000');
+    expect(g.drill).toContain('METRIC,000.000');
+    expect(g.drill).toContain('G90');
+    expect(g.drill).toContain('G05');
 
     const bom = generateBomCsv([{ id: 'R1', name: '=CMD|calc', type: 'RES' }]);
     expect(bom).toContain("'=CMD|calc");

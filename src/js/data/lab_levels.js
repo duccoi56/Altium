@@ -166,7 +166,7 @@ export const LAB_LEVELS = [
     planeSplitSlot: { x1: 320, y1: 145, x2: 320, y2: 340, label: 'KHE CẮT L2 GND (CẤM ĐI DÂY USB QUA!)' },
     createComponents: () => [
       {
-        id: 'J1', name: 'USB-C', type: 'CONN', x: 115, y: 210, w: 54, h: 88, rot: 0, layer: 'top',
+        id: 'J1', name: 'USB-C', type: 'CONN', tht: false, x: 115, y: 210, w: 54, h: 88, rot: 0, layer: 'top',
         pads: [
           { id: 'J1-DP', num: 'D+', dx: 18, dy: -16, net: 'USB_DP' },
           { id: 'J1-DM', num: 'D-', dx: 18, dy: 16,  net: 'USB_DM' }

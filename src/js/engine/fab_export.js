@@ -41,7 +41,7 @@ function lookupPassiveLcsc(type, rawVal = '') {
     if (/47u|47µ/.test(s)) return { footprint: 'C_1206', lcsc: 'C96123', heightMm: 1.6 };
     if (/22u|22µ/.test(s)) return { footprint: 'C_0805', lcsc: 'C45783', heightMm: 1.25 };
     if (/10u|10µ/.test(s)) return { footprint: 'C_0805', lcsc: 'C15850', heightMm: 0.85 };
-    if (/1u|1µ/.test(s)) return { footprint: 'C_0603', lcsc: 'C15849', heightMm: 0.55 };
+    if (/(?:^|[^\d.])1[uµ](?:f|\b|$)/.test(s)) return { footprint: 'C_0603', lcsc: 'C15849', heightMm: 0.55 };
     if (/22p/.test(s)) return { footprint: 'C_0603', lcsc: 'C1653', heightMm: 0.55 };
     if (/18p/.test(s)) return { footprint: 'C_0603', lcsc: 'C1647', heightMm: 0.55 };
     return PACKAGE_META.cap;
@@ -221,7 +221,8 @@ function buildCopperGerber(components, traces, vias, layer, gndPourActive = fals
     const nonGndVias = vias.filter(v => String(v.net || '').toUpperCase() !== 'GND');
     const nonGndBotPads = [];
     for (const c of components) {
-      const isBotOrTht = (c.layer || 'top') === 'bot' || c.type === 'CONN';
+      const isTht = typeof c.tht === 'boolean' ? c.tht : c.type === 'CONN';
+      const isBotOrTht = (c.layer || 'top') === 'bot' || isTht;
       if (!isBotOrTht) continue;
       for (const pad of c.pads || []) {
         if (String(pad.net || '').toUpperCase() !== 'GND') nonGndBotPads.push(getPadWorldPos(c, pad));
@@ -282,7 +283,7 @@ function buildCopperGerber(components, traces, vias, layer, gndPourActive = fals
   }
   const layerPads = [];
   for (const c of components) {
-    const isTht = c.type === 'CONN';
+    const isTht = typeof c.tht === 'boolean' ? c.tht : c.type === 'CONN';
     if (!isTht && (c.layer || 'top') !== layer) continue;
     for (const pad of c.pads || []) {
       layerPads.push({ wp: getPadWorldPos(c, pad), isSmd: !isTht && c.type !== 'ANT' });
@@ -316,7 +317,8 @@ function buildSolderMaskGerber(components, layer) {
     'D10*'
   ];
   for (const c of components) {
-    if ((c.layer || 'top') !== layer) continue;
+    const isTht = typeof c.tht === 'boolean' ? c.tht : c.type === 'CONN';
+    if (!isTht && (c.layer || 'top') !== layer) continue;
     for (const pad of c.pads || []) {
       const wp = getPadWorldPos(c, pad);
       lines.push(`X${toGerberCoord(wp.x)}Y${toGerberCoord(wp.y, true)}D03*`);
@@ -386,12 +388,30 @@ function buildSilkscreenGerber(components) {
   return lines.join('\n') + '\n';
 }
 
-function buildDrillExcellon(vias) {
-  const lines = ['M48', ';FILE_FORMAT=3:3', 'METRIC,TZ,000.000', 'T01C0.300', '%', 'T01'];
-  for (const v of vias) {
+function buildDrillExcellon(vias, components = []) {
+  const thtPads = [];
+  for (const c of components || []) {
+    const isTht = typeof c?.tht === 'boolean' ? c.tht : c?.type === 'CONN';
+    if (!isTht) continue;
+    for (const pad of c.pads || []) {
+      thtPads.push(getPadWorldPos(c, pad));
+    }
+  }
+  const lines = ['M48', ';FILE_FORMAT=3:3', 'METRIC,000.000', 'T01C0.300'];
+  if (thtPads.length > 0) lines.push('T02C1.000');
+  lines.push('%', 'G90', 'G05', 'T01');
+  for (const v of vias || []) {
     const xMm = ((v.x - BOARD_RECT.x) * PX_TO_MM).toFixed(3);
     const yMm = (((BOARD_RECT.y + BOARD_RECT.h) - v.y) * PX_TO_MM).toFixed(3);
     lines.push(`X${xMm}Y${yMm}`);
+  }
+  if (thtPads.length > 0) {
+    lines.push('T02');
+    for (const wp of thtPads) {
+      const xMm = ((wp.x - BOARD_RECT.x) * PX_TO_MM).toFixed(3);
+      const yMm = (((BOARD_RECT.y + BOARD_RECT.h) - wp.y) * PX_TO_MM).toFixed(3);
+      lines.push(`X${xMm}Y${yMm}`);
+    }
   }
   lines.push('M30');
   return lines.join('\n') + '\n';
@@ -402,7 +422,7 @@ export function generateGerberBundle(components = [], traces = [], vias = [], la
   const keepoutRect = options?.keepoutRect || null;
   const top = buildCopperGerber(components, traces, vias, 'top', gndPourActive, keepoutRect);
   const bot = buildCopperGerber(components, traces, vias, 'bot', gndPourActive, keepoutRect);
-  const drill = buildDrillExcellon(vias);
+  const drill = buildDrillExcellon(vias, components);
   return {
     gerber: layer === 'bot' ? bot.text : top.text,
     drill,

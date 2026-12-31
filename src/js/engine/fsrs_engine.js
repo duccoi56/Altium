@@ -47,7 +47,7 @@ export function normalizeFsrsCard(raw, now = Date.now()) {
   const rawBox = Number(raw.box);
   const box = Number.isFinite(rawBox) ? Math.max(1, Math.min(5, Math.floor(rawBox))) : 1;
   const lapses = Number.isFinite(Number(raw.lapses)) && Number(raw.lapses) >= 0 ? Math.floor(Number(raw.lapses)) : 0;
-  const boxStability = [0.5, 1.0, 2.5, 6.0, 14.0, 30.0][box] || 1.0;
+  const boxStability = [null, 1.0, 2.5, 6.0, 14.0, 30.0][box] || 1.0; // 1-indexed by Leitner box (1..5)
   return {
     stability: boxStability,
     difficulty: Math.max(2, Math.min(9, 6 - box * 0.5 + lapses * 0.4)),

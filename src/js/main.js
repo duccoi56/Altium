@@ -65,7 +65,7 @@ import {
 } from './views/lab_view.js';
 import { initShortcutsView, renderShortcutsView, handleShortcutsKeydown, normalizeKeyEvent } from './views/shortcuts_view.js';
 import { initCalcView, renderCalcView, handleCalcSubAction } from './views/calc_view.js';
-import { initAssessmentView, renderAssessmentView, resetAssessmentSession, handleAssessmentSubAction } from './views/assessment_view.js';
+import { initAssessmentView, renderAssessmentView, resetAssessmentSession, handleAssessmentSubAction, pauseInterviewTimer } from './views/assessment_view.js';
 
 // Register metadata counts for progress & skill radar
 progressMeta.stages = CURRICULUM_STAGES;
@@ -307,6 +307,7 @@ function boot() {
 
   setViewChangeCallback((viewName, subAction) => {
     closeGlossaryPopover();
+    if (viewName !== 'quiz') pauseInterviewTimer();
     if (viewName === 'curriculum') renderRoadmapView();
     if (viewName === 'schematic') {
       if (subAction) handleSchematicSubAction(subAction);

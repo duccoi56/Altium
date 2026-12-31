@@ -186,7 +186,8 @@ export function computeConnectivityData(componentsList, tracesList, viasList, op
     if (hasBottomGndPour) {
       for (let i = 0; i < nP; i++) {
         const pComp = netPads[i].comp;
-        if ((pComp?.layer || 'top') === 'bot' || pComp?.type === 'CONN' || netPads[i].tht) {
+        const isCompTht = typeof pComp?.tht === 'boolean' ? pComp.tht : pComp?.type === 'CONN';
+        if ((pComp?.layer || 'top') === 'bot' || isCompTht || netPads[i].tht) {
           union(i, pourNode);
         }
       }
@@ -213,7 +214,7 @@ export function computeConnectivityData(componentsList, tracesList, viasList, op
         const a = tr.points[s], b = tr.points[s + 1];
         for (let i = 0; i < nP; i++) {
           const pComp = netPads[i].comp;
-          const isTht = pComp?.type === 'CONN' || Boolean(netPads[i].tht);
+          const isTht = (typeof pComp?.tht === 'boolean' ? pComp.tht : pComp?.type === 'CONN') || Boolean(netPads[i].tht);
           if (!isTht && (pComp?.layer || 'top') !== tr.layer) continue;
           if (distPtToSeg(netPads[i].x, netPads[i].y, a.x, a.y, b.x, b.y) <= PAD_RADIUS + halfW + 0.5) {
             union(i, traceOffset + t);

@@ -503,7 +503,7 @@ export const CURRICULUM_STAGES = [
       { id: 's12-2', text: 'Tăng diện tích tản nhiệt bằng Polygon Pour nối mặt trên và mặt dưới qua mảng Thermal Via (lỗ 0.3 mm cách nhau 1.0–1.2 mm) dưới bụng IC nguồn.', keys: [] },
       { id: 's12-3', text: 'Bảo vệ mọi cổng ra bên ngoài: Cầu chì PTC (quá dòng), P-MOSFET hoặc Schottky chống cắm ngược nguồn, và Diode TVS đặt NGAY SÁT cổng USB/Connector (chặn ESD trước khi vào IC).', keys: [] }
     ],
-    tip: 'Tính nhẩm nhanh: Một con AMS1117 vỏ SOT-223 (θ_JA ≈ 90°C/W) hạ 12V xuống 3.3V với dòng chỉ 0.2A đã đốt (12 − 3.3) × 0.2 = 1.74W → nóng thêm 156°C → CHÁY NGAY! Hạ áp sâu > 3V và dòng > 150mA hãy luôn dùng Buck.',
+    tip: 'Tính nhẩm nhanh: Một con AMS1117 vỏ SOT-223 (θ_JA ≈ 90°C/W) hạ 12V xuống 3.3V với dòng chỉ 0.2A đã đốt (12 − 3.3) × 0.2 = 1.74W → nóng thêm ~156.6°C → CHÁY NGAY! Hạ áp sâu > 3V và dòng > 150mA hãy luôn dùng Buck.',
     actionLink: { label: 'Mở Máy tính Nhiệt LDO / MOSFET (θ_JA)', view: 'calculators', sub: 'tab:thermal' },
     check: {
       q: 'Một IC ổn áp LDO hạ từ 12V xuống 3.3V cấp dòng 0.15A, có điện trở nhiệt θ_JA = 80 °C/W ở môi trường T_A = 30°C. Nhiệt độ bán dẫn T_J xấp xỉ bao nhiêu?',
@@ -630,10 +630,10 @@ export const CURRICULUM_STAGES = [
     summary: 'Hơn 80% thiết bị IoT/cầm tay chạy pin Li-ion. Nắm chắc chu trình sạc CC/CV, mạch bảo vệ BMS chống quá xả/chập và cách ghép 1 P-MOSFET + 1 Schottky tạo Power Path chuẩn an toàn.',
     steps: [
       { id: 's14b-1', text: 'Chọn điện trở R_PROG cài dòng sạc chuẩn cho TP4056/MCP73831 (thường ≤ 0.5C của dung lượng pin, vd pin 1000mAh sạc 500mA) và hiểu 2 pha sạc dòng hằng (CC) → áp hằng (CV 4.2V).', keys: [] },
-      { id: 's14b-2', text: 'Trang bị mạch bảo vệ BMS (DW01A + FS8205A) cắt pin khi xả kiệt < 2.4V (±0.1V, hồi phục 3.0V), quá áp > 4.28V (±0.05V) hoặc chập tải quá dòng; chọn LDO siêu tiết kiệm dòng tĩnh (Iq ≈ 1–2 µA, Dropout < 0.25V như AP2112K/XC6206).', keys: [] },
+      { id: 's14b-2', text: 'Trang bị mạch bảo vệ BMS (DW01A + FS8205A) cắt pin khi xả kiệt < 2.4V (±0.1V, hồi phục 3.0V), quá áp > 4.28V (±0.05V) hoặc chập tải quá dòng; chọn LDO Dropout thấp (< 0.25V): loại dòng tải khá (AP2112K: 600 mA, Iq ≈ 55 µA) hoặc siêu tiết kiệm dòng tĩnh khi Deep Sleep (XC6206/MCP1700: Iq ≈ 1–2 µA).', keys: [] },
       { id: 's14b-3', text: 'Thiết kế Power Path (1 P-MOSFET kênh P + 1 Diode Schottky + 1 trở Pull-down 100kΩ) để tránh sạc vô tận làm phồng pin khi vừa cắm sạc vừa chạy tải nặng.', keys: [] }
     ],
-    tip: 'Đừng bao giờ dùng AMS1117 cho thiết bị chạy pin Li-ion 1S: vừa bị thiếu Dropout khi pin dưới 4.4V, vừa ngốn dòng tĩnh Iq tới 5 mA (hút cạn pin 2000 mAh chỉ sau 2 tuần dù MCU đang ngủ Deep Sleep!).',
+    tip: 'Đừng bao giờ dùng AMS1117 cho thiết bị chạy pin Li-ion 1S: vừa thiếu Dropout (cần V_in ≥ 4.5V, ngay cả khi pin 1S đầy 4.2V vẫn không đủ!), vừa ngốn dòng tĩnh Iq tới 5 mA (hút cạn pin 2000 mAh chỉ sau 2 tuần dù MCU đang ngủ Deep Sleep!).',
     actionLink: { label: 'Mở Bộ tính Thời lượng Pin Li-ion & Quỹ Công suất', view: 'calculators', sub: 'tab:power_sys' },
     check: {
       q: 'Vai trò cốt lõi của mạch Power Path (P-MOSFET + Diode Schottky) trong thiết bị chạy pin Li-ion có cổng sạc USB là gì?',
@@ -879,7 +879,7 @@ export const CAPSTONE_PROJECTS = [
     checklist: [
       { id: 'c1-1', text: 'Tính cầu phân áp 12V → ≤ 3.0V có trở kháng nguồn R_th ≤ 10 kΩ (đạt chuẩn STM32 ADC).' },
       { id: 'c1-2', text: 'Chọn điện trở hạn dòng LED chuẩn E24 và kiểm tra công suất P_R < 50% định mức gói 0603.' },
-      { id: 'c1-3', text: 'Chọn N-MOSFET Logic-Level (V_GS(th) ≤ 2.0V), thêm R_gate 100Ω, R_pulldown 10kΩ và Diode Flyback 1N5819.' },
+      { id: 'c1-3', text: 'Chọn N-MOSFET Logic-Level có thông số R_DS(on) cam kết rõ tại V_GS = 2.5V–3.3V (không chỉ nhìn V_GS(th) ≤ 2.0V), thêm R_gate 100Ω, R_pulldown 10kΩ và Diode Flyback 1N5819.' },
       { id: 'c1-4', text: 'Hoàn thành 100% các chặng Track 1 và tự tin giải thích dòng chảy mạch không cần nhìn ghi chú.' }
     ]
   },

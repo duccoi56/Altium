@@ -481,7 +481,7 @@ export const TECH_DIAGRAMS = {
       <text x="320" y="60" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono,monospace" font-size="9.5">Không khí (εr = 1.0)</text>
       <!-- Solder Mask contour -->
       <path d="M 70 104 L 246 104 L 256 76 L 384 76 L 394 104 L 570 104 L 570 114 L 70 114 Z" fill="#10b981" fill-opacity="0.32" stroke="#10b981" stroke-width="1.5"/>
-      <text x="488" y="96" fill="#34d399" font-family="JetBrains Mono,monospace" font-size="9.5">Solder Mask (εr ≈ 3.5 (3.3–3.8))</text>
+      <text x="610" y="96" text-anchor="end" fill="#34d399" font-family="JetBrains Mono,monospace" font-size="9.5">Solder Mask (εr ≈ 3.5)</text>
       <!-- Copper Trace -->
       <rect x="264" y="88" width="112" height="26" fill="#f59e0b" stroke="#fde047" stroke-width="1.4"/>
       <text x="320" y="105" text-anchor="middle" fill="#0f172a" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">W (Copper T=35µm)</text>
@@ -650,8 +650,8 @@ export const TECH_DIAGRAMS = {
   defect_acid_trap: {
     id: 'defect_acid_trap',
     group: 'defects',
-    title: 'Lỗi SX #3: Góc nhọn Acid Trap (< 85°) vs Bẻ góc 45° chuẩn Altium',
-    subtitle: 'Vì sao DRC của AltiumLab cảnh báo mọi góc bẻ dưới 85 độ',
+    title: 'Lỗi SX #3: Góc nhọn Acid Trap (< 90°, DRC báo < 85°) vs Bẻ góc 45° chuẩn Altium',
+    subtitle: 'Tránh bẻ góc nhọn dưới 90° (DRC AltiumLab đặt ngưỡng thực dụng < 85°)',
     takeaway: 'Góc nhọn giữ lại dung dịch ăn mòn (etchant) trong bể khắc hóa chất khiến đồng bị ăn sâu và đứt mạch theo thời gian. Luôn bẻ góc 45° hoặc chữ T 90°.',
     svg: wrapSvg(`
       <!-- SAI -->
@@ -748,6 +748,10 @@ export const TECH_DIAGRAMS = {
       <path d="M 224 64 L 224 102 L 432 102 L 432 122" fill="none" stroke="#c084fc" stroke-width="1.6" stroke-dasharray="4,3"/>
       <line x1="256" y1="102" x2="256" y2="112" stroke="#c084fc" stroke-width="1.5"/>
       <rect x="242" y="112" width="28" height="10" rx="2" fill="#1e293b" stroke="#c084fc" stroke-width="1.2"/>
+      <line x1="256" y1="122" x2="256" y2="132" stroke="#c084fc" stroke-width="1.4"/>
+      <line x1="248" y1="132" x2="264" y2="132" stroke="#94a3b8" stroke-width="1.5"/>
+      <line x1="251" y1="136" x2="261" y2="136" stroke="#94a3b8" stroke-width="1.3"/>
+      <line x1="254" y1="140" x2="258" y2="140" stroke="#94a3b8" stroke-width="1.2"/>
       <text x="275" y="120" fill="#d8b4fe" font-family="JetBrains Mono,monospace" font-size="7.5">R 100k → GND</text>
       <text x="348" y="96" text-anchor="middle" fill="#d8b4fe" font-family="JetBrains Mono,monospace" font-size="8.5">Gate nối USB + R 100k kéo GND</text>
       <text x="320" y="198" text-anchor="middle" fill="#6ee7b7" font-family="JetBrains Mono,monospace" font-size="9.5">Cắm USB: Ngắt Pin sạc sạch • Rút USB: Pin nối tải tức thì không sập nguồn</text>
@@ -856,8 +860,12 @@ export const TECH_DIAGRAMS = {
       <rect x="223" y="16" width="194" height="196" rx="6" fill="#0f172a" stroke="#10b981" stroke-width="1.5"/>
       <text x="320" y="36" text-anchor="middle" fill="#6ee7b7" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">I2C (Bus 2 dây)</text>
       <text x="320" y="54" text-anchor="middle" fill="#f87171" font-family="JetBrains Mono,monospace" font-size="8.5">+3.3V → R_pullup (4.7kΩ)</text>
-      <line x1="292" y1="58" x2="292" y2="84" stroke="#ef4444" stroke-width="1.6"/>
-      <line x1="348" y1="58" x2="348" y2="104" stroke="#ef4444" stroke-width="1.6"/>
+      <line x1="292" y1="58" x2="292" y2="63" stroke="#ef4444" stroke-width="1.6"/>
+      <rect x="287" y="63" width="10" height="14" rx="2" fill="#1e293b" stroke="#ef4444" stroke-width="1.2"/>
+      <line x1="292" y1="77" x2="292" y2="84" stroke="#ef4444" stroke-width="1.6"/>
+      <line x1="348" y1="58" x2="348" y2="68" stroke="#ef4444" stroke-width="1.6"/>
+      <rect x="343" y="68" width="10" height="14" rx="2" fill="#1e293b" stroke="#ef4444" stroke-width="1.2"/>
+      <line x1="348" y1="82" x2="348" y2="104" stroke="#ef4444" stroke-width="1.6"/>
       <line x1="242" y1="84" x2="398" y2="84" stroke="#10b981" stroke-width="2.2"/>
       <text x="258" y="79" fill="#6ee7b7" font-family="JetBrains Mono,monospace" font-size="8.5">SDA</text>
       <line x1="242" y1="104" x2="398" y2="104" stroke="#f59e0b" stroke-width="2.2"/>
@@ -900,11 +908,20 @@ export const TECH_DIAGRAMS = {
       <text x="200" y="95" fill="#6ee7b7" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700">+</text>
       <text x="200" y="118" fill="#fda4af" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700">−</text>
       <text x="229" y="54" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono,monospace" font-size="9.5" font-weight="700">Op-Amp (R2R)</text>
-      <!-- Feedback divider -->
-      <path d="M 268 100 L 292 100 L 292 162 L 176 162 L 176 114 L 190 114" fill="none" stroke="#f59e0b" stroke-width="1.6"/>
-      <rect x="214" y="154" width="46" height="16" rx="3" fill="#0f172a" stroke="#f59e0b"/>
-      <text x="237" y="165" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono,monospace" font-size="8">R2 / R1</text>
-      <text x="237" y="185" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono,monospace" font-size="8.5">G = 1 + R2/R1</text>
+      <!-- Feedback divider: R2 (V_out -> V-) and R1 (V- -> GND) -->
+      <path d="M 268 100 L 292 100 L 292 154 L 176 154 L 176 114 L 190 114" fill="none" stroke="#f59e0b" stroke-width="1.6"/>
+      <rect x="214" y="146" width="46" height="16" rx="3" fill="#0f172a" stroke="#f59e0b"/>
+      <text x="237" y="157" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono,monospace" font-size="8">R2</text>
+      <!-- R1 from V- node to GND -->
+      <circle cx="176" cy="154" r="2.6" fill="#f59e0b"/>
+      <line x1="176" y1="154" x2="176" y2="165" stroke="#f59e0b" stroke-width="1.6"/>
+      <rect x="163" y="165" width="26" height="14" rx="2" fill="#0f172a" stroke="#f59e0b"/>
+      <text x="176" y="175" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono,monospace" font-size="7.5">R1</text>
+      <line x1="176" y1="179" x2="176" y2="188" stroke="#94a3b8" stroke-width="1.4"/>
+      <line x1="166" y1="188" x2="186" y2="188" stroke="#94a3b8" stroke-width="1.5"/>
+      <line x1="170" y1="192" x2="182" y2="192" stroke="#94a3b8" stroke-width="1.3"/>
+      <line x1="174" y1="196" x2="178" y2="196" stroke="#94a3b8" stroke-width="1.2"/>
+      <text x="242" y="182" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono,monospace" font-size="8.5">G = 1 + R2/R1</text>
 
       <!-- RC Anti-Aliasing Filter -->
       <line x1="292" y1="100" x2="342" y2="100" stroke="#10b981" stroke-width="2.2"/>
@@ -951,8 +968,8 @@ export const STAGE_DIAGRAM_MAP = {
   '13':  'ohm_circuit',
   '14':  'defect_tombstone',
   '14B': 'liion_powerpath',
-  '15':  'return_current_split',
-  '16':  'microstrip_mask',
+  '15':  'microstrip_mask',
+  '16':  'defect_diff_skew',
   '16B': 'rf_pi_matching',
   '17':  'decoupling_compare',
   '17B': 'emc_cmc_filter',
@@ -961,7 +978,7 @@ export const STAGE_DIAGRAM_MAP = {
   '19B': 'buck_hotloop'
 };
 
-// Map BASICS_TOPICS (10 topics) to their technical diagram
+// Map BASICS_TOPICS (16 topics) to their technical diagram
 export const THEORY_DIAGRAM_MAP = {
   vcc_gnd:    'ohm_circuit',
   safety_dmm: 'ohm_circuit',

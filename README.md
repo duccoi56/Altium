@@ -13,12 +13,12 @@
 - **Giai đoạn 1 (Tính toán & Xuất xưởng):** Sửa lỗi `duty = 0%` bị ép thành `100%` trong `computeThermal`; bổ sung công thức vật lý chính xác cho chế độ Buck DCM và trả `cOutUsedUf`; hiệu chỉnh mô hình sụt trở kháng Solder Mask Microstrip (~3–3.8 Ω); đồng bộ đủ 9/9 linh kiện giữa BOM mẫu và CPL mẫu; gỡ dòng comment `#` ở hàng 1 BOM CSV, ánh xạ mã LCSC thông minh theo giá trị R/C, sinh khẩu độ dây động theo `widthMil`, xoay khung Silkscreen theo `c.rot` và xuất vùng phủ đồng GND (`G36*/G37*`).
 - **Giai đoạn 2 (Ngân hàng Đề & Chống lệch Đáp án):** Khử trùng toàn bộ 20 cặp câu hỏi trùng lặp trong `quiz_bank.js` bằng 20 câu kỹ thuật chuyên sâu mới (giữ 150 câu duy nhất, cân bằng `38/38/37/37`); sửa lời giải `q-ap10` (25°C → 65°C = `+15.4%`) và thuật ngữ `q-pcb2-2`; cân bằng đáp án tĩnh và bật xáo trộn Fisher-Yates khi chạy cho Debug Simulator và Post-Mortem.
 - **Giai đoạn 3 (Phím tắt, Công thức & Bảo mật):** Chuẩn hóa phím tắt Altium (`2`, `3`, `U + N`); bổ sung đơn vị rõ ràng cho công thức sạc `TP4056`; cách ly GitHub Personal Access Token trong `sessionStorage` (không lưu plaintext ở `localStorage`) kèm nút **Xóa Token**.
-- **Giai đoạn 4 (Đồng bộ & Kiểm thử):** Đồng bộ nhãn `v16.2` và `6 Trục Năng lực` trên toàn ứng dụng, cập nhật `README.md` và bổ sung bộ kiểm thử hồi quy `tests/v16_1_deep_audit_fixes.test.js` (tổng 28 tệp test).
+- **Giai đoạn 4 (Đồng bộ & Kiểm thử):** Đồng bộ nhãn `v16.2` và `6 Trục Năng lực` trên toàn ứng dụng, cập nhật `README.md` và bổ sung bộ kiểm thử hồi quy `tests/v16_1_deep_audit_fixes.test.js` (tổng 30 tệp test, gồm `tests/v16_7_full_audit_fixes.test.js`).
 
 ## Chạy cục bộ & Triển khai
 ```bash
 npm install
-npm test        # Chạy toàn bộ 28 tệp Unit Tests (Vitest)
+npm test        # Chạy toàn bộ 30 tệp Unit Tests (Vitest)
 npm run dev     # Chạy môi trường phát triển
 npm run build   # Biên dịch bản production mới ra dist/ (kèm dist/sw.js)
 ```

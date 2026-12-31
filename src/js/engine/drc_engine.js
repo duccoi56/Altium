@@ -73,7 +73,7 @@ export function runDrcEngine(componentsList, tracesList, viasList, options = {})
     const reqPadDist = hw + PAD_RADIUS + MIN_CLEARANCE_PX;
     for (const pad of pads) {
       if (pad.net === tr.net) continue;
-      const isThtPad = pad.comp.type === 'CONN' || Boolean(pad.tht);
+      const isThtPad = (typeof pad.comp.tht === 'boolean' ? pad.comp.tht : pad.comp.type === 'CONN') || Boolean(pad.tht);
       if (!isThtPad && tr.layer !== (pad.comp.layer || 'top')) continue;
       let hitPt = null;
       for (let s = 0; s < tr.points.length - 1; s++) {
@@ -560,7 +560,7 @@ export function getDrcFixHint(error) {
   const msg = String(error?.msg || '');
   if (type === 'Un-Routed Net') {
     if (msg.includes('GND')) {
-      return 'Bật nút "Phủ GND" (T+G+A) để đổ đồng nối tự động toàn bộ các chân GND, hoặc dùng công cụ Đi dây (Ctrl+W) nối thủ công.';
+      return 'Bật nút "Phủ GND" (T+G+A) để đổ đồng mặt đáy (Bottom), đồng thời đặt lỗ Via (phím *) sát các chân SMD GND ở lớp Top để nối xuống mặt phẳng GND đáy (hoặc dùng Ctrl+W nối thủ công).';
     }
     return 'Chọn công cụ Đi dây (Ctrl+W) hoặc chế độ 2 Chạm, nối liền các Pad cùng tên Net còn dây trắng (Ratsnest). Dây nguồn nên rộng ≥ 25 mil.';
   }

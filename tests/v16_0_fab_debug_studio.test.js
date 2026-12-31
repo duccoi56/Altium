@@ -33,7 +33,7 @@ describe('v16.0 — JLCPCB Real-Board Fab Studio & Live Bench Debug Simulator', 
   it('generates valid JLCPCB BOM and CPL CSV files with real LCSC Basic Parts', () => {
     const bom = buildSampleBomCsv();
     const cpl = buildSampleCplCsv();
-    expect(bom).toContain('Comment,Designator,Footprint,LCSC Part #');
+    expect(bom).toContain('Comment,Designator,Footprint,Quantity,LCSC Part #');
     expect(bom).toContain('C14663');
     expect(bom).toContain('C6186');
     expect(cpl).toContain('Designator,Mid X,Mid Y,Layer,Rotation');

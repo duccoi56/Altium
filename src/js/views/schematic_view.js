@@ -45,7 +45,7 @@ let pwmDuty = 60;
 let pwmFreq = 1000;
 let pwmFlyback = true;
 let pwmMosType = 'logic';
-let dpMode = 'pullup';
+let dpDividerTested = false;
 let dpHasPullup = true;
 let dpBtnPressed = false;
 let dpR1K = 33;
@@ -235,7 +235,7 @@ function getSandboxWalkthroughSteps() {
       steps: [
         { ok: dpHasPullup, text: 'Bật trở kéo lên Pull-up (10kΩ) để chân MCU không bị thả nổi (Floating).' },
         { ok: dpBtnPressed, text: 'Bấm nút nhấn để thấy mức áp kéo dứt khoát từ 3.3V xuống 0V (GND).' },
-        { ok: dpMode === 'divider', text: 'Chuyển sang Cầu phân áp để quan sát sai số Loading Effect.' },
+        { ok: dpDividerTested, text: 'Thử chỉnh R1/R2/R_tải (hoặc bấm nút thử lỗi) ở Cầu phân áp để quan sát Loading Effect.' },
         { ok: dpRLoadK >= 100, text: 'Giữ R_tải ≥ 10× R2 để điện áp đo không bị sụt.' }
       ]
     };
@@ -683,11 +683,12 @@ function bindSandboxBodyEvents(root) {
   // Pull-up & Divider Loading events
   root.querySelector('#btn-dp-pullup')?.addEventListener('click', () => { dpHasPullup = !dpHasPullup; updateSandboxBody(); });
   root.querySelector('#btn-dp-press')?.addEventListener('click', () => { dpBtnPressed = !dpBtnPressed; updateSandboxBody(); });
-  root.querySelector('#dp-r1')?.addEventListener('input', e => { dpR1K = Math.max(1, parseFloat(e.target.value) || 33); updateSandboxBody(); });
-  root.querySelector('#dp-r2')?.addEventListener('input', e => { dpR2K = Math.max(1, parseFloat(e.target.value) || 10); updateSandboxBody(); });
-  root.querySelector('#dp-rl')?.addEventListener('input', e => { dpRLoadK = Math.max(1, parseFloat(e.target.value) || 1000); updateSandboxBody(); });
+  root.querySelector('#dp-r1')?.addEventListener('input', e => { dpDividerTested = true; dpR1K = Math.max(1, parseFloat(e.target.value) || 33); updateSandboxBody(); });
+  root.querySelector('#dp-r2')?.addEventListener('input', e => { dpDividerTested = true; dpR2K = Math.max(1, parseFloat(e.target.value) || 10); updateSandboxBody(); });
+  root.querySelector('#dp-rl')?.addEventListener('input', e => { dpDividerTested = true; dpRLoadK = Math.max(1, parseFloat(e.target.value) || 1000); updateSandboxBody(); });
   root.querySelectorAll('.dp-preset-btn').forEach(b => {
     b.addEventListener('click', () => {
+      dpDividerTested = true;
       if (b.dataset.dpPreset === 'bad') { dpR1K = 300; dpR2K = 100; dpRLoadK = 100; }
       else { dpR1K = 33; dpR2K = 10; dpRLoadK = 1000; }
       updateSandboxBody();
@@ -744,6 +745,14 @@ function bindSandboxBodyEvents(root) {
 }
 
 function updateSandboxBody() {
+  const guide = document.getElementById('sandbox-walkthrough-bar');
+  if (guide) {
+    guide.outerHTML = renderSandboxWalkthroughHtml();
+    document.getElementById('btn-toggle-sb-guide')?.addEventListener('click', () => {
+      showSandboxGuide = !showSandboxGuide;
+      updateSandboxBody();
+    });
+  }
   const wrap = document.getElementById('sandbox-body');
   if (!wrap) return;
   wrap.innerHTML = renderActiveSandboxTab();

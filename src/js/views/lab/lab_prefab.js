@@ -108,19 +108,19 @@ export function renderPrefabChecklistHtml() {
             <div class="flex items-center justify-between border-b border-cad-border pb-2.5">
               <div>
                 <div class="text-[10px] font-mono uppercase text-slate-400">Tổng dự kiến (chưa gồm ship)</div>
-                <div id="fab-cost-usd" class="text-xl font-black text-emerald-400 font-mono tabular-nums">${est.totalUsd.toFixed(2)}</div>
+                <div id="fab-cost-usd" class="text-xl font-black text-emerald-400 font-mono tabular-nums">$${est.totalUsd.toFixed(2)}</div>
                 <div id="fab-cost-vnd" class="text-[11px] font-mono text-slate-400 tabular-nums">≈ ${est.totalVnd.toLocaleString('vi-VN')} đ</div>
               </div>
               <div class="text-right">
                 <div class="text-[10px] font-mono uppercase text-slate-400">Thời gian xưởng</div>
                 <div id="fab-leadtime" class="text-sm font-bold text-amber-300 font-mono">${escapeHtml(est.leadDays)}</div>
-                <div class="text-[10px] font-mono text-slate-400">PCB: ${est.pcbUsd} • SMT: ${est.smtUsd}</div>
+                <div class="text-[10px] font-mono text-slate-400">PCB: $${est.pcbUsd.toFixed(2)} • SMT: $${est.smtUsd.toFixed(2)}</div>
               </div>
             </div>
             <div class="space-y-1.5">
               <div class="text-[10px] font-mono uppercase text-sky-400 font-bold">Kiểm tra DFM &amp; Tối ưu chi phí</div>
               ${est.warnings.map(w => `
-                <div class="p-2 rounded-lg border text-[11px] leading-relaxed ${est.warnings.length === 1 && w.includes('tối ưu') ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200' : 'bg-amber-500/10 border-amber-500/40 text-amber-200'}">
+                <div class="p-2 rounded-lg border text-[11px] leading-relaxed ${est.isOptimal ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200' : 'bg-amber-500/10 border-amber-500/40 text-amber-200'}">
                   ${escapeHtml(w)}
                 </div>
               `).join('')}

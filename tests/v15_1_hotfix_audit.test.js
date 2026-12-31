@@ -46,7 +46,7 @@ describe('v15.1 Hotfix Audit: Persistence, Portfolio A4 Real Stats, Real FSRS & 
     Object.assign(appState, createDefaultState());
     appState.solvedPostMortems = { 'pm-1': true };
     appState.completedLabLevels = { 'lvl-1': 92 };
-    appState.quizBest = 85;
+    appState.quizBest = 12;
     const stats = computeGlobalStats();
     expect(progressMeta.labLevelsCount).toBe(6);
     expect(stats.donePostMortems).toBe(1);
@@ -63,7 +63,7 @@ describe('v15.1 Hotfix Audit: Persistence, Portfolio A4 Real Stats, Real FSRS & 
     expect(html).not.toContain('undefined');
     expect(html).not.toContain('NaN');
     expect(html).toContain('1/6 màn');
-    expect(html).toContain('85%');
+    expect(html).toContain('12 câu đúng/phiên');
   });
 
   it('records real FSRS stability & difficulty metrics in recordQuestionOutcome()', () => {
