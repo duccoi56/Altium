@@ -22,6 +22,24 @@ let showBenchPanel = false;
 let showPlanPanel = false;
 let activePlanPace = 'standard_6m';
 let showPostMortemPanel = false;
+const postMortemShuffledMap = {};
+
+function getShuffledPostMortem(rawCase) {
+  if (!rawCase) return null;
+  if (!postMortemShuffledMap[rawCase.id]) {
+    const tagged = rawCase.options.map((text, idx) => ({ text, isCorrect: idx === rawCase.answer }));
+    for (let i = tagged.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [tagged[i], tagged[j]] = [tagged[j], tagged[i]];
+    }
+    postMortemShuffledMap[rawCase.id] = {
+      ...rawCase,
+      options: tagged.map(t => t.text),
+      answer: tagged.findIndex(t => t.isCorrect)
+    };
+  }
+  return postMortemShuffledMap[rawCase.id];
+}
 let activeProjectPathId = null;
 let activeHubDrawer = 'none'; // 'none' | 'capstone' | 'paths'
 
@@ -91,13 +109,13 @@ export function renderRoadmapView() {
           appState.focusMode
             ? 'bg-teal-500/15 border-cad-border text-teal-300'
             : 'bg-cad-panel border-cad-border text-slate-300 hover:text-white'
-        }"> <i data-lucide="eye" class="w-3.5 h-3.5"></i> <span>${appState.focusMode ? 'Tập trung: BẬT (Hiện 5 cấp)' : 'Đang hiện 5 Cấp'}</span> </button> <button type="button" id="btn-toggle-mastery" class="shrink-0 whitespace-nowrap min-h-[38px] px-3 py-1.5 rounded-lg border text-xs font-semibold transition flex items-center gap-1.5 ${
+        }"> <i data-lucide="eye" class="w-3.5 h-3.5"></i> <span>${appState.focusMode ? 'Tập trung: BẬT (Hiện 3 cấp cơ bản)' : 'Đang hiện 5 Cấp'}</span> </button> <button type="button" id="btn-toggle-mastery" class="shrink-0 whitespace-nowrap min-h-[38px] px-3 py-1.5 rounded-lg border text-xs font-semibold transition flex items-center gap-1.5 ${
           appState.masteryMode
             ? 'bg-purple-500/20 border-purple-400 text-purple-200'
             : 'bg-cad-panel border-cad-border text-slate-300 hover:text-white'
         }" title="Khi bật, cần đạt ≥ 60% cấp trước mới mở khóa cấp tiếp theo (chống nhảy cóc)"> <i data-lucide="${appState.masteryMode ? 'lock' : 'unlock'}" class="w-3.5 h-3.5"></i> <span>Kỷ luật mở cấp: ${appState.masteryMode ? 'BẬT' : 'TẮT'}</span> </button> <button type="button" id="btn-toggle-plan" class="shrink-0 whitespace-nowrap min-h-[38px] px-3 py-1.5 rounded-lg border border-cad-border bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 text-xs font-semibold flex items-center gap-1.5 transition"> <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i> <span>Lịch học 12 tuần</span> </button> <button type="button" id="btn-toggle-bench" class="shrink-0 whitespace-nowrap min-h-[38px] px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 text-xs font-semibold flex items-center gap-1.5 transition"> <i data-lucide="wrench" class="w-3.5 h-3.5"></i> <span>Thực hành tại nhà 300k (${doneBenchCount}/${BENCH_COMPANION.labs.length})</span> </button> <button type="button" id="btn-toggle-postmortem" class="shrink-0 whitespace-nowrap min-h-[38px] px-3 py-1.5 rounded-lg border border-rose-500/45 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 text-xs font-semibold flex items-center gap-1.5 transition"> <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i> <span>Chết mạch thực tế (${donePmCount}/${POSTMORTEM_CASES.length})</span> </button> </div> </div>
     <!-- Project-Based Quick Paths (v14.0) -->
-    <div id="project-paths-strip" class="flex overflow-x-auto snap-x no-scrollbar gap-2 pb-0.5 lg:grid lg:grid-cols-3 lg:overflow-visible">
+    <div id="project-paths-strip" class="${activeHubDrawer === 'paths' ? 'flex lg:grid' : 'hidden'} overflow-x-auto snap-x no-scrollbar gap-2 pb-0.5 lg:grid-cols-3 lg:overflow-visible">
       ${PROJECT_PATHS.map(pp => {
         const isSel = activeProjectPathId === pp.id;
         return `<button type="button" data-project-path="${pp.id}" class="project-path-btn min-w-[230px] shrink-0 snap-start lg:min-w-0 text-left p-2.5 sm:p-3 rounded-xl border transition ${
@@ -156,7 +174,7 @@ export function renderRoadmapView() {
                 allDone ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' :
                 isAct ? 'bg-amber-500/20 text-amber-300 border border-cad-border' :
                 'bg-cad-bg text-slate-400 border border-cad-border'
-              }">${allDone ? '' : st.num}</div> <div class="min-w-0 flex-1"> <div class="text-xs sm:text-sm font-bold text-white leading-snug">${escapeHtml(st.title)}</div> <div class="text-[11px] font-mono text-slate-400 mt-0.5 truncate">${escapeHtml(st.subtitle)}</div> <div class="flex items-center justify-between mt-1.5 text-[10px] font-mono text-slate-400"> <span>${st.duration}</span> <span class="${allDone ? 'text-emerald-400' : 'text-amber-400'}">${stepDone}/${st.steps.length} mục${checkDone ? ' • Đạt check' : ''}</span> </div> </div> </button> `;
+              }">${allDone ? '✓' : st.num}</div> <div class="min-w-0 flex-1"> <div class="text-xs sm:text-sm font-bold text-white leading-snug">${escapeHtml(st.title)}</div> <div class="text-[11px] font-mono text-slate-400 mt-0.5 truncate">${escapeHtml(st.subtitle)}</div> <div class="flex items-center justify-between mt-1.5 text-[10px] font-mono text-slate-400"> <span>${st.duration}</span> <span class="${allDone ? 'text-emerald-400' : 'text-amber-400'}">${stepDone}/${st.steps.length} mục${checkDone ? ' • Đạt check' : ''}</span> </div> </div> </button> `;
         }).join('')}
       </div> <div class="lg:col-span-8 space-y-4"> <div class="rounded-xl border border-cad-border bg-cad-panel p-5 sm:p-6 space-y-5"> <div class="flex flex-wrap items-start justify-between gap-3 border-b border-cad-border pb-4"> <div class="max-w-xl"> <div class="flex items-center gap-2 text-xs font-mono text-amber-400"> <span>CHẶNG ${activeStage.num}</span><span>•</span><span>${activeStage.duration}</span> </div> <h3 class="text-lg sm:text-xl font-bold text-white mt-1">${escapeHtml(activeStage.title)}</h3> <p class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">${annotateGlossaryHtml(activeStage.summary)}</p> </div> ${activeStage.actionLink ? `
               <button type="button" id="stage-deep-link" data-target-view="${activeStage.actionLink.view}" data-target-sub="${activeStage.actionLink.sub || ''}"
@@ -394,7 +412,8 @@ function bindRoadmapEvents(activeStage) {
     btn.addEventListener('click', () => {
       const cid = btn.dataset.pmId;
       const picked = Number(btn.dataset.pmOpt);
-      const item = POSTMORTEM_CASES.find(c => c.id === cid);
+      const rawItem = POSTMORTEM_CASES.find(c => c.id === cid);
+      const item = getShuffledPostMortem(rawItem);
       if (!item) return;
       const fb = sec.querySelector(`#pm-fb-${cid}`);
       const ok = picked === item.answer;
@@ -402,7 +421,7 @@ function bindRoadmapEvents(activeStage) {
         if (!appState.solvedPostMortems) appState.solvedPostMortems = {};
         if (!appState.solvedPostMortems[cid]) {
           appState.solvedPostMortems[cid] = true;
-          appState.xp = (appState.xp || 0) + 25;
+          /* XP is computed dynamically in computeGlobalStats() */
           saveState();
           showToast(`Chẩn đoán chính xác ${item.code}! (+25 XP)`, 'success');
         }
@@ -660,7 +679,11 @@ function bindRoadmapEvents(activeStage) {
 }
 
 function getTodayKey() {
-  return new Date().toISOString().slice(0, 10);
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 
 function markDailyTaskDone(taskKey) {
@@ -780,7 +803,8 @@ function renderPostMortemLabHtml() {
         <span class="text-xs font-mono text-emerald-400 font-bold">+25 XP / Ca</span>
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
-        ${POSTMORTEM_CASES.map(c => {
+        ${POSTMORTEM_CASES.map(rawC => {
+          const c = getShuffledPostMortem(rawC);
           const solved = !!appState.solvedPostMortems?.[c.id];
           return `
             <div class="p-3.5 rounded-xl bg-cad-bg border ${solved ? 'border-emerald-500/45' : 'border-cad-border'} space-y-2.5 text-xs">

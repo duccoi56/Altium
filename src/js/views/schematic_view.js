@@ -139,7 +139,7 @@ export function renderSchematicView() {
   const solvedBugsCount = SCH_BUG_HUNTS.filter(b => appState.solvedSchBugs?.[b.id]).length;
 
   sec.innerHTML = `
-    <div class="rounded-xl border border-cad-border bg-cad-panel p-3.5 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3"> <div class="space-y-1 max-w-2xl"> <span class="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-mono px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-cad-border"> <i data-lucide="git-branch" class="w-3 h-3"></i> Circuit Studio v16.0 • 4 Phân khu
+    <div class="rounded-xl border border-cad-border bg-cad-panel p-3.5 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3"> <div class="space-y-1 max-w-2xl"> <span class="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-mono px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-cad-border"> <i data-lucide="git-branch" class="w-3 h-3"></i> Circuit Studio v16.2 • 4 Phân khu
         </span> <h2 class="text-base sm:text-xl font-bold text-white leading-snug">Mạch Sống, Sơ đồ &amp; Kho Lý thuyết</h2> <p class="hidden sm:block text-xs sm:text-sm text-slate-300">Chuyển nhanh giữa 4 không gian độc lập: Mạch Sống, Sơ đồ &amp; Săn lỗi, Lý thuyết &amp; Atlas Hình, và Giao tiếp UART/I2C/SPI + Scope.</p> </div> <div class="grid grid-cols-4 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-2 shrink-0"> <button type="button" data-studio-mode="sandbox" class="studio-mode-btn min-h-[40px] px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold border transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 ${
           studioMode === 'sandbox' ? 'bg-teal-500 text-slate-950 border-teal-400' : 'bg-cad-elevated text-slate-300 border-cad-border hover:text-white'
         }"> <i data-lucide="zap" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i> <span class="sm:hidden">Mạch</span><span class="hidden sm:inline">1. Mạch Sống</span>
@@ -187,7 +187,7 @@ function renderTheoryContainer() {
         </div> </div> <div id="theory-content" class="space-y-4"></div> </div> `;
 }
 
-// ==================== LIVE ANIMATED CIRCUIT SANDBOX (5 INTERACTIVE LABS) ====================
+// ==================== LIVE ANIMATED CIRCUIT SANDBOX (6 INTERACTIVE LABS) ====================
 function renderSandboxWorkspace() {
   return `
     <div class="rounded-xl border border-cad-border bg-cad-panel p-4 sm:p-5 space-y-4"> <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cad-border pb-3"> <div> <span class="text-[10px] font-mono uppercase tracking-wider text-teal-400">Phòng Thí nghiệm Mạch Sống • Trực quan hóa Vật lý</span> <h3 class="text-base font-bold text-white">Tự tay vặn thông số — thấy ngay Dòng điện, Cháy LED, PWM/Flyback, Pull-up &amp; Giải mã thật</h3> </div> <div class="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-1.5 pb-0.5 w-full lg:w-auto"> ${[
@@ -473,7 +473,7 @@ function renderSheetsWorkspace() {
         }).join('')}
       </div> <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"> <div class="lg:col-span-8 rounded-xl border border-cad-border bg-cad-panel overflow-hidden"> <div class="p-3 border-b border-cad-border bg-cad-elevated/50 flex flex-wrap items-center justify-between gap-2 text-xs"> <div class="flex flex-wrap items-center gap-1.5"> <span class="font-mono text-slate-400">Alt+Click Net:</span> ${sheet.nets.map(n => `
                 <button type="button" data-sch-net="${n.id}" class="sch-net-pill min-h-[36px] px-2.5 py-1.5 rounded-lg font-mono border ${n.cls} ${activeNet === n.id ? 'ring-2 ring-sky-400' : ''}">${n.id}</button> `).join('')}
-              <button type="button" id="sch-clear-net" class="min-h-[36px] px-2.5 py-1.5 rounded-lg font-mono border border-cad-border bg-cad-bg text-slate-400 hover:text-white">Bỏ chọn</button> </div> <div class="flex items-center gap-2"> <label class="inline-flex items-center gap-1 cursor-pointer text-slate-300"><input type="checkbox" id="sch-toggle-blocks" ${showBlocks ? 'checked' : ''} class="accent-sky-400" /><span>Khối</span></label> <label class="inline-flex items-center gap-1 cursor-pointer text-slate-300"><input type="checkbox" id="sch-toggle-flow" ${showFlow ? 'checked' : ''} class="accent-amber-400" /><span>Dòng</span></label> <button type="button" id="sch-theme-btn" class="min-h-[36px] px-2.5 py-1.5 rounded-lg border border-cad-border bg-cad-bg text-amber-300 font-mono">${classicBg ? 'Nền: Classic' : 'Nền: Dark'}</button> </div> </div> <!-- v16.0: Block-by-Block Schematic Reader for Beginners -->
+              <button type="button" id="sch-clear-net" class="min-h-[36px] px-2.5 py-1.5 rounded-lg font-mono border border-cad-border bg-cad-bg text-slate-400 hover:text-white">Bỏ chọn</button> </div> <div class="flex items-center gap-2"> <label class="inline-flex items-center gap-1 cursor-pointer text-slate-300"><input type="checkbox" id="sch-toggle-blocks" ${showBlocks ? 'checked' : ''} class="accent-sky-400" /><span>Khối</span></label> <label class="inline-flex items-center gap-1 cursor-pointer text-slate-300"><input type="checkbox" id="sch-toggle-flow" ${showFlow ? 'checked' : ''} class="accent-amber-400" /><span>Dòng</span></label> <button type="button" id="sch-theme-btn" class="min-h-[36px] px-2.5 py-1.5 rounded-lg border border-cad-border bg-cad-bg text-amber-300 font-mono">${classicBg ? 'Nền: Classic' : 'Nền: Dark'}</button> </div> </div> <!-- v16.1: Block-by-Block Schematic Reader for Beginners -->
       ${(() => {
         const blockNames = Array.from(new Set(Object.values(sheet.components || {}).map(c => c.block).filter(Boolean)));
         if (activeSchBlock !== 'all' && !blockNames.includes(activeSchBlock)) activeSchBlock = 'all';
@@ -539,85 +539,7 @@ function bindStudioEvents() {
   sec.querySelectorAll('.sb-tab-btn').forEach(btn => {
     btn.addEventListener('click', () => { sandboxTab = btn.dataset.sbTab; renderSchematicView(); });
   });
-  sec.querySelector('#sb-volt')?.addEventListener('input', e => { sbVolt = parseFloat(e.target.value); updateSandboxBody(); });
-  sec.querySelector('#sb-res')?.addEventListener('input', e => { sbRes = parseFloat(e.target.value); updateSandboxBody(); });
-  sec.querySelectorAll('.sb-preset-btn').forEach(b => {
-    b.addEventListener('click', () => { sbVolt = parseFloat(b.dataset.presetV); sbRes = parseFloat(b.dataset.presetR); updateSandboxBody(); });
-  });
-  sec.querySelectorAll('.sp-mode-btn').forEach(b => {
-    b.addEventListener('click', () => { spMode = b.dataset.spMode; updateSandboxBody(); });
-  });
-  sec.querySelector('#sp-r1')?.addEventListener('input', e => { spR1 = Math.max(10, parseFloat(e.target.value) || 1000); updateSandboxBody(); });
-  sec.querySelector('#sp-r2')?.addEventListener('input', e => { spR2 = Math.max(10, parseFloat(e.target.value) || 2000); updateSandboxBody(); });
-  sec.querySelectorAll('.rc-mode-btn').forEach(b => {
-    b.addEventListener('click', () => { rcSimMode = b.dataset.rcMode; updateSandboxBody(); });
-  });
-  sec.querySelector('#rc-sim-r')?.addEventListener('input', e => { rcSimR = Math.max(1, parseFloat(e.target.value) || 10); updateSandboxBody(); });
-  sec.querySelector('#rc-sim-c')?.addEventListener('input', e => { rcSimC = Math.max(1, parseFloat(e.target.value) || 100); updateSandboxBody(); });
-  // PWM + MOSFET + Flyback events
-  sec.querySelector('#pwm-duty-in')?.addEventListener('input', e => { pwmDuty = Number(e.target.value); updateSandboxBody(); });
-  sec.querySelector('#btn-pwm-flyback')?.addEventListener('click', () => { pwmFlyback = !pwmFlyback; updateSandboxBody(); });
-  sec.querySelector('#btn-pwm-mos')?.addEventListener('click', () => { pwmMosType = pwmMosType === 'logic' ? 'standard' : 'logic'; updateSandboxBody(); });
-  // Pull-up & Divider Loading events
-  sec.querySelector('#btn-dp-pullup')?.addEventListener('click', () => { dpHasPullup = !dpHasPullup; updateSandboxBody(); });
-  sec.querySelector('#btn-dp-press')?.addEventListener('click', () => { dpBtnPressed = !dpBtnPressed; updateSandboxBody(); });
-  sec.querySelector('#dp-r1')?.addEventListener('input', e => { dpR1K = Math.max(1, parseFloat(e.target.value) || 33); updateSandboxBody(); });
-  sec.querySelector('#dp-r2')?.addEventListener('input', e => { dpR2K = Math.max(1, parseFloat(e.target.value) || 10); updateSandboxBody(); });
-  sec.querySelector('#dp-rl')?.addEventListener('input', e => { dpRLoadK = Math.max(1, parseFloat(e.target.value) || 1000); updateSandboxBody(); });
-  sec.querySelectorAll('.dp-preset-btn').forEach(b => {
-    b.addEventListener('click', () => {
-      if (b.dataset.dpPreset === 'bad') { dpR1K = 300; dpR2K = 100; dpRLoadK = 100; }
-      else { dpR1K = 33; dpR2K = 10; dpRLoadK = 1000; }
-      updateSandboxBody();
-    });
-  });
-  // V6: RC Filter & Bode Plot events
-  sec.querySelectorAll('.bode-mode-btn').forEach(b => {
-    b.addEventListener('click', () => { bodeMode = b.dataset.bodeMode; updateSandboxBody(); });
-  });
-  sec.querySelector('#bode-r-in')?.addEventListener('input', e => { bodeR = Math.max(10, parseFloat(e.target.value) || 1000); updateSandboxBody(); });
-  sec.querySelector('#bode-c-in')?.addEventListener('input', e => { bodeCNf = Math.max(0.1, parseFloat(e.target.value) || 100); updateSandboxBody(); });
-  sec.querySelector('#bode-ftest-slider')?.addEventListener('input', e => {
-    bodeFTest = Math.round(Math.pow(10, parseFloat(e.target.value) || 3));
-    updateSandboxBody();
-  });
-  sec.querySelectorAll('.bode-preset-btn').forEach(b => {
-    b.addEventListener('click', () => {
-      const p = b.dataset.bodePreset;
-      if (p === 'adc') { bodeMode = 'lowpass'; bodeR = 1000; bodeCNf = 100; bodeFTest = 50000; }
-      else if (p === 'pwm') { bodeMode = 'lowpass'; bodeR = 10000; bodeCNf = 100; bodeFTest = 10000; }
-      else if (p === 'audio') { bodeMode = 'highpass'; bodeR = 10000; bodeCNf = 1000; bodeFTest = 1000; }
-      updateSandboxBody();
-    });
-  });
-
-  sec.querySelectorAll('.res-band-sel').forEach(sel => {
-    sel.addEventListener('change', e => { colorBand[sel.dataset.band] = e.target.value; updateSandboxBody(); });
-  });
-  sec.querySelector('#dec-smd-in')?.addEventListener('input', e => {
-    smdCodeInput = e.target.value;
-    const smdRes = decodeSmdResistor(smdCodeInput);
-    const out = document.getElementById('dec-smd-out');
-    if (out) out.innerHTML = smdRes.valid ? `<strong class="text-emerald-400">${formatOhm(smdRes.ohms)}</strong><div class="text-slate-400 mt-0.5">${escapeHtml(smdRes.explain)}</div>` : `<span class="text-rose-400">${escapeHtml(smdRes.error)}</span>`;
-  });
-  sec.querySelector('#dec-cap-in')?.addEventListener('input', e => {
-    capCodeInput = e.target.value;
-    const capRes = decodeCapCode(capCodeInput);
-    const out = document.getElementById('dec-cap-out');
-    if (out) out.innerHTML = capRes.valid ? `<strong class="text-sky-400">${capRes.nf >= 1000 ? capRes.uf.toFixed(2) + ' µF' : capRes.nf + ' nF'} (${capRes.uf} µF)</strong><div class="text-slate-400 mt-0.5">${escapeHtml(capRes.explain)}</div>` : `<span class="text-rose-400">${escapeHtml(capRes.error)}</span>`;
-  });
-  sec.querySelectorAll('.u-grp-btn').forEach(b => {
-    b.addEventListener('click', () => {
-      unitGroup = b.dataset.ug;
-      unitFrom = unitGroup === 'cap' ? 'nF' : unitGroup === 'curr' ? 'mA' : 'kOhm';
-      updateSandboxBody();
-    });
-  });
-  sec.querySelector('#u-val-in')?.addEventListener('input', e => { unitVal = parseFloat(e.target.value) || 0; updateSandboxBody(); });
-  sec.querySelector('#u-from-sel')?.addEventListener('change', e => { unitFrom = e.target.value; updateSandboxBody(); });
-  sec.querySelectorAll('.bb-col-g').forEach(g => {
-    g.addEventListener('click', () => { bbSelectedCol = Number(g.dataset.bbCol); updateSandboxBody(); });
-  });
+  bindSandboxBodyEvents(sec);
 
   // Schematic Sheet events
   sec.querySelectorAll('.sch-sheet-btn').forEach(btn => {
@@ -737,11 +659,95 @@ function bindStudioEvents() {
   });
 }
 
+function bindSandboxBodyEvents(root) {
+  if (!root) return;
+  root.querySelector('#sb-volt')?.addEventListener('input', e => { sbVolt = parseFloat(e.target.value); updateSandboxBody(); });
+  root.querySelector('#sb-res')?.addEventListener('input', e => { sbRes = parseFloat(e.target.value); updateSandboxBody(); });
+  root.querySelectorAll('.sb-preset-btn').forEach(b => {
+    b.addEventListener('click', () => { sbVolt = parseFloat(b.dataset.presetV); sbRes = parseFloat(b.dataset.presetR); updateSandboxBody(); });
+  });
+  root.querySelectorAll('.sp-mode-btn').forEach(b => {
+    b.addEventListener('click', () => { spMode = b.dataset.spMode; updateSandboxBody(); });
+  });
+  root.querySelector('#sp-r1')?.addEventListener('input', e => { spR1 = Math.max(10, parseFloat(e.target.value) || 1000); updateSandboxBody(); });
+  root.querySelector('#sp-r2')?.addEventListener('input', e => { spR2 = Math.max(10, parseFloat(e.target.value) || 2000); updateSandboxBody(); });
+  root.querySelectorAll('.rc-mode-btn').forEach(b => {
+    b.addEventListener('click', () => { rcSimMode = b.dataset.rcMode; updateSandboxBody(); });
+  });
+  root.querySelector('#rc-sim-r')?.addEventListener('input', e => { rcSimR = Math.max(1, parseFloat(e.target.value) || 10); updateSandboxBody(); });
+  root.querySelector('#rc-sim-c')?.addEventListener('input', e => { rcSimC = Math.max(1, parseFloat(e.target.value) || 100); updateSandboxBody(); });
+  // PWM + MOSFET + Flyback events
+  root.querySelector('#pwm-duty-in')?.addEventListener('input', e => { pwmDuty = Number(e.target.value); updateSandboxBody(); });
+  root.querySelector('#btn-pwm-flyback')?.addEventListener('click', () => { pwmFlyback = !pwmFlyback; updateSandboxBody(); });
+  root.querySelector('#btn-pwm-mos')?.addEventListener('click', () => { pwmMosType = pwmMosType === 'logic' ? 'standard' : 'logic'; updateSandboxBody(); });
+  // Pull-up & Divider Loading events
+  root.querySelector('#btn-dp-pullup')?.addEventListener('click', () => { dpHasPullup = !dpHasPullup; updateSandboxBody(); });
+  root.querySelector('#btn-dp-press')?.addEventListener('click', () => { dpBtnPressed = !dpBtnPressed; updateSandboxBody(); });
+  root.querySelector('#dp-r1')?.addEventListener('input', e => { dpR1K = Math.max(1, parseFloat(e.target.value) || 33); updateSandboxBody(); });
+  root.querySelector('#dp-r2')?.addEventListener('input', e => { dpR2K = Math.max(1, parseFloat(e.target.value) || 10); updateSandboxBody(); });
+  root.querySelector('#dp-rl')?.addEventListener('input', e => { dpRLoadK = Math.max(1, parseFloat(e.target.value) || 1000); updateSandboxBody(); });
+  root.querySelectorAll('.dp-preset-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      if (b.dataset.dpPreset === 'bad') { dpR1K = 300; dpR2K = 100; dpRLoadK = 100; }
+      else { dpR1K = 33; dpR2K = 10; dpRLoadK = 1000; }
+      updateSandboxBody();
+    });
+  });
+  // V6: RC Filter & Bode Plot events
+  root.querySelectorAll('.bode-mode-btn').forEach(b => {
+    b.addEventListener('click', () => { bodeMode = b.dataset.bodeMode; updateSandboxBody(); });
+  });
+  root.querySelector('#bode-r-in')?.addEventListener('input', e => { bodeR = Math.max(10, parseFloat(e.target.value) || 1000); updateSandboxBody(); });
+  root.querySelector('#bode-c-in')?.addEventListener('input', e => { bodeCNf = Math.max(0.1, parseFloat(e.target.value) || 100); updateSandboxBody(); });
+  root.querySelector('#bode-ftest-slider')?.addEventListener('input', e => {
+    bodeFTest = Math.round(Math.pow(10, parseFloat(e.target.value) || 3));
+    updateSandboxBody();
+  });
+  root.querySelectorAll('.bode-preset-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      const p = b.dataset.bodePreset;
+      if (p === 'adc') { bodeMode = 'lowpass'; bodeR = 1000; bodeCNf = 100; bodeFTest = 50000; }
+      else if (p === 'pwm') { bodeMode = 'lowpass'; bodeR = 10000; bodeCNf = 100; bodeFTest = 10000; }
+      else if (p === 'audio') { bodeMode = 'highpass'; bodeR = 10000; bodeCNf = 1000; bodeFTest = 1000; }
+      updateSandboxBody();
+    });
+  });
+
+  root.querySelectorAll('.res-band-sel').forEach(sel => {
+    sel.addEventListener('change', e => { colorBand[sel.dataset.band] = e.target.value; updateSandboxBody(); });
+  });
+  root.querySelector('#dec-smd-in')?.addEventListener('input', e => {
+    smdCodeInput = e.target.value;
+    const smdRes = decodeSmdResistor(smdCodeInput);
+    const out = document.getElementById('dec-smd-out');
+    if (out) out.innerHTML = smdRes.valid ? `<strong class="text-emerald-400">${formatOhm(smdRes.ohms)}</strong><div class="text-slate-400 mt-0.5">${escapeHtml(smdRes.explain)}</div>` : `<span class="text-rose-400">${escapeHtml(smdRes.error)}</span>`;
+  });
+  root.querySelector('#dec-cap-in')?.addEventListener('input', e => {
+    capCodeInput = e.target.value;
+    const capRes = decodeCapCode(capCodeInput);
+    const out = document.getElementById('dec-cap-out');
+    if (out) out.innerHTML = capRes.valid ? `<strong class="text-sky-400">${capRes.nf >= 1000 ? capRes.uf.toFixed(2) + ' µF' : capRes.nf + ' nF'} (${capRes.uf} µF)</strong><div class="text-slate-400 mt-0.5">${escapeHtml(capRes.explain)}</div>` : `<span class="text-rose-400">${escapeHtml(capRes.error)}</span>`;
+  });
+  root.querySelectorAll('.u-grp-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      unitGroup = b.dataset.ug;
+      unitFrom = unitGroup === 'cap' ? 'nF' : unitGroup === 'curr' ? 'mA' : 'kOhm';
+      updateSandboxBody();
+    });
+  });
+  root.querySelector('#u-val-in')?.addEventListener('input', e => { unitVal = parseFloat(e.target.value) || 0; updateSandboxBody(); });
+  root.querySelector('#u-from-sel')?.addEventListener('change', e => { unitFrom = e.target.value; updateSandboxBody(); });
+  root.querySelectorAll('.bb-col-g').forEach(g => {
+    g.addEventListener('click', () => { bbSelectedCol = Number(g.dataset.bbCol); updateSandboxBody(); });
+  });
+
+}
+
 function updateSandboxBody() {
   const wrap = document.getElementById('sandbox-body');
   if (!wrap) return;
   wrap.innerHTML = renderActiveSandboxTab();
-  bindStudioEvents();
+  bindSandboxBodyEvents(wrap);
 }
 
 
@@ -945,7 +951,7 @@ function renderTheoryTabContent() {
         activeGlossaryCat = btn.dataset.gcat;
         container.querySelectorAll('.glossary-cat-btn').forEach(b => {
           const act = b.dataset.gcat === activeGlossaryCat;
-          b.className = `glossary-cat-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${act ? 'bg-sky-500/20 text-sky-300 border-cad-border' : 'bg-cad-bg text-slate-300 border-cad-border hover:text-white'}`;
+          b.className = `glossary-cat-btn min-h-[36px] px-3 py-1.5.5 rounded-lg text-xs font-semibold border transition ${act ? 'bg-sky-500/20 text-sky-300 border-cad-border' : 'bg-cad-bg text-slate-300 border-cad-border hover:text-white'}`;
         });
         renderGlossaryGrid();
       });
@@ -974,5 +980,5 @@ function renderGlossaryGrid() {
     return catOk && qOk;
   });
   grid.innerHTML = filtered.length ? filtered.map(item => `
-    <div class="p-3.5 rounded-xl bg-cad-bg border border-cad-border hover:border-cad-border transition space-y-1"> <div class="flex items-center justify-between gap-2"><span class="font-mono font-bold text-xs sm:text-sm text-amber-400">${escapeHtml(item.term)}</span><span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cad-panel border border-cad-border text-slate-400">${escapeHtml(item.cat.toUpperCase())}</span></div> <div class="text-xs font-semibold text-sky-300">${escapeHtml(item.short)}</div> <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(item.desc)}</p> </div> `).join('') : `<div class="col-span-full py-8 text-center text-sm text-slate-400">Không tìm thấy thuật ngữ phù hợp với "${escapeHtml(glossaryQuery)}".</div>`;
+    <div class="p-3.5 rounded-xl bg-cad-bg border border-cad-border hover:border-sky-400 transition space-y-1"> <div class="flex items-center justify-between gap-2"><span class="font-mono font-bold text-xs sm:text-sm text-amber-400">${escapeHtml(item.term)}</span><span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cad-panel border border-cad-border text-slate-400">${escapeHtml(item.cat.toUpperCase())}</span></div> <div class="text-xs font-semibold text-sky-300">${escapeHtml(item.short)}</div> <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(item.desc)}</p> </div> `).join('') : `<div class="col-span-full py-8 text-center text-sm text-slate-400">Không tìm thấy thuật ngữ phù hợp với "${escapeHtml(glossaryQuery)}".</div>`;
 }

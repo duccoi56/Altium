@@ -1,44 +1,95 @@
-// Phase 3 & v11.0 Step 2: Manufacturing Output Engine
+// Phase 3 & v16.1: Manufacturing Output Engine
 // JLCPCB BOM CSV, Pick-and-Place CPL CSV, Full 7-Layer RS-274X Gerber + Excellon Drill & Single-File ZIP Packager
 
 import { BOARD_RECT, PX_TO_MM, getPadWorldPos } from './cad_geometry.js';
 
 const PACKAGE_META = {
-  mcu:      { footprint: 'LQFP-48_7x7mm',     lcsc: 'C8734',    heightMm: 1.6 },
-  ic:       { footprint: 'SOIC-8_3.9x4.9mm',  lcsc: 'C9865',    heightMm: 1.75 },
-  ldo:      { footprint: 'SOT-223-3',         lcsc: 'C6186',    heightMm: 1.8 },
-  inductor: { footprint: 'IND_SMD_6x6mm',     lcsc: 'C167220',  heightMm: 4.5 },
-  usb:      { footprint: 'USB-C-SMD-16P',     lcsc: 'C2765186', heightMm: 3.2 },
-  conn:     { footprint: 'HDR_1x2_2.54mm',    lcsc: 'C492401',  heightMm: 6.0 },
-  xtal:     { footprint: 'HC-49S_SMD',        lcsc: 'C115962',  heightMm: 1.2 },
-  led:      { footprint: 'LED_0603',          lcsc: 'C2286',    heightMm: 0.8 },
-  cap:      { footprint: 'C_0603',            lcsc: 'C14663',   heightMm: 0.55 },
-  res:      { footprint: 'R_0603',            lcsc: 'C22775',   heightMm: 0.55 },
-  tvs:      { footprint: 'SOD-323',           lcsc: 'C113031',  heightMm: 1.1 },
-  ant:      { footprint: 'PCB_ANT_2.4GHz',    lcsc: 'N/A',      heightMm: 0.05 }
+  mcu:      { footprint: 'LQFP-48_7x7mm',       lcsc: 'C8734',    heightMm: 1.6 },
+  esp32:    { footprint: 'ESP32-WROOM-32E',     lcsc: 'C701342',  heightMm: 3.2 },
+  buck:     { footprint: 'SOIC-8-EP_3.9x4.9mm', lcsc: 'C26588',   heightMm: 1.75 },
+  rs485:    { footprint: 'SOIC-8_3.9x4.9mm',    lcsc: 'C19738',   heightMm: 1.75 },
+  ic:       { footprint: 'SOIC-8_3.9x4.9mm',    lcsc: 'C9865',    heightMm: 1.75 },
+  ldo:      { footprint: 'SOT-223-3',           lcsc: 'C6186',    heightMm: 1.8 },
+  inductor: { footprint: 'IND_SMD_6x6mm',       lcsc: 'C167220',  heightMm: 4.5 },
+  usb:      { footprint: 'USB-C-SMD-16P',       lcsc: 'C2765186', heightMm: 3.2 },
+  conn:     { footprint: 'HDR_1x2_2.54mm',      lcsc: 'C492401',  heightMm: 6.0 },
+  xtal:     { footprint: 'HC-49S_SMD',          lcsc: 'C115962',  heightMm: 1.2 },
+  led:      { footprint: 'LED_0603',            lcsc: 'C2286',    heightMm: 0.8 },
+  cap:      { footprint: 'C_0603',              lcsc: 'TBD',      heightMm: 0.55 },
+  res:      { footprint: 'R_0603',              lcsc: 'TBD',      heightMm: 0.55 },
+  tvs:      { footprint: 'SOD-323',             lcsc: 'C113031',  heightMm: 1.1 },
+  sm712:    { footprint: 'SOT-23-3',            lcsc: 'C85364',   heightMm: 1.1 },
+  ant:      { footprint: 'PCB_ANT_2.4GHz',      lcsc: 'N/A',      heightMm: 0.05 }
 };
+
+// Real JLCPCB Basic Parts mapping for common resistor & capacitor values
+function lookupPassiveLcsc(type, rawVal = '') {
+  const s = String(rawVal || '').toLowerCase().replace(/\s+/g, '');
+  if (type === 'res') {
+    if (/^10k/.test(s)) return { footprint: 'R_0603', lcsc: 'C25804', heightMm: 0.55 };
+    if (/^1k(?!\d)/.test(s) || /^1\.0k/.test(s)) return { footprint: 'R_0603', lcsc: 'C21190', heightMm: 0.55 };
+    if (/^4\.7k|^4k7/.test(s)) return { footprint: 'R_0603', lcsc: 'C23162', heightMm: 0.55 };
+    if (/^5\.1k|^5k1/.test(s)) return { footprint: 'R_0603', lcsc: 'C23186', heightMm: 0.55 };
+    if (/^100k/.test(s)) return { footprint: 'R_0603', lcsc: 'C25803', heightMm: 0.55 };
+    if (/^330(?!k|m)/.test(s)) return { footprint: 'R_0603', lcsc: 'C23138', heightMm: 0.55 };
+    if (/^120(?!k|m)/.test(s)) return { footprint: 'R_0603', lcsc: 'C22787', heightMm: 0.55 };
+    if (/^0(r|ω|ohm)?$/.test(s)) return { footprint: 'R_0603', lcsc: 'C21189', heightMm: 0.55 };
+    return PACKAGE_META.res;
+  }
+  if (type === 'cap') {
+    if (/100n|0\.1u|0\.1µ/.test(s)) return { footprint: 'C_0603', lcsc: 'C14663', heightMm: 0.55 };
+    if (/47u|47µ/.test(s)) return { footprint: 'C_1206', lcsc: 'C96123', heightMm: 1.6 };
+    if (/22u|22µ/.test(s)) return { footprint: 'C_0805', lcsc: 'C45783', heightMm: 1.25 };
+    if (/10u|10µ/.test(s)) return { footprint: 'C_0805', lcsc: 'C15850', heightMm: 0.85 };
+    if (/1u|1µ/.test(s)) return { footprint: 'C_0603', lcsc: 'C15849', heightMm: 0.55 };
+    if (/22p/.test(s)) return { footprint: 'C_0603', lcsc: 'C1653', heightMm: 0.55 };
+    if (/18p/.test(s)) return { footprint: 'C_0603', lcsc: 'C1647', heightMm: 0.55 };
+    return PACKAGE_META.cap;
+  }
+  return null;
+}
 
 export function inferComponentMeta(comp) {
   const kind = (comp.kind || comp.type || '').toLowerCase();
   const id = (comp.id || '').toUpperCase();
+  const val = comp.val || comp.name || comp.label || '';
+  const valNorm = String(val).toUpperCase();
+
+  if (kind === 'res' || (!PACKAGE_META[kind] && id.startsWith('R'))) {
+    if (/FB\s*DIV/.test(valNorm)) return { footprint: 'R_0603', lcsc: 'C25804', heightMm: 0.55 };
+    return lookupPassiveLcsc('res', val);
+  }
+  if (kind === 'cap' || (!PACKAGE_META[kind] && id.startsWith('C'))) {
+    return lookupPassiveLcsc('cap', val);
+  }
+  // Specific part/value matching before generic ic/conn/tvs fallback
+  if (id.startsWith('ANT') || /ANT\b|ANTENNA|2\.4G/.test(valNorm) && !/ESP32/.test(valNorm)) return PACKAGE_META.ant;
+  if (/USB-?C/.test(valNorm)) return PACKAGE_META.usb;
+  if (/AMS1117|LDO/.test(valNorm)) return PACKAGE_META.ldo;
+  if (/STM32/.test(valNorm)) return PACKAGE_META.mcu;
+  if (/ESP32/.test(valNorm)) return PACKAGE_META.esp32;
+  if (/BUCK|MP1584/.test(valNorm)) return PACKAGE_META.buck;
+  if (/MAX485/.test(valNorm)) return PACKAGE_META.rs485;
+  if (/SM712/.test(valNorm)) return PACKAGE_META.sm712;
   if (PACKAGE_META[kind]) return PACKAGE_META[kind];
   if (id.startsWith('U')) return PACKAGE_META.mcu;
   if (id.startsWith('J')) return PACKAGE_META.conn;
   if (id.startsWith('L')) return PACKAGE_META.inductor;
   if (id.startsWith('Y')) return PACKAGE_META.xtal;
   if (id.startsWith('D')) return PACKAGE_META.led;
-  if (id.startsWith('C')) return PACKAGE_META.cap;
   if (id.startsWith('ANT')) return PACKAGE_META.ant;
   return PACKAGE_META.res;
 }
 
 function csvCell(val) {
-  const s = String(val ?? '');
+  let s = String(val ?? '');
+  if (/^[=+\-@]/.test(s)) s = `'${s}`;
   if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
   return s;
 }
 
 export function generateBomCsv(components = [], projectTitle = 'AltiumLab_Board') {
+  void projectTitle;
   const groups = new Map();
   for (const c of components) {
     const meta = inferComponentMeta(c);
@@ -50,10 +101,8 @@ export function generateBomCsv(components = [], projectTitle = 'AltiumLab_Board'
     groups.get(key).designators.push(c.id);
   }
 
-  const lines = [
-    `# AltiumLab v12.0 BOM — ${projectTitle}`,
-    'Comment,Designator,Footprint,Quantity,LCSC Part #'
-  ];
+  // Row 1 must be pure CSV column headers for JLCPCB/PCBWay auto-importers
+  const lines = ['Comment,Designator,Footprint,Quantity,LCSC Part #'];
   for (const g of groups.values()) {
     lines.push([
       csvCell(g.comment),
@@ -66,13 +115,26 @@ export function generateBomCsv(components = [], projectTitle = 'AltiumLab_Board'
   return lines.join('\n') + '\n';
 }
 
+const JLCPCB_ROT_OFFSET = {
+  'SOT-23-3': 180,
+  'SOT-223-3': 270,
+  'SOIC-8-EP_3.9x4.9mm': 270,
+  'SOIC-8_3.9x4.9mm': 270,
+  'LQFP-48_7x7mm': 270,
+  'USB-C-SMD-16P': 180
+};
+
 export function generateCplCsv(components = []) {
   const lines = ['Designator,Mid X,Mid Y,Layer,Rotation'];
   for (const c of components) {
+    // Exclude non-pickable PCB copper trace antennas from SMT Pick-and-Place CPL
+    if (c.type === 'ANT' || c.virtual || /PCB_ANT/i.test(String(c.footprint || '')) || /^ANT/i.test(String(c.id || ''))) continue;
+    const meta = inferComponentMeta(c);
     const xMm = ((c.x - BOARD_RECT.x) * PX_TO_MM).toFixed(2);
     const yMm = (((BOARD_RECT.y + BOARD_RECT.h) - c.y) * PX_TO_MM).toFixed(2);
     const layer = c.layer === 'bot' ? 'Bottom' : 'Top';
-    const rot = (((c.rot || 0) % 360) + 360) % 360;
+    const offset = JLCPCB_ROT_OFFSET[meta.footprint] || 0;
+    const rot = ((((c.rot || 0) + offset) % 360) + 360) % 360;
     lines.push(`${csvCell(c.id)},${xMm}mm,${yMm}mm,${layer},${rot}`);
   }
   return lines.join('\n') + '\n';
@@ -85,37 +147,155 @@ function toGerberCoord(px, isY = false) {
   return Math.round(mm * 10000);
 }
 
-function buildCopperGerber(components, traces, vias, layer) {
+function buildCopperGerber(components, traces, vias, layer, gndPourActive = false, keepoutRect = null) {
+  const layerTraces = traces.filter((t) => t.layer === layer && t.points && t.points.length >= 2);
+
+  // Dynamically allocate Gerber apertures matching each trace's actual widthMil
+  const widthMap = new Map();
+  let nextAperture = 10;
+  for (const tr of layerTraces) {
+    const wMil = Math.max(4, Number(tr.widthMil) || 12);
+    const wMmKey = (wMil * 0.0254).toFixed(4);
+    if (!widthMap.has(wMmKey)) {
+      widthMap.set(wMmKey, `D${nextAperture++}`);
+    }
+  }
+  if (widthMap.size === 0) {
+    widthMap.set('0.3048', `D${nextAperture++}`); // Default 12 mil
+  }
+  const padAperture = `D${nextAperture++}`;
+  const viaAperture = `D${nextAperture++}`;
+
   const lines = [
-    'G04 AltiumLab v12.0 RS-274X Gerber Export*',
+    'G04 AltiumLab v16.2 RS-274X Gerber Export (Educational Standard Apertures)*',
     `G04 Layer: ${layer === 'top' ? 'Top Copper (GTL)' : 'Bottom Copper (GBL)'}*`,
     '%MOMM*%',
     '%FSLAX44Y44*%',
-    '%ADD10C,0.3000*%',
-    '%ADD11C,0.6350*%',
-    '%ADD12C,1.2000*%',
-    '%ADD13C,0.7000*%',
-    'G01*'
+    '%LPD*%'
   ];
-  const layerTraces = traces.filter((t) => t.layer === layer && t.points && t.points.length >= 2);
+  for (const [wMmStr, dCode] of widthMap.entries()) {
+    lines.push(`%AD${dCode}C,${wMmStr}*%`);
+  }
+  const clearPadAperture = `D${nextAperture++}`;
+  const clearViaAperture = `D${nextAperture++}`;
+  const clearWidthMap = new Map();
+  const POUR_CLEARANCE_MM = 0.25; // 0.25 mm per-side clearance around non-GND features
+  if (gndPourActive && layer === 'bot') {
+    for (const tr of layerTraces) {
+      if (String(tr.net || '').toUpperCase() === 'GND') continue;
+      const wMmClear = (Math.max(4, Number(tr.widthMil) || 12) * 0.0254 + 2 * POUR_CLEARANCE_MM).toFixed(4);
+      if (!clearWidthMap.has(wMmClear)) clearWidthMap.set(wMmClear, `D${nextAperture++}`);
+    }
+  }
+
+  lines.push(`%AD${padAperture}C,1.2000*%`);
+  lines.push(`%AD${viaAperture}C,0.7000*%`);
+  if (gndPourActive && layer === 'bot') {
+    lines.push(`%AD${clearPadAperture}C,1.7000*%`);
+    lines.push(`%AD${clearViaAperture}C,1.2000*%`);
+    for (const [wMmStr, dCode] of clearWidthMap.entries()) {
+      lines.push(`%AD${dCode}C,${wMmStr}*%`);
+    }
+  }
+  lines.push('G01*');
+
+  // Optional GND Polygon Pour on bottom copper layer (inset 0.5 mm from board edge) with RS-274X %LPC*% antipad/clearance cutouts
+  if (gndPourActive && layer === 'bot') {
+    const insetPx = 0.5 / PX_TO_MM;
+    const x0 = toGerberCoord(BOARD_RECT.x + insetPx);
+    const x1 = toGerberCoord(BOARD_RECT.x + BOARD_RECT.w - insetPx);
+    const y0 = toGerberCoord(BOARD_RECT.y + BOARD_RECT.h - insetPx, true);
+    const y1 = toGerberCoord(BOARD_RECT.y + insetPx, true);
+    lines.push(
+      'G04 Bottom GND Polygon Pour (0.5mm Board Edge Keepout)*',
+      'G36*',
+      `X${x0}Y${y0}D02*`,
+      `X${x1}Y${y0}D01*`,
+      `X${x1}Y${y1}D01*`,
+      `X${x0}Y${y1}D01*`,
+      `X${x0}Y${y0}D01*`,
+      'G37*'
+    );
+
+    const nonGndTraces = layerTraces.filter(tr => String(tr.net || '').toUpperCase() !== 'GND');
+    const nonGndVias = vias.filter(v => String(v.net || '').toUpperCase() !== 'GND');
+    const nonGndBotPads = [];
+    for (const c of components) {
+      const isBotOrTht = (c.layer || 'top') === 'bot' || c.type === 'CONN';
+      if (!isBotOrTht) continue;
+      for (const pad of c.pads || []) {
+        if (String(pad.net || '').toUpperCase() !== 'GND') nonGndBotPads.push(getPadWorldPos(c, pad));
+      }
+    }
+    if (nonGndTraces.length > 0 || nonGndVias.length > 0 || nonGndBotPads.length > 0 || keepoutRect) {
+      lines.push('G04 Clear Polarity Antipad & Trace Clearances (0.25mm per side)*', '%LPC*%');
+      for (const tr of nonGndTraces) {
+        const wMmClear = (Math.max(4, Number(tr.widthMil) || 12) * 0.0254 + 2 * POUR_CLEARANCE_MM).toFixed(4);
+        lines.push(`${clearWidthMap.get(wMmClear)}*`);
+        const p0 = tr.points[0];
+        lines.push(`X${toGerberCoord(p0.x)}Y${toGerberCoord(p0.y, true)}D02*`);
+        for (let i = 1; i < tr.points.length; i++) {
+          lines.push(`X${toGerberCoord(tr.points[i].x)}Y${toGerberCoord(tr.points[i].y, true)}D01*`);
+        }
+      }
+      if (nonGndBotPads.length > 0) {
+        lines.push(`${clearPadAperture}*`);
+        for (const wp of nonGndBotPads) {
+          lines.push(`X${toGerberCoord(wp.x)}Y${toGerberCoord(wp.y, true)}D03*`);
+        }
+      }
+      if (nonGndVias.length > 0) {
+        lines.push(`${clearViaAperture}*`);
+        for (const v of nonGndVias) {
+          lines.push(`X${toGerberCoord(v.x)}Y${toGerberCoord(v.y, true)}D03*`);
+        }
+      }
+      if (keepoutRect && keepoutRect.w > 0 && keepoutRect.h > 0) {
+        const kx0 = toGerberCoord(keepoutRect.x);
+        const kx1 = toGerberCoord(keepoutRect.x + keepoutRect.w);
+        const ky0 = toGerberCoord(keepoutRect.y + keepoutRect.h, true);
+        const ky1 = toGerberCoord(keepoutRect.y, true);
+        lines.push(
+          'G04 RF Keepout Copper Void*',
+          'G36*',
+          `X${kx0}Y${ky0}D02*`,
+          `X${kx1}Y${ky0}D01*`,
+          `X${kx1}Y${ky1}D01*`,
+          `X${kx0}Y${ky1}D01*`,
+          `X${kx0}Y${ky0}D01*`,
+          'G37*'
+        );
+      }
+      lines.push('%LPD*%');
+    }
+  }
+
   for (const tr of layerTraces) {
-    lines.push((tr.widthMil || 12) >= 20 ? 'D11*' : 'D10*');
+    const wMil = Math.max(4, Number(tr.widthMil) || 12);
+    const dCode = widthMap.get((wMil * 0.0254).toFixed(4));
+    lines.push(`${dCode}*`);
     const p0 = tr.points[0];
     lines.push(`X${toGerberCoord(p0.x)}Y${toGerberCoord(p0.y, true)}D02*`);
     for (let i = 1; i < tr.points.length; i++) {
       lines.push(`X${toGerberCoord(tr.points[i].x)}Y${toGerberCoord(tr.points[i].y, true)}D01*`);
     }
   }
-  lines.push('D12*');
+  const layerPads = [];
   for (const c of components) {
-    if ((c.layer || 'top') !== layer) continue;
+    const isTht = c.type === 'CONN';
+    if (!isTht && (c.layer || 'top') !== layer) continue;
     for (const pad of c.pads || []) {
-      const wp = getPadWorldPos(c, pad);
-      lines.push(`X${toGerberCoord(wp.x)}Y${toGerberCoord(wp.y, true)}D03*`);
+      layerPads.push({ wp: getPadWorldPos(c, pad), isSmd: !isTht && c.type !== 'ANT' });
+    }
+  }
+  if (layerPads.length > 0) {
+    lines.push(`${padAperture}*`);
+    for (const p of layerPads) {
+      lines.push(`X${toGerberCoord(p.wp.x)}Y${toGerberCoord(p.wp.y, true)}D03*`);
     }
   }
   if (vias.length > 0) {
-    lines.push('D13*');
+    lines.push(`${viaAperture}*`);
     for (const v of vias) {
       lines.push(`X${toGerberCoord(v.x)}Y${toGerberCoord(v.y, true)}D03*`);
     }
@@ -126,11 +306,13 @@ function buildCopperGerber(components, traces, vias, layer) {
 
 function buildSolderMaskGerber(components, layer) {
   const lines = [
-    'G04 AltiumLab v12.0 Solder Mask Opening*',
+    'G04 AltiumLab v16.2 Solder Mask Opening*',
     `G04 Layer: ${layer === 'top' ? 'Top Solder Mask (GTS)' : 'Bottom Solder Mask (GBS)'}*`,
     '%MOMM*%',
     '%FSLAX44Y44*%',
+    '%LPD*%',
     '%ADD10C,1.3500*%', // Pad + 0.075mm mask expansion per side
+    'G01*',
     'D10*'
   ];
   for (const c of components) {
@@ -150,9 +332,10 @@ function buildOutlineGerber() {
   const x1 = toGerberCoord(BOARD_RECT.x + BOARD_RECT.w);
   const y1 = toGerberCoord(BOARD_RECT.y, true);
   return [
-    'G04 AltiumLab v12.0 Board Outline (Edge.Cuts / GKO)*',
+    'G04 AltiumLab v16.2 Board Outline (Edge.Cuts / GKO)*',
     '%MOMM*%',
     '%FSLAX44Y44*%',
+    '%LPD*%',
     '%ADD10C,0.1500*%',
     'G01*',
     'D10*',
@@ -167,9 +350,10 @@ function buildOutlineGerber() {
 
 function buildSilkscreenGerber(components) {
   const lines = [
-    'G04 AltiumLab v12.0 Top Silkscreen (GTO)*',
+    'G04 AltiumLab v16.2 Top Silkscreen (GTO)*',
     '%MOMM*%',
     '%FSLAX44Y44*%',
+    '%LPD*%',
     '%ADD10C,0.1500*%',
     'G01*',
     'D10*'
@@ -178,18 +362,32 @@ function buildSilkscreenGerber(components) {
     if ((c.layer || 'top') !== 'top') continue;
     const hw = (c.w || 34) / 2;
     const hh = (c.h || 20) / 2;
-    const x0 = toGerberCoord(c.x - hw);
-    const x1 = toGerberCoord(c.x + hw);
-    const y0 = toGerberCoord(c.y + hh, true);
-    const y1 = toGerberCoord(c.y - hh, true);
-    lines.push(`X${x0}Y${y0}D02*`, `X${x1}Y${y0}D01*`, `X${x1}Y${y1}D01*`, `X${x0}Y${y1}D01*`, `X${x0}Y${y0}D01*`);
+    const rad = ((c.rot || 0) * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const corners = [
+      { dx: -hw, dy: hh },
+      { dx: hw, dy: hh },
+      { dx: hw, dy: -hh },
+      { dx: -hw, dy: -hh }
+    ].map(({ dx, dy }) => ({
+      x: toGerberCoord(c.x + dx * cos - dy * sin),
+      y: toGerberCoord(c.y + dx * sin + dy * cos, true)
+    }));
+    lines.push(
+      `X${corners[0].x}Y${corners[0].y}D02*`,
+      `X${corners[1].x}Y${corners[1].y}D01*`,
+      `X${corners[2].x}Y${corners[2].y}D01*`,
+      `X${corners[3].x}Y${corners[3].y}D01*`,
+      `X${corners[0].x}Y${corners[0].y}D01*`
+    );
   }
   lines.push('M02*');
   return lines.join('\n') + '\n';
 }
 
 function buildDrillExcellon(vias) {
-  const lines = ['M48', 'METRIC,TZ', 'T01C0.300', '%', 'T01'];
+  const lines = ['M48', ';FILE_FORMAT=3:3', 'METRIC,TZ,000.000', 'T01C0.300', '%', 'T01'];
   for (const v of vias) {
     const xMm = ((v.x - BOARD_RECT.x) * PX_TO_MM).toFixed(3);
     const yMm = (((BOARD_RECT.y + BOARD_RECT.h) - v.y) * PX_TO_MM).toFixed(3);
@@ -199,9 +397,11 @@ function buildDrillExcellon(vias) {
   return lines.join('\n') + '\n';
 }
 
-export function generateGerberBundle(components = [], traces = [], vias = [], layer = 'top') {
-  const top = buildCopperGerber(components, traces, vias, 'top');
-  const bot = buildCopperGerber(components, traces, vias, 'bot');
+export function generateGerberBundle(components = [], traces = [], vias = [], layer = 'top', options = {}) {
+  const gndPourActive = Boolean(options?.gndPourActive);
+  const keepoutRect = options?.keepoutRect || null;
+  const top = buildCopperGerber(components, traces, vias, 'top', gndPourActive, keepoutRect);
+  const bot = buildCopperGerber(components, traces, vias, 'bot', gndPourActive, keepoutRect);
   const drill = buildDrillExcellon(vias);
   return {
     gerber: layer === 'bot' ? bot.text : top.text,
@@ -220,7 +420,8 @@ export function generateGerberBundle(components = [], traces = [], vias = [], la
       totalTracesCount: top.tracesCount + bot.tracesCount,
       viasCount: vias.length,
       componentsCount: components.length,
-      layerCount: 7
+      layerCount: 7,
+      gndPourActive
     }
   };
 }
@@ -320,8 +521,8 @@ export function createZipUint8Array(fileEntries) {
   return out;
 }
 
-export function generateGerberZip(components = [], traces = [], vias = [], prefix = 'AltiumLab') {
-  const bundle = generateGerberBundle(components, traces, vias, 'top');
+export function generateGerberZip(components = [], traces = [], vias = [], prefix = 'AltiumLab', options = {}) {
+  const bundle = generateGerberBundle(components, traces, vias, 'top', options);
   const files = [
     { name: `${prefix}-TopCopper.gtl`, content: bundle.layers.gtl },
     { name: `${prefix}-BottomCopper.gbl`, content: bundle.layers.gbl },

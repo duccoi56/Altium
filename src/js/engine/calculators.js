@@ -85,11 +85,12 @@ export function computeRcFilter({ rK, cNf }) {
 
 // IPC-2221A Trace Width + Temperature-Compensated Copper Resistivity
 export function computeIpc2221({ I, dT, oz, layer, lengthMm, tAmb }) {
-  const curI = Math.max(0.01, Number(I) || 0.1);
-  const curDt = Math.max(1, Number(dT) || 10);
-  const curOz = Math.max(0.5, Number(oz) || 1);
-  const curLenMm = Math.max(1, Number(lengthMm) || 50);
-  const curTamb = isFinite(Number(tAmb)) ? Number(tAmb) : 25;
+  const nI = Number(I), nDt = Number(dT), nOz = Number(oz), nLen = Number(lengthMm);
+  const curI = Math.max(0.01, Number.isFinite(nI) ? nI : 0.1);
+  const curDt = Math.max(1, Number.isFinite(nDt) ? nDt : 10);
+  const curOz = Math.max(0.5, Number.isFinite(nOz) ? nOz : 1);
+  const curLenMm = Math.max(1, Number.isFinite(nLen) ? nLen : 50);
+  const curTamb = (tAmb !== '' && tAmb !== null && tAmb !== undefined && Number.isFinite(Number(tAmb))) ? Number(tAmb) : 25;
 
   const k = layer === 'internal' ? 0.024 : 0.048;
   const areaMil2 = Math.pow(curI / (k * Math.pow(curDt, 0.44)), 1 / 0.725);
@@ -107,22 +108,26 @@ export function computeIpc2221({ I, dT, oz, layer, lengthMm, tAmb }) {
   const powerLossW = curI * curI * resistanceOhm;
 
   return { areaMil2, widthMil, widthMm, tOp, resistanceOhm, vDrop, powerLossW, lengthMm: curLenMm,
-    ipc2152Note: 'Lưu ý IPC-2152: Nếu có mặt phẳng đồng GND liền kề bên dưới, nhiệt tản tốt hơn 25–40% so với ước tính bảo thủ của IPC-2221.'
+    ipc2152Note: 'Lưu ý IPC-2152: Với bo 4+ lớp có mặt phẳng đồng GND liền kề, chuẩn IPC-2152 thường cho phép thu hẹp đường mạch khoảng 15–30% so với ước tính bảo thủ của IPC-2221.'
   };
 }
 
 // Plated Through-Hole Via Current Capacity & Barrel Resistance
 export function computeViaCurrent({ drillMm, platingUm, dT, boardThickMm = 1.6, tAmb = 25 }) {
-  const d = Math.max(0.1, Number(drillMm) || 0.3);
-  const tMm = Math.max(0.01, (Number(platingUm) || 25) / 1000);
-  const curDt = Math.max(1, Number(dT) || 10);
+  const nD = Number(drillMm), nP = Number(platingUm), nDt = Number(dT), nTh = Number(boardThickMm);
+  const nTa = (tAmb !== '' && tAmb !== null && tAmb !== undefined) ? Number(tAmb) : 25;
+  const d = Math.max(0.1, Number.isFinite(nD) && nD > 0 ? nD : 0.3);
+  const tMm = Math.max(0.01, (Number.isFinite(nP) && nP > 0 ? nP : 25) / 1000);
+  const curDt = Math.max(1, Number.isFinite(nDt) && nDt > 0 ? nDt : 10);
+  const thickMm = Math.max(0.2, Number.isFinite(nTh) && nTh > 0 ? nTh : 1.6);
+  const curTamb = Number.isFinite(nTa) ? Math.max(-40, Math.min(125, nTa)) : 25;
   const areaMm2 = Math.PI * tMm * (d + tMm);
   const areaMil2 = areaMm2 / (0.0254 * 0.0254);
   const maxAmp = 0.048 * Math.pow(curDt, 0.44) * Math.pow(areaMil2, 0.725);
-  const tOp = tAmb + curDt;
+  const tOp = curTamb + curDt;
   const rhoCu = 1.724e-8 * (1 + 0.00393 * (tOp - 20));
-  const resistanceOhm = (rhoCu * (boardThickMm / 1000)) / (areaMm2 * 1e-6);
-  return { areaMil2, maxAmp, resistanceOhm };
+  const resistanceOhm = (rhoCu * (thickMm / 1000)) / (areaMm2 * 1e-6);
+  return { areaMil2, maxAmp, resistanceOhm, tOp, boardThickMm: thickMm };
 }
 
 // Thermal Junction Temperature Calculator (LDO & MOSFET)
@@ -134,15 +139,20 @@ export function computeThermal({ mode = 'ldo', vin = 12, vout = 3.3, iLoad = 0.5
 
   let pLossW = 0;
   let efficiencyPct = 100;
+  let ldoWarning = null;
   if (mode === 'ldo') {
     const vIn = Math.max(0, Number(vin) || 0);
     const vOut = Math.max(0, Number(vout) || 0);
+    if (vIn < vOut) {
+      ldoWarning = 'LDO là mạch hạ áp tuyến tính, không thể nâng áp (V_in phải lớn hơn V_out + V_dropout).';
+    }
     const vDrop = Math.max(0, vIn - vOut);
     pLossW = vDrop * i;
-    efficiencyPct = vIn > 0 ? Math.min(100, (vOut / vIn) * 100) : 0;
+    efficiencyPct = (vIn > 0 && vIn >= vOut) ? Math.min(100, (vOut / vIn) * 100) : 0;
   } else {
     const rOhm = Math.max(0.0001, (Number(rdsOnMohm) || 30) / 1000);
-    const d = Math.max(0, Math.min(100, Number(duty) || 100)) / 100;
+    const rawDuty = Number(duty);
+    const d = Math.max(0, Math.min(100, Number.isFinite(rawDuty) ? rawDuty : 100)) / 100;
     // Conduction loss I^2 * R_DS(on) * D (with ~1.35x hot R_DS(on) derating factor noted separately)
     pLossW = i * i * rOhm * d;
     efficiencyPct = 100;
@@ -155,7 +165,7 @@ export function computeThermal({ mode = 'ldo', vin = 12, vout = 3.3, iLoad = 0.5
   if (tJ >= tjLimit) status = 'danger';
   else if (tJ >= tjLimit - 25) status = 'warn';
 
-  return { pLossW, deltaT, tJ, efficiencyPct, maxSafePowerW, status, tJMax: tjLimit };
+  return { pLossW, deltaT, tJ, efficiencyPct, maxSafePowerW, status: ldoWarning ? 'warn' : status, tJMax: tjLimit, warning: ldoWarning };
 }
 
 // Op-Amp Gain & E24 Feedback Resistor Designer
@@ -167,9 +177,15 @@ export function computeOpAmp({ topo = 'noninv', targetGain = 10, r1K = 10, vInMv
   let r2CalcOhm = 0;
   let actualGain = 1;
   let r2StdOhm = 0;
+  let warning = null;
+  let refGain = gReq;
 
   if (topo === 'noninv') {
+    if (gReq < 1) {
+      warning = 'Mạch Op-Amp không đảo luôn có độ lợi tối thiểu G = 1 + R2/R1 ≥ 1; đã giới hạn về G ≈ 1.01.';
+    }
     const effG = Math.max(1.01, gReq);
+    refGain = effG;
     r2CalcOhm = r1Ohm * (effG - 1);
     r2StdOhm = nearestE24Resistor(r2CalcOhm, 'nearest');
     actualGain = 1 + r2StdOhm / r1Ohm;
@@ -184,9 +200,9 @@ export function computeOpAmp({ topo = 'noninv', targetGain = 10, r1K = 10, vInMv
     actualGain = r2StdOhm / r1Ohm;
   }
 
-  const errPct = ((Math.abs(actualGain) - gReq) / gReq) * 100;
+  const errPct = ((Math.abs(actualGain) - refGain) / refGain) * 100;
   const vOutV = (vIn / 1000) * actualGain;
-  return { topo, r1Ohm, r2CalcOhm, r2StdOhm, actualGain, errPct, vOutV };
+  return { topo, r1Ohm, r2CalcOhm, r2StdOhm, actualGain, errPct, vOutV, warning };
 }
 
 // Synchronous Buck Converter Preliminary Design Calculator
@@ -196,26 +212,50 @@ export function computeBuckConverter({ vin = 12, vout = 5, iOut = 2, fSwKhz = 50
   const iLoad = Math.max(0.05, Number(iOut) || 1);
   const fHz = Math.max(50, Number(fSwKhz) || 500) * 1000;
   const rRatio = Math.max(0.1, Math.min(0.6, Number(rippleRatio) || 0.3));
-  const vref = Math.max(0.2, Math.min(vOut - 0.05, Number(vRef) || 0.8));
+  const rawVref = Number(vRef);
+  const vrefInput = Number.isFinite(rawVref) ? rawVref : 0.8;
+  if (vrefInput <= 0 || vrefInput >= vOut) {
+    return { valid: false, error: 'Điện áp tham chiếu V_ref của IC phải dương (> 0V) và nhỏ hơn V_out mục tiêu!' };
+  }
+  const vref = Math.max(0.2, vrefInput);
 
-  if (vIn <= vOut + 0.3) {
+  if (vIn < vOut + 0.5) {
     return { valid: false, error: 'Với mạch Buck hạ áp, V_in phải lớn hơn V_out tối thiểu ~0.5V!' };
   }
 
-  const duty = vOut / vIn;
+  const dutyCcm = vOut / vIn;
   const deltaIL = iLoad * rRatio;
   // L = Vout * (1 - D) / (f_sw * deltaI_L)
-  const lMinH = (vOut * (1 - duty)) / (fHz * deltaIL);
+  const lMinH = (vOut * (1 - dutyCcm)) / (fHz * deltaIL);
   const lMinUh = lMinH * 1e6;
   const stdInductors = [1, 1.5, 2.2, 3.3, 4.7, 6.8, 10, 15, 22, 33, 47, 68, 100, 150, 220];
   const lStdUh = (lFixedUh && Number(lFixedUh) > 0) ? Number(lFixedUh) : (stdInductors.find(v => v >= lMinUh) || Math.ceil(lMinUh));
-  const actualDeltaIL = (vOut * (1 - duty)) / (fHz * (lStdUh * 1e-6));
-  const iPeak = iLoad + actualDeltaIL / 2;
+  const lStdH = lStdUh * 1e-6;
+  const ccmDeltaIL = (vOut * (1 - dutyCcm)) / (fHz * lStdH);
+
+  const iCrit = ccmDeltaIL / 2;
+  const mode = iLoad < iCrit ? 'DCM' : 'CCM';
+  const dcmWarning = mode === 'DCM'
+    ? `Tải nhẹ (I_out = ${iLoad.toFixed(2)}A < I_crit = ${iCrit.toFixed(2)}A): mạch rơi vào chế độ dòng gián đoạn (DCM), nên tăng cuộn cảm L hoặc kiểm tra chế độ PFM của IC.`
+    : null;
+
+  let duty = dutyCcm;
+  let actualDeltaIL = ccmDeltaIL;
+  let iPeak = iLoad + ccmDeltaIL / 2;
+
+  if (mode === 'DCM') {
+    // Exact DCM physics: I_peak = sqrt(2 * I_out * (Vin - Vout) * Vout / (L * f_sw * Vin))
+    iPeak = Math.sqrt((2 * iLoad * (vIn - vOut) * vOut) / (lStdH * fHz * vIn));
+    duty = Math.min(dutyCcm, (iPeak * lStdH * fHz) / (vIn - vOut));
+    actualDeltaIL = iPeak;
+  }
   const iSatRec = iPeak * 1.3; // 30% saturation margin
 
-  // Minimum output capacitance for ~1% output voltage ripple (ceramic dominated: deltaV = deltaIL / (8 * f * Cout))
+  // Minimum output capacitance for ~1% output voltage ripple
   const targetRippleV = Math.max(0.01, vOut * 0.01);
-  const cOutMinUf = (actualDeltaIL / (8 * fHz * targetRippleV)) * 1e6;
+  const cOutMinUf = mode === 'DCM'
+    ? ((iLoad * Math.pow(Math.max(0, iPeak - iLoad), 2)) / (Math.max(1e-9, iPeak * iPeak) * fHz * targetRippleV)) * 1e6
+    : (actualDeltaIL / (8 * fHz * targetRippleV)) * 1e6;
 
   // Feedback divider using R_fb2 = 10 kOhm
   const rFb2Ohm = 10000;
@@ -223,14 +263,14 @@ export function computeBuckConverter({ vin = 12, vout = 5, iOut = 2, fSwKhz = 50
   const rFb1StdOhm = nearestE24Resistor(rFb1CalcOhm, 'nearest');
   const vOutActual = vref * (1 + rFb1StdOhm / rFb2Ohm);
 
-  const iCrit = actualDeltaIL / 2;
-  const mode = iLoad < iCrit ? 'DCM' : 'CCM';
-  const dcmWarning = mode === 'DCM'
-    ? `Tải nhẹ (I_out = ${iLoad.toFixed(2)}A < I_crit = ${iCrit.toFixed(2)}A): mạch rơi vào chế độ dòng gián đoạn (DCM), nên tăng cuộn cảm L hoặc kiểm tra chế độ PFM của IC.`
-    : null;
-  const esrOhm = Math.max(0, Number(esrMohm) || 0) / 1000;
-  const cOutUsedF = Math.max(cOutMinUf, 10) * 1e-6;
-  const vRippleCapMv = (actualDeltaIL / (8 * fHz * cOutUsedF)) * 1000;
+  const rawEsr = Number(esrMohm);
+  const esrValMohm = Math.max(0, Number.isFinite(rawEsr) ? rawEsr : 0);
+  const esrOhm = esrValMohm / 1000;
+  const cOutUsedUf = Math.max(cOutMinUf, 10);
+  const cOutUsedF = cOutUsedUf * 1e-6;
+  const vRippleCapMv = mode === 'DCM'
+    ? ((iLoad * Math.pow(Math.max(0, iPeak - iLoad), 2)) / (Math.max(1e-9, iPeak * iPeak) * fHz * cOutUsedF)) * 1000
+    : (actualDeltaIL / (8 * fHz * cOutUsedF)) * 1000;
   const vRippleEsrMv = actualDeltaIL * esrOhm * 1000;
   const vRippleTotalMv = +(vRippleCapMv + vRippleEsrMv).toFixed(2);
 
@@ -246,7 +286,8 @@ export function computeBuckConverter({ vin = 12, vout = 5, iOut = 2, fSwKhz = 50
     mode,
     dcmWarning,
     cOutMinUf,
-    esrMohm: Number(esrMohm) || 0,
+    cOutUsedUf: +cOutUsedUf.toFixed(1),
+    esrMohm: esrValMohm,
     vRippleCapMv: +vRippleCapMv.toFixed(2),
     vRippleEsrMv: +vRippleEsrMv.toFixed(2),
     vRippleTotalMv,
@@ -258,6 +299,11 @@ export function computeBuckConverter({ vin = 12, vout = 5, iOut = 2, fSwKhz = 50
 
 // Microstrip Single-Ended (50 Ohm) & Edge-Coupled Differential (90 Ohm) Solver (Hammerstad-Jensen + IPC-2141)
 export function microstripZ0(wMm, hMm, er, tMm = 0.035) {
+  const safeEr = Math.max(1.001, Number.isFinite(Number(er)) ? Number(er) : 4.6);
+  const safeH = Math.max(0.01, Number.isFinite(Number(hMm)) ? Number(hMm) : 0.21);
+  const safeW = Math.max(0.005, Number.isFinite(Number(wMm)) ? Number(wMm) : 0.35);
+  const safeT = Math.max(0.001, Number.isFinite(Number(tMm)) ? Number(tMm) : 0.035);
+  wMm = safeW; hMm = safeH; er = safeEr; tMm = safeT;
   // Effective width correction for finite copper thickness t
   const u0 = wMm / hMm;
   const dt = (tMm / Math.PI) * Math.log(1 + (4 * Math.E) / ((tMm / hMm) * Math.pow(1 / Math.tanh(Math.sqrt(6.517 * u0)), 2)));
@@ -305,13 +351,20 @@ export function computeMicrostripImpedance({ targetZ0 = 50, targetZdiff = 90, hM
   const zDiffActual = 2 * diffSingleRes.z0 * couplingFactor;
 
   // LPI Solder Mask dielectric loading (er_mask ≈ 3.5, thickness ~20um) lowers Z0 by ~2-4 Ohm
-  const erEffMasked = singleRes.erEff + 0.14 * (3.5 - 1) * Math.min(1, 0.025 / h);
+  const erEffMasked = singleRes.erEff + (3.5 - 1) * (0.115 + 0.10 * Math.min(1, 0.15 / h));
   const z0WithMask = singleRes.z0 * Math.sqrt(singleRes.erEff / erEffMasked);
   const maskDropOhm = +(singleRes.z0 - z0WithMask).toFixed(2);
 
+  const singleErrPct = Math.abs(singleRes.z0 - zTarget) / zTarget * 100;
+  const diffErrPct = Math.abs(zDiffActual - zDiffTarget) / zDiffTarget * 100;
+  const saturated = singleErrPct > 2 || diffErrPct > 2;
+  const warning = saturated
+    ? 'Giá trị Z0 mục tiêu chạm giới hạn chiều rộng đường mạch của stackup hiện tại — hãy tăng chiều dày điện môi H hoặc giảm Z0 mục tiêu.'
+    : null;
   return {
     wSingleMm,
     wSingleMil: wSingleMm / 0.0254,
+    z0Actual: +singleRes.z0.toFixed(2),
     erEff: singleRes.erEff,
     erEffMasked,
     z0WithMask: +z0WithMask.toFixed(2),
@@ -320,7 +373,9 @@ export function computeMicrostripImpedance({ targetZ0 = 50, targetZdiff = 90, hM
     wDiffMil: wDiffMm / 0.0254,
     spacingMm: s,
     spacingMil: s / 0.0254,
-    zDiffActual
+    zDiffActual,
+    saturated,
+    warning
   };
 }
 

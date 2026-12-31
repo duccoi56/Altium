@@ -11,7 +11,7 @@ export const CAPSTONE_FLOW = {
       id: 'cap-step-1',
       num: 'Bước 1',
       title: 'Tính thông số Nguồn & Cỡ dây',
-      detail: 'Tính tổn hao nhiệt LDO/Buck 12V→3.3V (500 mA) và chọn độ rộng dây công suất IPC-2221 ≥ 25 mil ở Tab 4.',
+      detail: 'Tính tổn hao nhiệt LDO/Buck 12V→3.3V (500 mA) và chọn độ rộng dây nguồn (tối thiểu IPC-2221 ~4.6 mil @ ΔT=10°C; khuyến nghị thực tế ≥ 25 mil để giảm sụt áp & nhiệt) ở Tab 4.',
       view: 'calculators',
       sub: 'tab:thermal',
       cta: 'Mở Tab 4 Tính toán'
@@ -46,14 +46,24 @@ export const CAPSTONE_FLOW = {
   ]
 };
 
+// Includes legacy IDs ('dc-1', 'bug-1') for backward compatibility with older saved states
+const CAPSTONE_POWER_CHALLENGES = new Set(['dc-power-12to33', 'dc-adc-div', 'dc-led-12v', 'dc-mlcc-5v', 'dc-worst-case', 'dc-sys-spec', 'dc-1']);
+const CAPSTONE_POWER_SCH_BUGS = new Set(['bug-1', 'sbug-1', 'sbug-2', 'sbug-3', 'sbug-4', 'sbug-6']);
+
 export function getCapstoneFlowStatus(state = {}) {
   const manual = state.capstoneFlowSteps || {};
-  const step1Done = !!manual['cap-step-1'] || Object.values(state.solvedDesignChallenges || {}).some(Boolean);
-  const step2Done = !!manual['cap-step-2'] || Object.values(state.solvedSchBugs || {}).some(Boolean);
+  const solvedDc = state.solvedDesignChallenges || {};
+  const solvedSch = state.solvedSchBugs || {};
+  const step1Done = !!manual['cap-step-1'] ||
+    Object.entries(solvedDc).some(([id, ok]) => !!ok && CAPSTONE_POWER_CHALLENGES.has(id));
+  const step2Done = !!manual['cap-step-2'] ||
+    Object.entries(solvedSch).some(([id, ok]) => !!ok && CAPSTONE_POWER_SCH_BUGS.has(id));
+  const lvl3Score = Number(state.completedLabLevels?.['lvl-3']);
+  const lvl1Score = Number(state.completedLabLevels?.['lvl-1']);
   const step3Done = !!manual['cap-step-3'] ||
-    (state.completedLabLevels?.['lvl-3'] != null) ||
-    (state.completedLabLevels?.['lvl-1'] != null);
-  const step4Done = (step1Done && step2Done && step3Done) || !!manual['cap-step-4'];
+    (Number.isFinite(lvl3Score) && lvl3Score >= 80) ||
+    (Number.isFinite(lvl1Score) && lvl1Score >= 80);
+  const step4Done = step1Done && step2Done && step3Done;
 
   const map = {
     'cap-step-1': step1Done,

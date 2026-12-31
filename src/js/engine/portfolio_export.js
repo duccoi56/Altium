@@ -31,7 +31,8 @@ function buildRadarSvg(axesData = []) {
   const labels = axesData.map((a, i) => {
     const p = ptAt(i, 1.24);
     const anchor = Math.abs(p.x - cx) < 12 ? 'middle' : p.x > cx ? 'start' : 'end';
-    const shortName = String(a.label || '').split(' ')[0].replace(',', '');
+    const shortById = { basics: 'Nền tảng', schematic_ds: 'Sơ đồ/DS', pcb_2l: 'PCB 2L', analog_power: 'Analog', bringup_debug: 'Debug', si_pi_4l: 'SI/PI' };
+    const shortName = shortById[a.id] || String(a.label || '').split(' ')[0].replace(',', '');
     return `<text x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" text-anchor="${anchor}" font-family="monospace" font-size="9" font-weight="700" fill="#1e293b">${escapeHtml(shortName)} ${a.pct || 0}%</text>`;
   }).join('');
 
@@ -142,7 +143,7 @@ export function generatePortfolioHtml({
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <title>AltiumLab v16.0 — Hồ sơ Năng lực Kỹ sư Phần cứng (${escapeHtml(dateStr)})</title>
+  <title>AltiumLab v16.2 — Hồ sơ Năng lực Kỹ sư Phần cứng (${escapeHtml(dateStr)})</title>
   <style>
     @page { size: A4; margin: 14mm; }
     * { box-sizing: border-box; }
@@ -185,7 +186,7 @@ export function generatePortfolioHtml({
 <body>
   <div class="header">
     <div>
-      <div class="brand">AltiumLab Academy v16.0 • Hardware Engineer Portfolio</div>
+      <div class="brand">AltiumLab Academy v16.2 • Hardware Engineer Portfolio</div>
       <h1>Hồ sơ Năng lực Thiết kế Điện tử &amp; PCB</h1>
     </div>
     <div class="badge">${escapeHtml(stats.rankTitle || 'Kỹ sư Phần cứng')}</div>
@@ -221,7 +222,7 @@ export function generatePortfolioHtml({
   ${dbgHtml}
 
   <div class="footer">
-    <span>Xuất ngày: ${escapeHtml(dateStr)} • AltiumLab Academy v16.0 Offline PWA Verified</span>
+    <span>Xuất ngày: ${escapeHtml(dateStr)} • AltiumLab Academy v16.2 Offline PWA Verified</span>
     <span class="no-print"><button onclick="window.print()" style="padding:6px 12px;border-radius:6px;border:1px solid #0284c7;background:#0284c7;color:#fff;font-weight:700;cursor:pointer;">In / Lưu thành PDF (A4)</button></span>
   </div>
 </body>

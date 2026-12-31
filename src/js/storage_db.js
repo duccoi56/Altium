@@ -4,10 +4,14 @@ const DB_NAME = 'altiumlab_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'kv';
 const GIST_CFG_KEY = 'altiumlab_gist_sync_v8';
+const GIST_TOKEN_SESSION_KEY = 'altiumlab_gist_token_session';
 const GIST_FILENAME = 'altiumlab-progress.json';
 
+let cachedDbPromise = null;
+
 function openDb() {
-  return new Promise((resolve, reject) => {
+  if (cachedDbPromise) return cachedDbPromise;
+  cachedDbPromise = new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {
       resolve(null);
       return;
@@ -20,12 +24,19 @@ function openDb() {
           db.createObjectStore(STORE_NAME);
         }
       };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const db = req.result;
+        db.onclose = () => { cachedDbPromise = null; };
+        db.onversionchange = () => { db.close(); cachedDbPromise = null; };
+        resolve(db);
+      };
+      req.onerror = () => { cachedDbPromise = null; reject(req.error); };
     } catch (err) {
+      cachedDbPromise = null;
       reject(err);
     }
   });
+  return cachedDbPromise;
 }
 
 export async function idbSet(key, value) {
@@ -37,6 +48,7 @@ export async function idbSet(key, value) {
       tx.objectStore(STORE_NAME).put(value, key);
       tx.oncomplete = () => resolve(true);
       tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
     });
   } catch {
     return false;
@@ -52,6 +64,7 @@ export async function idbGet(key) {
       const req = tx.objectStore(STORE_NAME).get(key);
       req.onsuccess = () => resolve(req.result ?? null);
       req.onerror = () => resolve(null);
+      tx.onabort = () => resolve(null);
     });
   } catch {
     return null;
@@ -67,6 +80,7 @@ export async function idbDelete(key) {
       tx.objectStore(STORE_NAME).delete(key);
       tx.oncomplete = () => resolve(true);
       tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
     });
   } catch {
     return false;
@@ -87,25 +101,51 @@ export async function requestPersistentStorage() {
 }
 
 export function loadGistConfig() {
+  let gistId = '';
+  let token = '';
   try {
     const raw = localStorage.getItem(GIST_CFG_KEY);
-    if (!raw) return { token: '', gistId: '' };
-    const parsed = JSON.parse(raw);
-    return { token: parsed.token || '', gistId: parsed.gistId || '' };
-  } catch {
-    return { token: '', gistId: '' };
-  }
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      gistId = parsed.gistId || '';
+      // Migrate & scrub any legacy plaintext token from localStorage into sessionStorage
+      if (parsed.token) {
+        token = parsed.token;
+        try { sessionStorage.setItem(GIST_TOKEN_SESSION_KEY, token); } catch { /* ignore */ }
+        localStorage.setItem(GIST_CFG_KEY, JSON.stringify({ gistId }));
+      }
+    }
+  } catch { /* ignore */ }
+  try {
+    const sessToken = sessionStorage.getItem(GIST_TOKEN_SESSION_KEY);
+    if (sessToken) token = sessToken;
+  } catch { /* ignore */ }
+  return { token, gistId };
 }
 
 export function saveGistConfig(cfg) {
+  const cleanToken = (cfg.token || '').trim();
+  const cleanId = (cfg.gistId || '').trim();
   try {
-    localStorage.setItem(GIST_CFG_KEY, JSON.stringify({
-      token: (cfg.token || '').trim(),
-      gistId: (cfg.gistId || '').trim()
-    }));
-  } catch {
-    // ignore quota errors
-  }
+    // Persist only non-sensitive Gist ID in localStorage
+    localStorage.setItem(GIST_CFG_KEY, JSON.stringify({ gistId: cleanId }));
+  } catch { /* ignore */ }
+  try {
+    // Keep GitHub PAT only in sessionStorage (cleared automatically when tab/browser closes)
+    if (cleanToken) sessionStorage.setItem(GIST_TOKEN_SESSION_KEY, cleanToken);
+    else sessionStorage.removeItem(GIST_TOKEN_SESSION_KEY);
+  } catch { /* ignore */ }
+}
+
+export function clearGistToken() {
+  try { sessionStorage.removeItem(GIST_TOKEN_SESSION_KEY); } catch { /* ignore */ }
+  try {
+    const raw = localStorage.getItem(GIST_CFG_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      localStorage.setItem(GIST_CFG_KEY, JSON.stringify({ gistId: parsed.gistId || '' }));
+    }
+  } catch { /* ignore */ }
 }
 
 export async function pushProgressToGist(token, gistId, jsonPayload) {
@@ -119,7 +159,7 @@ export async function pushProgressToGist(token, gistId, jsonPayload) {
   };
 
   const body = JSON.stringify({
-    description: 'AltiumLab Academy — Cloud Progress Backup (v8.0)',
+    description: 'AltiumLab Academy — Cloud Progress Backup (v16.2)',
     public: false,
     files: { [GIST_FILENAME]: { content: jsonPayload } }
   });
@@ -157,11 +197,17 @@ export async function pullProgressFromGist(token, gistId) {
     }
     const data = await resp.json();
     const file = data.files?.[GIST_FILENAME] || Object.values(data.files || {})[0];
-    if (!file || !file.content) {
+    if (!file || (!file.content && !file.raw_url)) {
       return { ok: false, error: 'Gist không chứa tệp tiến độ AltiumLab hợp lệ.' };
     }
+    let content = file.content;
+    if (file.truncated && file.raw_url) {
+      const rawResp = await fetch(file.raw_url);
+      if (!rawResp.ok) return { ok: false, error: 'Không thể tải đầy đủ nội dung Gist lớn hơn 1MB.' };
+      content = await rawResp.text();
+    }
     saveGistConfig({ token: cleanToken, gistId: cleanId });
-    return { ok: true, content: file.content };
+    return { ok: true, content };
   } catch {
     return { ok: false, error: 'Không thể kết nối GitHub (đang ngoại tuyến).' };
   }

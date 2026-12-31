@@ -1,4 +1,4 @@
-// v12.0 Step 1: Technical Vector Diagrams & Visual Defect Atlas (18 Offline Precision CAD SVGs)
+// v12.0 Step 1: Technical Vector Diagrams & Visual Defect Atlas (20 Offline Precision CAD SVGs)
 // Zero external dependencies, crisp at 3x Retina (iPhone Pro Max), Datasheet/CAD blueprint aesthetic.
 
 import { escapeHtml } from '../store.js';
@@ -25,20 +25,29 @@ const GRID_DEFS = `
   <rect width="640" height="230" rx="8" fill="url(#td-grid)"/>
 `;
 
+let _svgDefSeq = 0;
 function wrapSvg(inner) {
-  return `<svg viewBox="0 0 640 230" class="w-full h-auto block select-none" role="img">${GRID_DEFS}${inner}</svg>`;
+  const uid = `td${++_svgDefSeq}`;
+  const scopedDefs = GRID_DEFS
+    .replaceAll('id="td-grid"', `id="${uid}-grid"`)
+    .replaceAll('url(#td-grid)', `url(#${uid}-grid)`)
+    .replaceAll('id="td-arr-', `id="${uid}-arr-`);
+  const scopedInner = inner
+    .replaceAll('url(#td-arr-', `url(#${uid}-arr-`)
+    .replaceAll('url(#td-grid)', `url(#${uid}-grid)`);
+  return `<svg viewBox="0 0 640 230" class="w-full h-auto block select-none" role="img">${scopedDefs}${scopedInner}</svg>`;
 }
 
 export const DIAGRAM_GROUPS = [
-  { id: 'all', label: 'Tất cả (18)' },
-  { id: 'basics', label: 'Nguyên lý & Linh kiện (5)' },
+  { id: 'all', label: 'Tất cả (20)' },
+  { id: 'basics', label: 'Nguyên lý & Linh kiện (7)' },
   { id: 'layout', label: 'PCB ĐÚNG vs SAI (6)' },
   { id: 'defects', label: 'Atlas Lỗi Hàn/SX (4)' },
   { id: 'system', label: 'Hệ thống, Pin & RF (3)' }
 ];
 
 export const TECH_DIAGRAMS = {
-  // ==================== NHÓM A: NGUYÊN LÝ & LINH KIỆN (5) ====================
+  // ==================== NHÓM A: NGUYÊN LÝ & LINH KIỆN (7) ====================
   ohm_circuit: {
     id: 'ohm_circuit',
     group: 'basics',
@@ -463,7 +472,7 @@ export const TECH_DIAGRAMS = {
     id: 'microstrip_mask',
     group: 'layout',
     title: 'Mặt cắt Microstrip 50Ω & Hiệu ứng Phủ xanh Solder Mask',
-    subtitle: 'Lớp sơn phủ xanh (εr ≈ 3.8) kéo điện trường làm giảm trở kháng thực ~2–4 Ω',
+    subtitle: 'Lớp sơn phủ xanh (εr ≈ 3.5 (3.3–3.8)) kéo điện trường làm giảm trở kháng thực ~2–4 Ω',
     takeaway: 'Khi tính bề rộng dây 50Ω/90Ω trên lớp ngoài (Top/Bottom), luôn trừ hao ảnh hưởng Solder Mask và bám sát bảng Stackup 4 lớp của nhà máy.',
     svg: wrapSvg(`
       <rect x="20" y="18" width="600" height="194" rx="6" fill="#0f172a" stroke="#334155"/>
@@ -472,7 +481,7 @@ export const TECH_DIAGRAMS = {
       <text x="320" y="60" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono,monospace" font-size="9.5">Không khí (εr = 1.0)</text>
       <!-- Solder Mask contour -->
       <path d="M 70 104 L 246 104 L 256 76 L 384 76 L 394 104 L 570 104 L 570 114 L 70 114 Z" fill="#10b981" fill-opacity="0.32" stroke="#10b981" stroke-width="1.5"/>
-      <text x="488" y="96" fill="#34d399" font-family="JetBrains Mono,monospace" font-size="9.5">Solder Mask (εr ≈ 3.8)</text>
+      <text x="488" y="96" fill="#34d399" font-family="JetBrains Mono,monospace" font-size="9.5">Solder Mask (εr ≈ 3.5 (3.3–3.8))</text>
       <!-- Copper Trace -->
       <rect x="264" y="88" width="112" height="26" fill="#f59e0b" stroke="#fde047" stroke-width="1.4"/>
       <text x="320" y="105" text-anchor="middle" fill="#0f172a" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">W (Copper T=35µm)</text>
@@ -724,17 +733,23 @@ export const TECH_DIAGRAMS = {
       <line x1="212" y1="147" x2="256" y2="147" stroke="#38bdf8" stroke-width="2.2"/>
       <rect x="256" y="124" width="92" height="46" rx="4" fill="#1e293b" stroke="#f59e0b" stroke-width="1.8"/>
       <text x="302" y="145" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono,monospace" font-size="10" font-weight="700">PIN 1S + BMS</text>
-      <text x="302" y="160" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono,monospace" font-size="8.5">DW01A (3.0–4.2V)</text>
+      <text x="302" y="160" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono,monospace" font-size="8.5">DW01A (2.4–4.28V)</text>
 
       <!-- P-MOSFET Power Path -->
       <line x1="348" y1="147" x2="386" y2="147" stroke="#f59e0b" stroke-width="2.5"/>
       <rect x="386" y="122" width="92" height="48" rx="5" fill="#1e293b" stroke="#c084fc" stroke-width="1.8"/>
       <text x="432" y="144" text-anchor="middle" fill="#e9d5ff" font-family="JetBrains Mono,monospace" font-size="10" font-weight="700">P-MOSFET</text>
-      <text x="432" y="159" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono,monospace" font-size="8.5">AO3401 (Tự chuyển)</text>
+      <text x="432" y="159" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono,monospace" font-size="8.5">AO3401 (D ← Pin | S → Tải)</text>
+      <text x="394" y="136" fill="#fde68a" font-family="JetBrains Mono,monospace" font-size="8">D</text>
+      <text x="466" y="136" fill="#6ee7b7" font-family="JetBrains Mono,monospace" font-size="8">S</text>
+      <text x="432" y="131" text-anchor="middle" fill="#d8b4fe" font-family="JetBrains Mono,monospace" font-size="8">G</text>
       <path d="M 478 147 L 542 147 L 542 100" fill="none" stroke="#34d399" stroke-width="2.5"/>
-      <!-- Gate control from USB + 100k pulldown -->
+      <!-- Gate control from USB + R 100k pulldown to GND -->
       <path d="M 224 64 L 224 102 L 432 102 L 432 122" fill="none" stroke="#c084fc" stroke-width="1.6" stroke-dasharray="4,3"/>
-      <text x="336" y="96" text-anchor="middle" fill="#d8b4fe" font-family="JetBrains Mono,monospace" font-size="8.5">Gate nối USB + R 100k kéo GND</text>
+      <line x1="256" y1="102" x2="256" y2="112" stroke="#c084fc" stroke-width="1.5"/>
+      <rect x="242" y="112" width="28" height="10" rx="2" fill="#1e293b" stroke="#c084fc" stroke-width="1.2"/>
+      <text x="275" y="120" fill="#d8b4fe" font-family="JetBrains Mono,monospace" font-size="7.5">R 100k → GND</text>
+      <text x="348" y="96" text-anchor="middle" fill="#d8b4fe" font-family="JetBrains Mono,monospace" font-size="8.5">Gate nối USB + R 100k kéo GND</text>
       <text x="320" y="198" text-anchor="middle" fill="#6ee7b7" font-family="JetBrains Mono,monospace" font-size="9.5">Cắm USB: Ngắt Pin sạc sạch • Rút USB: Pin nối tải tức thì không sập nguồn</text>
     `)
   },
@@ -816,6 +831,99 @@ export const TECH_DIAGRAMS = {
       <text x="320" y="42" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono,monospace" font-size="9.5">1. TVS kẹp áp xung ESD sát cổng  →  2. CMC lọc nhiễu bức xạ EMI  →  3. Vào IC</text>
       <text x="320" y="202" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono,monospace" font-size="9">Lưu ý: Không nối Ferrite Bead vào đường nguồn có xung dòng lớn (dễ gây ringing LC)</text>
     `)
+  },
+  serial_protocols: {
+    id: 'serial_protocols',
+    group: 'basics',
+    title: 'Giao tiếp Nối tiếp Nhúng: UART (TX/RX) • I2C (Open-Drain + Pull-up) • SPI (4 dây)',
+    subtitle: 'So sánh cấu trúc dây vật lý, điện trở kéo lên và tốc độ truyền dữ liệu giữa 3 chuẩn phổ biến nhất',
+    takeaway: 'UART không cần clock nhưng phải khớp Baudrate (TX nối chéo RX); I2C dùng 2 dây Open-Drain bắt buộc có điện trở Pull-up 4.7kΩ; SPI đẩy-kéo tốc độ cao (10–40 MHz) cần thêm chân CS chọn từng chip.',
+    svg: wrapSvg(`
+      <rect x="18" y="16" width="194" height="196" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+      <text x="115" y="36" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">UART (Bất đồng bộ)</text>
+      <rect x="30" y="56" width="52" height="54" rx="4" fill="#1e293b" stroke="#38bdf8"/>
+      <text x="56" y="79" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono,monospace" font-size="9" font-weight="700">MCU A</text>
+      <text x="56" y="96" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono,monospace" font-size="8">TX / RX</text>
+      <rect x="148" y="56" width="52" height="54" rx="4" fill="#1e293b" stroke="#38bdf8"/>
+      <text x="174" y="79" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono,monospace" font-size="9" font-weight="700">MCU B</text>
+      <text x="174" y="96" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono,monospace" font-size="8">RX / TX</text>
+      <line x1="82" y1="70" x2="146" y2="92" stroke="#38bdf8" stroke-width="2" marker-end="url(#td-arr-sky)"/>
+      <line x1="148" y1="70" x2="84" y2="92" stroke="#f59e0b" stroke-width="2" marker-end="url(#td-arr-amb)"/>
+      <text x="115" y="136" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono,monospace" font-size="8.5">2 dây + GND chung</text>
+      <text x="115" y="154" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono,monospace" font-size="8">Nối chéo TX ↔ RX</text>
+      <text x="115" y="172" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono,monospace" font-size="8.5">115.2 kbps – 2 Mbps</text>
+
+      <rect x="223" y="16" width="194" height="196" rx="6" fill="#0f172a" stroke="#10b981" stroke-width="1.5"/>
+      <text x="320" y="36" text-anchor="middle" fill="#6ee7b7" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">I2C (Bus 2 dây)</text>
+      <text x="320" y="54" text-anchor="middle" fill="#f87171" font-family="JetBrains Mono,monospace" font-size="8.5">+3.3V → R_pullup (4.7kΩ)</text>
+      <line x1="292" y1="58" x2="292" y2="84" stroke="#ef4444" stroke-width="1.6"/>
+      <line x1="348" y1="58" x2="348" y2="104" stroke="#ef4444" stroke-width="1.6"/>
+      <line x1="242" y1="84" x2="398" y2="84" stroke="#10b981" stroke-width="2.2"/>
+      <text x="258" y="79" fill="#6ee7b7" font-family="JetBrains Mono,monospace" font-size="8.5">SDA</text>
+      <line x1="242" y1="104" x2="398" y2="104" stroke="#f59e0b" stroke-width="2.2"/>
+      <text x="258" y="99" fill="#fde68a" font-family="JetBrains Mono,monospace" font-size="8.5">SCL</text>
+      <text x="320" y="136" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono,monospace" font-size="8.5">Open-Drain nhiều Slave</text>
+      <text x="320" y="154" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono,monospace" font-size="8">Địa chỉ 7-bit (0x08–0x77)</text>
+      <text x="320" y="172" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono,monospace" font-size="8.5">100 kHz / 400 kHz</text>
+
+      <rect x="428" y="16" width="194" height="196" rx="6" fill="#0f172a" stroke="#f59e0b" stroke-width="1.5"/>
+      <text x="525" y="36" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">SPI (Push-Pull 4 dây)</text>
+      <line x1="448" y1="64" x2="600" y2="64" stroke="#f59e0b" stroke-width="2" marker-end="url(#td-arr-amb)"/>
+      <text x="525" y="59" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono,monospace" font-size="8">SCLK (Clock)</text>
+      <line x1="448" y1="84" x2="600" y2="84" stroke="#38bdf8" stroke-width="2" marker-end="url(#td-arr-sky)"/>
+      <text x="525" y="79" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono,monospace" font-size="8">MOSI (Master → Slave)</text>
+      <line x1="600" y1="104" x2="448" y2="104" stroke="#10b981" stroke-width="2" marker-end="url(#td-arr-em)"/>
+      <text x="525" y="99" text-anchor="middle" fill="#6ee7b7" font-family="JetBrains Mono,monospace" font-size="8">MISO (Slave → Master)</text>
+      <line x1="448" y1="122" x2="600" y2="122" stroke="#f43f5e" stroke-width="1.8" stroke-dasharray="4,2"/>
+      <text x="525" y="117" text-anchor="middle" fill="#fda4af" font-family="JetBrains Mono,monospace" font-size="8">CS (Active Low)</text>
+      <text x="525" y="154" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono,monospace" font-size="8.5">Song công toàn phần</text>
+      <text x="525" y="172" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono,monospace" font-size="8.5">10 – 40+ MHz</text>
+    `)
+  },
+
+  opamp_rc_adc: {
+    id: 'opamp_rc_adc',
+    group: 'basics',
+    title: 'Chuỗi Tín hiệu Analog: Cảm biến → Khuếch đại Op-Amp → Lọc RC Anti-Aliasing → ADC',
+    subtitle: 'Khuếch đại không đảo G = 1 + R2/R1 kết hợp lọc thông thấp f_c = 1/(2πRC) trước chân ADC MCU',
+    takeaway: 'Luôn kiểm tra biên độ ngõ ra V_out ≤ V_max của Op-Amp (LM358 chỉ đạt Vcc − 1.5V, muốn sát 3.3V phải dùng Rail-to-Rail như MCP6001) và đặt tụ lọc C sát chân ADC để cấp dòng nạp tụ mẫu S&H.',
+    svg: wrapSvg(`
+      <rect x="20" y="18" width="600" height="194" rx="6" fill="#0f172a" stroke="#334155"/>
+      <!-- Sensor -->
+      <rect x="36" y="72" width="90" height="54" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8"/>
+      <text x="81" y="96" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono,monospace" font-size="10" font-weight="700">CẢM BIẾN</text>
+      <text x="81" y="112" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono,monospace" font-size="8.5">V_in (mV)</text>
+      <line x1="126" y1="92" x2="188" y2="92" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#td-arr-sky)"/>
+
+      <!-- Op-Amp triangle -->
+      <polygon points="190,62 190,138 268,100" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
+      <text x="200" y="95" fill="#6ee7b7" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700">+</text>
+      <text x="200" y="118" fill="#fda4af" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700">−</text>
+      <text x="229" y="54" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono,monospace" font-size="9.5" font-weight="700">Op-Amp (R2R)</text>
+      <!-- Feedback divider -->
+      <path d="M 268 100 L 292 100 L 292 162 L 176 162 L 176 114 L 190 114" fill="none" stroke="#f59e0b" stroke-width="1.6"/>
+      <rect x="214" y="154" width="46" height="16" rx="3" fill="#0f172a" stroke="#f59e0b"/>
+      <text x="237" y="165" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono,monospace" font-size="8">R2 / R1</text>
+      <text x="237" y="185" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono,monospace" font-size="8.5">G = 1 + R2/R1</text>
+
+      <!-- RC Anti-Aliasing Filter -->
+      <line x1="292" y1="100" x2="342" y2="100" stroke="#10b981" stroke-width="2.2"/>
+      <rect x="342" y="91" width="52" height="18" rx="3" fill="#1e293b" stroke="#10b981" stroke-width="1.6"/>
+      <text x="368" y="103" text-anchor="middle" fill="#6ee7b7" font-family="JetBrains Mono,monospace" font-size="8.5">R_f 1kΩ</text>
+      <line x1="394" y1="100" x2="474" y2="100" stroke="#10b981" stroke-width="2.2" marker-end="url(#td-arr-em)"/>
+      <line x1="428" y1="100" x2="428" y2="132" stroke="#10b981" stroke-width="2"/>
+      <line x1="414" y1="132" x2="442" y2="132" stroke="#38bdf8" stroke-width="2.5"/>
+      <line x1="414" y1="140" x2="442" y2="140" stroke="#38bdf8" stroke-width="2.5"/>
+      <line x1="428" y1="140" x2="428" y2="162" stroke="#94a3b8" stroke-width="1.8"/>
+      <text x="428" y="176" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono,monospace" font-size="8.5">C_f 100nF → GND</text>
+      <text x="410" y="76" text-anchor="middle" fill="#6ee7b7" font-family="JetBrains Mono,monospace" font-size="8.5">f_c = 1/(2πRC) ≈ 1.6 kHz</text>
+
+      <!-- MCU ADC -->
+      <rect x="478" y="68" width="122" height="66" rx="5" fill="#1e293b" stroke="#c084fc" stroke-width="1.8"/>
+      <text x="539" y="92" text-anchor="middle" fill="#e9d5ff" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="700">MCU ADC 12-bit</text>
+      <text x="539" y="109" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono,monospace" font-size="8.5">0–3.3V (0.8 mV/LSB)</text>
+      <text x="539" y="124" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono,monospace" font-size="8">VREF ổn định</text>
+    `)
   }
 };
 
@@ -826,7 +934,7 @@ export const STAGE_DIAGRAM_MAP = {
   '00C': 'ohm_circuit',
   '00D': 'pullup_logic',
   '01':  'ohm_circuit',
-  '01B': 'defect_diff_skew',
+  '01B': 'serial_protocols',
   '02':  'smd_codes',
   '03':  'mosfet_switch',
   '04':  'packages_pinout',
@@ -835,7 +943,7 @@ export const STAGE_DIAGRAM_MAP = {
   '07':  'defect_acid_trap',
   '08':  'decoupling_compare',
   '09':  'defect_acid_trap',
-  '10':  'decoupling_compare',
+  '10':  'opamp_rc_adc',
   '11':  'buck_hotloop',
   '12':  'thermal_via_qfn',
   '12B': 'creepage_220v',
@@ -863,12 +971,12 @@ export const THEORY_DIAGRAM_MAP = {
   diode:      'smd_codes',
   bjt:        'mosfet_switch',
   mosfet:     'mosfet_switch',
-  opamp:          'pullup_logic',
+  opamp:          'opamp_rc_adc',
   ic:             'packages_pinout',
   grounding:      'return_current_split',
   esd_protection: 'emc_cmc_filter',
   liion_bms:      'liion_powerpath',
-  adc_signal:     'pullup_logic',
+  adc_signal:     'opamp_rc_adc',
   power_comm:     'mosfet_switch',
   dfm_dfa:        'defect_tombstone'
 };
@@ -932,7 +1040,7 @@ export function openDiagramLightbox(diagramId) {
     <div class="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-xl border border-cad-border bg-cad-panel shadow-2xl">
       <div class="px-4 py-3 border-b border-cad-border flex items-start justify-between gap-3">
         <div>
-          <div class="text-[10px] font-mono uppercase tracking-wider text-sky-400">Atlas Bản vẽ Kỹ thuật • AltiumLab v12.0</div>
+          <div class="text-[10px] font-mono uppercase tracking-wider text-sky-400">Atlas Bản vẽ Kỹ thuật • AltiumLab v16.2</div>
           <h3 class="text-sm sm:text-base font-bold text-white mt-0.5">${escapeHtml(d.title)}</h3>
           <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(d.subtitle)}</p>
         </div>

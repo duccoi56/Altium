@@ -32,6 +32,8 @@ export function estimateFabOrder({
   smtAssembly = false,
   uniqueExtendedParts = 0
 } = {}) {
+  const lyr = Number(layers) === 4 ? 4 : 2;
+  const thick = Number(thicknessMm) || 1.6;
   const w = Math.max(15, Math.min(400, Number(widthMm) || 60));
   const h = Math.max(15, Math.min(400, Number(heightMm) || 45));
   const n = Math.max(5, Number(qty) || 5);
@@ -40,7 +42,7 @@ export function estimateFabOrder({
   const isPromoSize = w <= 100 && h <= 100;
 
   let pcbUsd = 0;
-  if (layers === 2) {
+  if (lyr === 2) {
     pcbUsd = isPromoSize && n === 5 ? 2.0 : 4.0 + areaCm2 * 0.015 * n;
   } else {
     pcbUsd = isPromoSize && n === 5 ? 7.0 : 18.0 + areaCm2 * 0.032 * n;
@@ -49,7 +51,7 @@ export function estimateFabOrder({
   if (finish === 'enig') pcbUsd += 14.0;
   else if (finish === 'hasl_lf') pcbUsd += isPromoSize && n === 5 ? 1.5 : 3.0;
 
-  if (thicknessMm !== 1.6) pcbUsd += 4.5;
+  if (Math.abs(thick - 1.6) > 1e-6) pcbUsd += 4.5;
 
   let smtUsd = 0;
   if (smtAssembly) {
@@ -62,7 +64,7 @@ export function estimateFabOrder({
 
   const totalUsd = Number((pcbUsd + smtUsd).toFixed(2));
   const totalVnd = Math.round(totalUsd * 25500);
-  const leadDays = smtAssembly ? (layers === 4 ? '5–7 ngày' : '4–6 ngày') : (layers === 4 ? '3–4 ngày' : '2–3 ngày');
+  const leadDays = smtAssembly ? (lyr === 4 ? '5–7 ngày' : '4–6 ngày') : (lyr === 4 ? '3–4 ngày' : '2–3 ngày');
 
   const warnings = [];
   if (!isPromoSize) {
@@ -71,7 +73,7 @@ export function estimateFabOrder({
   if (smtAssembly && extCnt > 0) {
     warnings.push(`Có ${extCnt} mã Extended Parts (+$${(extCnt * 3).toFixed(0)} phí gá cuộn). Hãy ưu tiên đổi sang JLCPCB Basic Parts ($0) nếu có thể.`);
   }
-  if (layers === 4 && finish === 'hasl_lf') {
+  if (lyr === 4 && finish === 'hasl_lf') {
     warnings.push('Bo 4 lớp có IC chân mịn (QFN/BGA) nên cân nhắc bề mặt ENIG (mạ vàng phẳng) để tránh cầu thiếc.');
   }
   if (warnings.length === 0) {
@@ -102,7 +104,10 @@ export function buildSampleCplCsv() {
     'U1,24.50mm,18.20mm,Top,0',
     'C1,19.80mm,18.20mm,Top,90',
     'C2,29.10mm,18.20mm,Top,90',
+    'C3,29.10mm,23.50mm,Top,90',
+    'C4,15.20mm,18.20mm,Top,90',
     'R1,35.00mm,12.40mm,Top,0',
+    'R2,35.00mm,16.80mm,Top,0',
     'Q1,42.60mm,24.00mm,Top,180',
     'D1,48.20mm,24.00mm,Top,270'
   ].join('\n');
@@ -118,18 +123,18 @@ export const DEBUG_BENCH_CASES = [
     instruments: {
       vom: 'Đo V_in = 4.95V, V_out = 3.28V lúc nghỉ, nhưng tụt xuống 2.65V khi Wi-Fi bật. Đo thông mạch 3V3-GND không chập (1.8 kΩ).',
       psu: 'Cấp nguồn bàn 5.0V (CC 600 mA): dòng nghỉ 65 mA, khi ESP32 phát Wi-Fi dòng vọt lên 420 mA (chưa chạm ngưỡng CC).',
-      scope: 'Đặt trigger 2.9V trên đường 3V3: thấy xung sụt áp sâu -700 mV kéo dài 2.5 ms mỗi khi RF TX phát gói tin. Tụ đầu ra đo thực tế chỉ có 100nF (thiếu tụ lớn 22µF/47µF)!',
-      thermal: 'Camera nhiệt: AMS1117 đạt 92°C vì không có vùng đồng tản nhiệt (Thermal Pad + Via) dưới tab SOT-223, P = (5 - 3.3) × 0.35A ≈ 0.6W.'
+      scope: 'Đặt trigger 2.9V trên đường 3V3: thấy xung sụt áp sâu -900 mV (chạm ~2.38V) kéo dài 2.5 ms mỗi khi RF TX phát gói tin. Tụ đầu ra đo thực tế chỉ có 100nF (thiếu tụ lớn 22µF/47µF)!',
+      thermal: 'Camera nhiệt: AMS1117 đạt 92°C vì không có vùng đồng tản nhiệt (Thermal Pad + Via) dưới tab SOT-223, P = (5 - 3.3) × 0.35A (dòng trung bình khi phát) ≈ 0.6W (đỉnh 420 mA ≈ 0.71W).'
     },
     question: 'Nguyên nhân gốc rễ nào gây ra đồng thời hiện tượng Brownout Reset và AMS1117 quá nhiệt?',
     options: [
-      'Cáp USB-C bị ngược chiều dây D+ / D- làm chip ESP32 hiểu nhầm tốc độ truyền.',
-      'Thiếu tụ Bulk đầu ra (22–47µF ESR thấp) gần chân 3V3 ESP32 để gánh xung dòng RF 400 mA, đồng thời thiếu đồng tản nhiệt dưới tab AMS1117.',
-      'Thạch anh 40 MHz bị sai tụ tải khiến bộ tạo xung nội chạy quá nhanh.',
-      'Điện trở kéo lên chân EN (10 kΩ) có giá trị quá nhỏ gây chập nguồn 3V3.'
+      'Cặp dây USB D+/D− không cân bằng trở kháng 90 Ω khiến mạch nạp liên tục gửi xung reset giả vào chân EN khi phát Wi-Fi.',
+      'Thiếu tụ Bulk 22–47µF gần chân 3V3 ESP32 để gánh xung dòng RF 400 mA, đồng thời thiếu vùng đồng tản nhiệt dưới tab AMS1117.',
+      'Tụ tải thạch anh 40 MHz chọn sai điện môi X7R thay vì C0G làm PLL mất khóa và kéo dòng tiêu thụ lõi CPU tăng vọt.',
+      'Mạch RC khởi động ở chân EN (10 kΩ + 100 nF) nạp quá chậm khiến bộ giám sát nguồn nội kích hoạt reset liên tục.'
     ],
     answer: 1,
-    explanation: 'Khi ESP32 phát xung Wi-Fi, dòng tải nhảy đột ngột từ 65 mA lên > 400 mA trong vài trăm micro-giây. Nếu chỉ có 100nF mà thiếu tụ Bulk 22–47µF đặt sát chân 3V3, đường áp sụt dưới ngưỡng Brownout (~2.8V) làm MCU reset vòng lặp. Đồng thời LDO tuyến tính tản công suất P = (V_in − V_out) × I cần vùng đồng rộng + mảng Via nhiệt dưới tab SOT-223.'
+    explanation: 'Khi ESP32 phát xung Wi-Fi, dòng tải nhảy đột ngột từ 65 mA lên > 400 mA trong vài trăm micro-giây. Nếu chỉ có 100nF mà thiếu tụ Bulk 22–47µF đặt sát chân 3V3, đường áp sụt dưới ngưỡng Brownout mặc định (~2.43V) làm MCU reset vòng lặp. Đồng thời LDO tuyến tính tản công suất P = (V_in − V_out) × I cần vùng đồng rộng + mảng Via nhiệt dưới tab SOT-223.'
   },
   {
     id: 'dbg-2',
@@ -145,10 +150,10 @@ export const DEBUG_BENCH_CASES = [
     },
     question: 'Kết quả đo VOM đã chỉ ra lỗi thiết kế kinh điển nào trên STM32?',
     options: [
-      'Chân VDDA (nguồn Analog nội cấp cho bộ Reset POR/PDR & PLL) bị bỏ trống / chưa nối lên 3.3V qua Ferrite Bead.',
-      'Chân BOOT0 phải nối thẳng lên 3.3V thì ST-Link mới nhận SWD.',
-      'Tốc độ SWCLK 1.8 MHz quá chậm so với chuẩn STM32F103.',
-      'Chân NRST bắt buộc phải nối thẳng xuống GND khi nạp code.'
+      'Chân VDDA (cấp cho bộ Reset POR/PDR & PLL nội) bị bỏ trống hoặc chưa nối lên 3.3V qua hạt Ferrite Bead.',
+      'Chân BOOT0 đang nối xuống 0V thay vì kéo lên 3.3V khiến bộ nạp nội chặn toàn bộ giao tiếp gỡ lỗi SWD từ ST-Link.',
+      'Tần số xung nạp SWCLK 1.8 MHz thấp hơn ngưỡng tối thiểu của lõi Cortex-M3 khi chưa bật thạch anh ngoài 8 MHz.',
+      'Chân NRST đang ở mức cao 3.29V nhưng thiếu điện trở kéo xuống 10 kΩ để ST-Link chủ động kích hoạt chế độ nạp.'
     ],
     answer: 0,
     explanation: 'Trên họ STM32, chân VDDA không chỉ cấp cho ADC mà còn cấp nguồn cho mạch Power-On Reset (POR) và vòng khóa pha PLL nội. Nếu quên nối VDDA lên 3.3V (hoặc quên hàn hạt Ferrite Bead nối VDD–VDDA), lõi chip sẽ nằm im trong trạng thái Reset mãi mãi dù VDD vẫn đủ 3.3V!'
@@ -167,12 +172,12 @@ export const DEBUG_BENCH_CASES = [
     },
     question: 'Cặp lỗi thiết kế nào đã "giết chết" con AO3400A trong ca này?',
     options: [
-      'AO3400A chỉ chịu tối đa 1A nên không thể kéo được động cơ 2A.',
-      'Trở Gate 10 kΩ + Pull-down 10 kΩ tạo cầu phân áp chia đôi V_GS còn 1.65V (MOSFET mở lửng tỏa nhiệt cực lớn) + thiếu Diode Flyback dập xung ngược 48V vượt ngưỡng 30V.',
-      'Tần số PWM từ ESP32 phải đặt tối thiểu 10 MHz để MOSFET mát hơn.',
-      'Động cơ 12V bắt buộc phải đóng cắt bằng P-MOSFET ở nhánh thấp.'
+      'Vỏ SOT-23 của AO3400A chỉ chịu được dòng xung tối đa 1A nên dù mở bão hòa hoàn toàn ở 3.3V vẫn quá tải dòng với motor 2A.',
+      'Tần số PWM đóng cắt quá thấp khiến dòng cảm ứng trong cuộn dây động cơ bị gián đoạn và đốt nóng kênh dẫn D–S của MOSFET.',
+      'Trở Gate 10 kΩ và Pull-down 10 kΩ chia đôi V_GS còn 1.65V làm MOSFET mở lửng quá nhiệt, kèm thiếu Diode Flyback dập xung 48V.',
+      'Động cơ DC 12V có cảm kháng lớn bắt buộc phải đóng cắt bằng P-MOSFET ở nhánh thấp để triệt tiêu điện áp ngược trên Drain.'
     ],
-    answer: 1,
+    answer: 2,
     explanation: 'Hai lỗi chí mạng cùng lúc: (1) Đặt R_gate = 10 kΩ ngang với R_pulldown = 10 kΩ vô tình tạo cầu phân áp khiến V_GS tụt còn 1.65V — MOSFET rơi vào vùng tuyến tính (R_DS tăng vọt hàng Ohm) và chuyển mạch siêu chậm; đúng chuẩn phải dùng R_gate = 22–100 Ω và R_pulldown = 100 kΩ đặt phía trước R_gate. (2) Thiếu Diode Flyback (như SS34) song song tải cảm khiến xung áp ngược +48V đánh thủng kênh D-S (V_DS max = 30V).'
   },
   {
@@ -189,12 +194,12 @@ export const DEBUG_BENCH_CASES = [
     },
     question: 'Cách xử lý đúng chuẩn kỹ sư phần cứng để sóng I2C vuông sắc nét ở 400 kHz là gì?',
     options: [
-      'Gỡ bỏ hoàn toàn điện trở Pull-up vì chân I2C tự đẩy mức cao được.',
-      'Thay điện trở Pull-up 47 kΩ bằng giá trị nhỏ hơn (2.2 kΩ – 4.7 kΩ) để giảm hằng số thời gian τ = R_p × C_bus và rút ngắn Rise Time xuống < 300 ns.',
-      'Nối thêm tụ 100nF từ dây SDA và SCL xuống GND để lọc nhiễu.',
-      'Tăng điện áp nguồn cảm biến BME280 lên 5V để tín hiệu mạnh hơn.'
+      'Gỡ bỏ điện trở Pull-up ngoài và bật trở kéo nội của MCU (~50 kΩ) để giảm tải dòng chìm cho chân Open-Drain của BME280.',
+      'Nâng nguồn cấp cảm biến BME280 từ 3.3V lên 5V nhằm tăng biên độ logic HIGH và rút ngắn thời gian chuyển trạng thái bit.',
+      'Gắn thêm cặp tụ 100 nF từ đường SDA và SCL xuống GND gần cảm biến để lọc sạch nhiễu phản xạ trên đoạn cáp dài 25 cm.',
+      'Giảm trở Pull-up từ 47 kΩ xuống 2.2 kΩ – 4.7 kΩ để giảm hằng số τ = R_p × C_bus và đưa Rise Time về dưới 300 ns.'
     ],
-    answer: 1,
+    answer: 3,
     explanation: 'I2C dùng ngõ ra Open-Drain nên cạnh lên (0 → 1) hoàn toàn phụ thuộc vào dòng nạp qua điện trở kéo lên R_p vào điện dung ký sinh của đường dây C_bus. Với R_p = 47 kΩ quá lớn, hằng số thời gian nạp RC bị kéo dài làm xung bị "cụt đầu" trước khi kịp đạt mức logic HIGH. Giảm R_p xuống 2.2 kΩ – 4.7 kΩ giúp kéo cạnh lên nhanh và dứt khoát.'
   },
   {
@@ -211,10 +216,10 @@ export const DEBUG_BENCH_CASES = [
     },
     question: 'Giải pháp tổng thể nào khắc phục triệt để nhiễu ADC này trên cả Sơ đồ lẫn PCB?',
     options: [
-      'Tăng trở cầu phân áp từ 100 kΩ lên 1 MΩ để tiết kiệm dòng.',
-      'Hạ trở kháng nguồn ADC (dùng 10 kΩ + tụ lọc 100nF sát chân ADC), nối dây hồi GND cảm biến sạch về điểm Star-Ground / mặt phẳng GND liền không chạy chung đường tải PWM.',
-      'Cắt đôi mặt phẳng GND dưới chân MCU thành 2 mảnh tách rời hoàn toàn.',
-      'Bỏ tụ lọc 100nF ở chân VREF để ADC phản ứng nhanh hơn.'
+      'Tăng điện trở cầu phân áp NTC từ 100 kΩ lên 1 MΩ để giảm dòng rò trên dây cảm biến và hạn chế tự phát nhiệt của NTC.',
+      'Hạ trở kháng cầu xuống ~10 kΩ kèm tụ 100 nF sát chân ADC và tách đường hồi GND cảm biến khỏi luồng dòng tải PWM.',
+      'Cắt đôi hoàn toàn mặt phẳng GND bên dưới thân MCU thành 2 vùng độc lập không nối cầu để cách ly tuyệt đối nhiễu chuyển mạch.',
+      'Gỡ bỏ tụ lọc 100 nF ở chân VREF và tăng tốc độ lấy mẫu ADC lên mức tối đa để giảm thời gian phơi nhiễu mỗi chu kỳ đo.'
     ],
     answer: 1,
     explanation: 'Trở kháng nguồn 100 kΩ quá cao khiến chân ADC trở thành "ăng-ten" bắt nhiễu EMI và không đủ dòng nạp cho tụ Sample-and-Hold nội của MCU. Đồng thời dòng hồi PWM lớn chạy chung đoạn dây GND với cảm biến tạo sụt áp Ground Bounce (ΔV = I × R_trace + L·dI/dt). Giảm trở kháng cầu về ~10 kΩ, đặt tụ lọc RC sát chân ADC và tách luồng dòng hồi công suất khỏi vùng Analog sẽ làm số đo đứng yên như đá.'

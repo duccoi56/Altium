@@ -16,7 +16,6 @@ import {
 } from '../engine/cad_geometry.js';
 import { runDrcEngine, analyzeSignalIntegrity, getDrcFixHint, inspectNetMetrics } from '../engine/drc_engine.js';
 import { generateBomCsv, generateCplCsv, generateGerberZip } from '../engine/fab_export.js';
-import { drawPcb3D } from '../engine/pcb_3d.js';
 import { appState, saveState, showToast, escapeHtml } from '../store.js';
 import { playFeedback } from '../feedback.js';
 
@@ -1109,7 +1108,7 @@ function bindCadLabEvents() {
 
   sec.querySelector('#btn-export-gerber')?.addEventListener('click', () => {
     const lvl = getLevelObj();
-    const out = generateGerberZip(pcb.components, pcb.traces, pcb.vias, lvl.id);
+    const out = generateGerberZip(pcb.components, pcb.traces, pcb.vias, lvl.id, { gndPourActive: pcb.gndPourActive });
     const blob = new Blob([out.bytes], { type: 'application/zip' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);

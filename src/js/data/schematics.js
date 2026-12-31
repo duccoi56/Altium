@@ -1,4 +1,4 @@
-// 4 Interactive Schematic Sheets (Track 1 -> Track 4) + 8 Interactive Schematic Bug Hunt Challenges
+// 6 Interactive Schematic Sheets (Track 1 -> Track 4) + 8 Interactive Schematic Bug Hunt Challenges
 
 export const SCHEMATIC_SHEETS = [
   {
@@ -14,7 +14,8 @@ export const SCHEMATIC_SHEETS = [
       { id: 'GND', cls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300' },
       { id: 'nRST', cls: 'border-sky-500/40 bg-sky-500/15 text-sky-300' },
       { id: 'I2C_SDA', cls: 'border-purple-500/40 bg-purple-500/15 text-purple-300' },
-      { id: 'I2C_SCL', cls: 'border-indigo-500/40 bg-indigo-500/15 text-indigo-300' }
+      { id: 'I2C_SCL', cls: 'border-indigo-500/40 bg-indigo-500/15 text-indigo-300' },
+      { id: 'LED_A', cls: 'border-teal-500/40 bg-teal-500/15 text-teal-300' }
     ],
     netInfo: {
       'VBUS_5V': 'Net VBUS_5V (Trước cầu chì F1): Đường nguồn thô từ chân 1 cổng USB J1 đi vào đầu vào cầu chì F1. Hai đầu linh kiện nối tiếp BẮT BUỘC phải là 2 Net riêng biệt!',
@@ -221,7 +222,7 @@ export const SCHEMATIC_SHEETS = [
         <line x1="650" y1="366" x2="650" y2="404" stroke="#334155" />
         <text x="510" y="321" font-size="10" font-weight="700" fill="#facc15">TITLE: POWER_AND_MCU_CORE.SchDoc</text>
         <text x="510" y="352" font-size="8.5" fill="#cbd5e1">DESIGNER: ALTIUMLAB ACADEMY • REV: 3.0</text>
-        <text x="510" y="388" font-size="8.5">SIZE: A4 (ISO)</text><text x="662" y="388" font-size="8.5" fill="#38bdf8">SHEET 1 OF 4</text>
+        <text x="510" y="388" font-size="8.5">SIZE: A4 (ISO)</text><text x="662" y="388" font-size="8.5" fill="#38bdf8">SHEET 1 OF 6</text>
       </g>
     `
   },
@@ -357,7 +358,7 @@ export const SCHEMATIC_SHEETS = [
         <rect x="498" y="302" width="298" height="100" rx="4" fill="rgba(15,23,42,0.75)" stroke="#475569" />
         <text x="510" y="328" font-size="10" font-weight="700" fill="#c084fc">TITLE: ANALOG_CURRENT_SENSE.SchDoc</text>
         <text x="510" y="356" fill="#cbd5e1">TRACK 3 • OP-AMP + ADC FRONT-END</text>
-        <text x="510" y="384" fill="#38bdf8">SHEET 2 OF 4</text>
+        <text x="510" y="384" fill="#38bdf8">SHEET 2 OF 6</text>
       </g>
     `
   },
@@ -388,7 +389,7 @@ export const SCHEMATIC_SHEETS = [
     ],
     components: {
       C_IN: { block: 'KHỐI 1: HOT LOOP ĐẦU VÀO', title: 'C_IN (22µF X7R 25V) — Tụ đầu vào Hot Loop', role: 'Cung cấp dòng xung dI/dt cực cao cho MOSFET trên của IC Buck.', theory: 'Đặt sát chân VIN và GND của IC Buck nhất có thể (< 3 mm) để thu nhỏ diện tích vòng dòng nóng Hot Loop.', formula: 'V_rated ≥ 25V (cho nguồn 12V) • X7R ESR thấp', pitfall: 'Đặt C_IN xa IC Buck gây vọt áp phá hủy IC và nhiễu EMI nặng.' },
-      U_BUCK: { block: 'KHỐI 1: IC NGUỒN XUNG BUCK', title: 'U1 — IC Buck Đồng bộ (TPS54302, 500kHz)', role: 'Hạ áp 12V → 5V / 2A với hiệu suất ~92% (chỉ nóng nhẹ ~0.8W thay vì 14W như LDO!).', theory: 'Đóng cắt MOSFET nội với Duty D = V_out / V_in ≈ 41.7% để điều khiển dòng qua L1.', formula: 'D = 5V / 12V = 41.7% • η ≈ 92%', pitfall: 'Quên tụ Bootstrap (100nF giữa BOOT–SW) làm MOSFET trên không mở được.' },
+      U_BUCK: { block: 'KHỐI 1: IC NGUỒN XUNG BUCK', title: 'U1 — IC Buck Hạ áp (MP1584EN, 500kHz, V_ref=0.8V)', role: 'Hạ áp 12V → 5V / 2A với hiệu suất ~92% (chỉ nóng nhẹ ~0.8W thay vì 14W như LDO!).', theory: 'Đóng cắt MOSFET nội với Duty D = V_out / V_in ≈ 41.7% để điều khiển dòng qua L1.', formula: 'D = 5V / 12V = 41.7% • η ≈ 92%', pitfall: 'Quên tụ Bootstrap (100nF giữa BOOT–SW) làm MOSFET trên không mở được.' },
       L1: { block: 'KHỐI 2: LỌC CÔNG SUẤT BUCK', title: 'L1 (10µH, I_sat ≥ 3.5A) — Cuộn cảm Buck', role: 'Tích từ trường khi MOSFET đóng và xả dòng nuôi tải khi MOSFET ngắt.', theory: 'Chọn lõi kín (Shielded Inductor) để giảm bức xạ từ trường và đảm bảo I_sat ≥ 1.3 × I_peak.', formula: 'L = V_out(1−D) / (f_sw × ΔI_L) ≈ 9.7 µH → 10 µH', pitfall: 'Chọn cuộn cảm có I_sat quá nhỏ sẽ bị bão hòa lõi, làm dòng vọt lên nổ IC!' },
       FB_DIV: { block: 'KHỐI 2: HỒI TIẾP ĐIỆN ÁP', title: 'R_FB1 (52.3kΩ) & R_FB2 (10kΩ) — Cầu hồi tiếp FB', role: 'Chia áp +5V về đúng điện áp chuẩn V_ref = 0.8V đưa vào chân FB để IC ổn áp.', theory: 'V_out = V_ref × (1 + R_FB1 / R_FB2) = 0.8 × (1 + 5.23) ≈ 4.98V.', formula: 'V_out = 0.8V × (1 + 52.3k / 10k) ≈ 5.0V', pitfall: 'Đi dây FB băng ngang dưới bụng cuộn cảm L1 gây dao động áp ngõ ra.' },
       Q1_FAN: { block: 'KHỐI 3: TẢI CÔNG SUẤT PWM', title: 'Q1 (AO3400A) + D_FB — Driver Quạt 12V PWM', role: 'Dùng chân PWM 3.3V đóng cắt quạt 12V êm ái, có R_pd 10kΩ và Diode Flyback.', theory: 'Diode Flyback (1N5819) mắc song song ngược chiều quạt xả xung cảm ứng V = L·dI/dt khi Q1 khóa.', formula: 'P_Q1 = I² × R_DS(on) = 0.5² × 0.05Ω = 12.5 mW', pitfall: 'Quên Diode Flyback sẽ đánh thủng cực Drain của MOSFET ngay lần tắt quạt đầu tiên!' }
@@ -446,7 +447,7 @@ export const SCHEMATIC_SHEETS = [
       <g class="sch-comp selected" data-comp="U_BUCK">
         <rect class="comp-hit" x="192" y="106" width="96" height="80" rx="4" fill="#1e293b" stroke="#f59e0b" stroke-width="1.8" />
         <text x="240" y="99" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#fde047">U1</text>
-        <text x="240" y="142" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#ffffff">TPS54302</text>
+        <text x="240" y="142" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#ffffff">MP1584EN</text>
         <text x="240" y="156" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#fbbf24">BUCK 3A</text>
         <text x="198" y="131" font-family="JetBrains Mono, monospace" font-size="8" fill="#f87171">VIN</text>
         <text x="282" y="131" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#fbbf24">SW</text>
@@ -488,7 +489,7 @@ export const SCHEMATIC_SHEETS = [
         <rect x="498" y="302" width="298" height="100" rx="4" fill="rgba(15,23,42,0.75)" stroke="#475569" />
         <text x="510" y="328" font-size="10" font-weight="700" fill="#fbbf24">TITLE: BUCK_SMPS_AND_PWM.SchDoc</text>
         <text x="510" y="356" fill="#cbd5e1">TRACK 3 • 12V→5V BUCK &amp; MOSFET PWM</text>
-        <text x="510" y="384" fill="#38bdf8">SHEET 3 OF 4</text>
+        <text x="510" y="384" fill="#38bdf8">SHEET 3 OF 6</text>
       </g>
     `
   },
@@ -635,9 +636,9 @@ export const SCHEMATIC_SHEETS = [
       { id: 'sm-pp3', targetComps: ['U_LDO'], text: 'Nhấp vào LDO Low-Iq (AP2112K) thay thế AMS1117 cho thiết bị chạy pin.' }
     ],
     components: {
-      U_CHG: { block: 'KHỐI 1: SẠC CC/CV LI-ION', title: 'U1 — IC Sạc TP4056 + R_PROG (2.4kΩ)', role: 'Sạc pin Li-ion 1S theo 2 giai đoạn CC (500 mA) → CV (4.20V ±1%) và tự ngắt khi dòng tụt < C/10.', theory: 'Nhờ mạch Power Path tách tải ra khỏi chân BAT, TP4056 đo đúng dòng sạc thực của pin mà không bị dòng tải MCU đánh lừa.', formula: 'I_chg = 1200 / R_PROG = 1200 / 2.4kΩ = 500 mA', pitfall: 'Không có Power Path mà vừa cắm USB vừa chạy tải > 100 mA sẽ làm TP4056 ép 4.2V mãi mãi gây phồng pin!' },
+      U_CHG: { block: 'KHỐI 1: SẠC CC/CV LI-ION', title: 'U1 — IC Sạc TP4056 + R_PROG (2.4kΩ)', role: 'Sạc pin Li-ion 1S theo 2 giai đoạn CC (500 mA) → CV (4.20V ±1%) và tự ngắt khi dòng tụt < C/10.', theory: 'Nhờ mạch Power Path tách tải ra khỏi chân BAT, TP4056 đo đúng dòng sạc thực của pin mà không bị dòng tải MCU đánh lừa.', formula: 'I_chg = 1200 V / R_PROG (Ω) = 1200 / 2400 Ω = 0.5 A = 500 mA', pitfall: 'Không có Power Path mà vừa cắm USB vừa chạy tải > 100 mA sẽ làm TP4056 ép 4.2V mãi mãi gây phồng pin!' },
       Q_PP: { block: 'KHỐI 2: POWER PATH TỰ ĐỘNG', title: 'Q1 (AO3401A P-MOSFET) + D1 (SS34) + R_PD (100kΩ)', role: 'Van chuyển nguồn tự động USB ↔ Pin trong < 1 µs không làm sập reset vi điều khiển.', theory: 'Cắm USB (5V): V_G = 5V ≥ V_S ⇒ Q1 KHÓA (tách pin), USB đi qua D1 nuôi VSYS. Rút USB: R_PD kéo V_G = 0V ⇒ V_GS = −3.7V ⇒ Q1 DẪN nối pin ra VSYS!', formula: 'R_DS(on) ≈ 50 mΩ → tổn hao pin chỉ 15 mV @ 300 mA', pitfall: 'Lắp ngược cực Drain–Source của P-MOSFET khiến Body Diode dẫn ngược áp 5V thẳng vào pin Li-ion cực kỳ nguy hiểm!' },
-      BMS: { block: 'KHỐI 2: BẢO VỆ PIN BMS', title: 'DW01A + FS8205A — Mạch bảo vệ Pin 1S', role: 'Cắt mạch tức thì khi pin tụt < 2.8V (quá xả), vượt > 4.28V (quá áp) hoặc chập tải quá dòng.', theory: 'Ngắt ở phía cực âm B− bằng cặp N-MOSFET đấu lưng chừng (Back-to-Back) chống cả dòng sạc lẫn dòng xả quá mức.', formula: 'V_UVLO ≈ 2.8V • V_OVP ≈ 4.28V', pitfall: 'Để pin Li-ion xả kiệt xuống dưới 2.0V sẽ phá hủy cấu trúc hóa học bên trong cell pin.' },
+      BMS: { block: 'KHỐI 2: BẢO VỆ PIN BMS', title: 'DW01A + FS8205A — Mạch bảo vệ Pin 1S', role: 'Cắt mạch tức thì khi pin tụt < 2.4V (±0.1V, hồi phục 3.0V — quá xả), vượt > 4.28V (±0.05V — quá áp) hoặc chập tải quá dòng.', theory: 'Ngắt ở phía cực âm B− bằng cặp N-MOSFET đấu lưng chừng (Back-to-Back) chống cả dòng sạc lẫn dòng xả quá mức.', formula: 'V_OD ≈ 2.4V (hồi phục 3.0V) • V_OC ≈ 4.28V', pitfall: 'Để pin Li-ion xả kiệt xuống dưới 2.0V sẽ phá hủy cấu trúc hóa học bên trong cell pin.' },
       U_LDO: { block: 'KHỐI 3: ỔN ÁP SIÊU TIẾT KIỆM', title: 'U2 — LDO Low-Iq (AP2112K-3.3, Iq = 55µA / XC6206 1µA)', role: 'Hạ áp từ VSYS (3.5–4.7V) xuống +3.3V với điện áp rơi Dropout cực nhỏ (< 0.25V).', theory: 'Dòng tĩnh siêu nhỏ giúp thiết bị IoT ở chế độ ngủ Deep Sleep chạy bền 6–12 tháng trên 1 cục pin 18650.', formula: 'V_dropout ≈ 0.2V @ 300 mA', pitfall: 'Dùng AMS1117 (Dropout 1.2V, Iq 5 mA) sẽ sập nguồn ngay khi pin còn 80% và cạn sạch pin sau 2 tuần dù MCU ngủ!' }
     },
     svg: `
@@ -979,7 +980,7 @@ export const SCH_BUG_HUNTS = [
     bugTarget: 'bug',
     diagnosis: 'Chọn nhầm MOSFET công nghiệp IRF540N (yêu cầu V_GS = 10V mới mở bão hòa) để kích trực tiếp bằng chân MCU 3.3V!',
     consequence: 'Ở V_GS = 3.3V, IRF540N nằm ở vùng tuyến tính với nội trở R_DS lớn hàng chục Ω → đốt nhiệt P = I²R làm cháy Q1.',
-    fix: 'Thay bằng Logic-Level MOSFET có R_DS(on) cam kết tại V_GS = 2.5V–3.3V (như AO3400A, IRLML2502, IRLZ44N).',
+    fix: 'Thay bằng Logic-Level MOSFET có R_DS(on) cam kết tại V_GS = 2.5V–3.3V (như AO3400A, IRLML2502, SI2302).',
     diagramSvg: `
       <line x1="168" y1="138" x2="225" y2="138" stroke="#38bdf8" stroke-width="2.2" />
       <line x1="335" y1="138" x2="392" y2="138" stroke="#f59e0b" stroke-width="2.2" />
@@ -1049,7 +1050,7 @@ export const SCH_BUG_HUNTS = [
     bugTarget: 'bug',
     diagnosis: 'Dùng Op-Amp LM358 (KHÔNG phải Rail-to-Rail) ở nguồn đơn 3.3V!',
     consequence: 'Ngõ ra tối đa của LM358 chỉ đạt VCC − 1.5V ≈ 1.8V, làm cắt đỉnh toàn bộ tín hiệu từ 1.8V–3.3V.',
-    fix: 'Đổi sang Op-Amp Rail-to-Rail (RRIO) như MCP6002, LMV358 hoặc TLV9002.',
+    fix: 'Đổi sang Op-Amp Rail-to-Rail Input/Output (RRIO) như MCP6002 hoặc TLV9002 (LMV358 chỉ là Rail-to-Rail Output — ngõ vào tối đa VCC − 1V).',
     diagramSvg: `
       <line x1="158" y1="128" x2="228" y2="128" stroke="#f59e0b" stroke-width="2" />
       <line x1="336" y1="128" x2="404" y2="128" stroke="#c084fc" stroke-width="2.2" />

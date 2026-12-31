@@ -73,6 +73,8 @@ export function runDrcEngine(componentsList, tracesList, viasList, options = {})
     const reqPadDist = hw + PAD_RADIUS + MIN_CLEARANCE_PX;
     for (const pad of pads) {
       if (pad.net === tr.net) continue;
+      const isThtPad = pad.comp.type === 'CONN' || Boolean(pad.tht);
+      if (!isThtPad && tr.layer !== (pad.comp.layer || 'top')) continue;
       let hitPt = null;
       for (let s = 0; s < tr.points.length - 1; s++) {
         const info = distPtToSegInfo(pad.x, pad.y, tr.points[s].x, tr.points[s].y, tr.points[s + 1].x, tr.points[s + 1].y);
@@ -197,9 +199,34 @@ export function runDrcEngine(componentsList, tracesList, viasList, options = {})
       });
     }
   }
+  for (const c of comps) {
+    const hw = ((c.rot || 0) % 180 === 0 ? c.w : c.h) / 2;
+    const hh = ((c.rot || 0) % 180 === 0 ? c.h : c.w) / 2;
+    if (c.x - hw < BOARD_RECT.x || c.x + hw > BOARD_RECT.x + BOARD_RECT.w || c.y - hh < BOARD_RECT.y || c.y + hh > BOARD_RECT.y + BOARD_RECT.h) {
+      errors.push({
+        type: 'Keep-Out Violation',
+        severity: 'error',
+        msg: `Linh kiện ${c.id} (${c.name}) nhô ra ngoài viền cắt bo mạch BOARD_RECT`,
+        x: Math.max(BOARD_RECT.x, Math.min(BOARD_RECT.x + BOARD_RECT.w, c.x)),
+        y: Math.max(BOARD_RECT.y, Math.min(BOARD_RECT.y + BOARD_RECT.h, c.y))
+      });
+    }
+  }
+  for (const pad of pads) {
+    if (pad.x - PAD_RADIUS < minX || pad.x + PAD_RADIUS > maxX || pad.y - PAD_RADIUS < minY || pad.y + PAD_RADIUS > maxY) {
+      errors.push({
+        type: 'Keep-Out Violation',
+        severity: 'error',
+        msg: `Pad ${pad.id} [${pad.net}] vượt ranh giới Keep-Out viền bo mạch`,
+        x: Math.max(BOARD_RECT.x, Math.min(BOARD_RECT.x + BOARD_RECT.w, pad.x)),
+        y: Math.max(BOARD_RECT.y, Math.min(BOARD_RECT.y + BOARD_RECT.h, pad.y))
+      });
+    }
+  }
 
   // Level-specific Engineering Quality Rules (SI/PI/Hot Loop/Decoupling)
   const eng = evaluateEngineeringQuality(comps, traces, vias, options, errors, conn);
+  if (eng.extraErrors?.length) errors.push(...eng.extraErrors);
 
   return { errors, conn, engineering: eng };
 }
@@ -210,6 +237,7 @@ export function evaluateEngineeringQuality(comps, traces, vias, options = {}, dr
   const planeSplitSlot = options.planeSplitSlot || null; // { x1, y1, x2, y2 }
   const pads = getAllPads(comps);
   const checks = [];
+  const extraErrors = [];
   let score = 100;
 
   // Base DRC penalty
@@ -276,11 +304,9 @@ export function evaluateEngineeringQuality(comps, traces, vias, options = {}, dr
     const uBuck = comps.find(c => c.id === 'U1');
     const l1 = comps.find(c => c.id === 'L1');
     if (cIn && uBuck && l1) {
-      const hotPts = [
-        ...cIn.pads.map(p => ({ x: cIn.x + p.dx, y: cIn.y + p.dy })),
-        ...uBuck.pads.map(p => ({ x: uBuck.x + p.dx, y: uBuck.y + p.dy })),
-        ...l1.pads.map(p => ({ x: l1.x + p.dx, y: l1.y + p.dy }))
-      ];
+      const hotPts = pads
+        .filter(p => p.comp && (p.comp.id === 'CIN' || p.comp.id === 'U1' || p.comp.id === 'L1'))
+        .map(p => ({ x: p.x, y: p.y }));
       const areaMm2 = computeBoundingAreaMm2(hotPts);
       const ok = areaMm2 <= 650;
       if (!ok) score -= 22;
@@ -359,7 +385,7 @@ export function evaluateEngineeringQuality(comps, traces, vias, options = {}, dr
           );
           if (hit.hit) {
             splitCrossed = true;
-            drcErrors.push({
+            extraErrors.push({
               type: 'Return Path Violation',
               severity: 'error',
               msg: `Cặp tốc độ cao [${tr.net}] đi băng ngang khe cắt trên mặt phẳng L2 GND — phá vỡ Return Current & trở kháng 90Ω!`,
@@ -415,15 +441,34 @@ export function evaluateEngineeringQuality(comps, traces, vias, options = {}, dr
     if (planeSplitSlot) {
       let rsInKeepout = false;
       const rsTraces = traces.filter(t => t.net === 'RS485_A' || t.net === 'RS485_B');
+      const kr = planeSplitSlot.keepoutRect || null;
+      const segHitsRect = (x1, y1, x2, y2, r) => {
+        const inside = (x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+        if (inside(x1, y1)) return { hit: true, x: x1, y: y1 };
+        if (inside(x2, y2)) return { hit: true, x: x2, y: y2 };
+        const edges = [
+          [r.x, r.y, r.x + r.w, r.y],
+          [r.x + r.w, r.y, r.x + r.w, r.y + r.h],
+          [r.x + r.w, r.y + r.h, r.x, r.y + r.h],
+          [r.x, r.y + r.h, r.x, r.y]
+        ];
+        for (const [ex1, ey1, ex2, ey2] of edges) {
+          const h = segmentsIntersect(x1, y1, x2, y2, ex1, ey1, ex2, ey2);
+          if (h.hit) return h;
+        }
+        return { hit: false };
+      };
       for (const tr of rsTraces) {
         for (let i = 0; i < tr.points.length - 1; i++) {
-          const hit = segmentsIntersect(
-            tr.points[i].x, tr.points[i].y, tr.points[i + 1].x, tr.points[i + 1].y,
-            planeSplitSlot.x1, planeSplitSlot.y1, planeSplitSlot.x2, planeSplitSlot.y2
-          );
+          const hit = kr
+            ? segHitsRect(tr.points[i].x, tr.points[i].y, tr.points[i + 1].x, tr.points[i + 1].y, kr)
+            : segmentsIntersect(
+                tr.points[i].x, tr.points[i].y, tr.points[i + 1].x, tr.points[i + 1].y,
+                planeSplitSlot.x1, planeSplitSlot.y1, planeSplitSlot.x2, planeSplitSlot.y2
+              );
           if (hit.hit) {
             rsInKeepout = true;
-            drcErrors.push({
+            extraErrors.push({
               type: 'RF Keepout Violation',
               severity: 'error',
               msg: `Dây [${tr.net}] đi xâm lấn vùng Antenna Keepout 2.4 GHz — gây nhiễu & lệch cộng hưởng Anten!`,
@@ -448,7 +493,8 @@ export function evaluateEngineeringQuality(comps, traces, vias, options = {}, dr
 
   return {
     score: Math.max(0, Math.min(100, Math.round(score))),
-    checks
+    checks,
+    extraErrors
   };
 }
 
@@ -552,7 +598,7 @@ export function inspectNetMetrics(components = [], traces = [], vias = [], netNa
   const totalLengthMm = +netTotalLengthMm(traces, target).toFixed(2);
   const widths = netTraces.map(t => Number(t.widthMil) || 12);
   const minWidthMil = widths.length > 0 ? Math.min(...widths) : null;
-  const isPowerNet = /^(\+|V|GND|SW|5V|3V3|12V|VCC|VDD|VIN|VBUS)/i.test(target);
+  const isPowerNet = /^(?:\+|(?:A|D|P)?GND$|SW(?:_NODE)?\b|5V|3V3|12V|VCC|VDD|VIN|VBUS|VBAT|VSYS|PWR)/i.test(target);
   const widthWarn = isPowerNet && minWidthMil !== null && minWidthMil < 20;
   return {
     net: target,

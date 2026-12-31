@@ -1,4 +1,4 @@
-// Submodule: v16.0 Real-World JLCPCB Fab Studio (Estimator + DFM + Gerber/BOM/CPL) & 12-Point Pre-Fab Sign-off
+// Submodule: v16.1 Real-World JLCPCB Fab Studio (Estimator + DFM + Gerber/BOM/CPL) & 12-Point Pre-Fab Sign-off
 import { PREFAB_CHECKLIST } from '../../data/roadmap.js';
 import {
   JLCPCB_BASIC_PARTS,
@@ -39,12 +39,12 @@ export function renderPrefabChecklistHtml() {
 
   return `
     <div class="space-y-4">
-      <!-- v16.0: Real-Board JLCPCB / PCBWay Fab Studio -->
+      <!-- v16.1: Real-Board JLCPCB / PCBWay Fab Studio -->
       <div id="jlcpcb-fab-studio" class="rounded-xl border border-sky-500/40 bg-cad-panel p-4 sm:p-5 space-y-4 text-xs">
         <div class="flex flex-wrap items-start justify-between gap-3 border-b border-cad-border pb-3.5">
           <div>
             <span class="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-sky-400">
-              <i data-lucide="circuit-board" class="w-3.5 h-3.5"></i> Xưởng Thực hành Đặt Bo Thật (JLCPCB / PCBWay • v16.0)
+              <i data-lucide="circuit-board" class="w-3.5 h-3.5"></i> Xưởng Thực hành Đặt Bo Thật (JLCPCB / PCBWay • v16.2)
             </span>
             <h3 class="text-base sm:text-lg font-bold text-white mt-0.5">Ước tính Chi phí Đặt Mạch, Luật DFM &amp; Xuất Bộ File Gerber / BOM / CPL</h3>
             <p class="text-slate-400 mt-0.5">Thực hành chọn cấu hình đặt bo như kỹ sư thật để tránh phí ẩn ($3/mã Extended Part, vượt khung 100×100 mm).</p>
@@ -108,13 +108,13 @@ export function renderPrefabChecklistHtml() {
             <div class="flex items-center justify-between border-b border-cad-border pb-2.5">
               <div>
                 <div class="text-[10px] font-mono uppercase text-slate-400">Tổng dự kiến (chưa gồm ship)</div>
-                <div id="fab-cost-usd" class="text-xl font-black text-emerald-400 font-mono tabular-nums">\$${est.totalUsd.toFixed(2)}</div>
+                <div id="fab-cost-usd" class="text-xl font-black text-emerald-400 font-mono tabular-nums">${est.totalUsd.toFixed(2)}</div>
                 <div id="fab-cost-vnd" class="text-[11px] font-mono text-slate-400 tabular-nums">≈ ${est.totalVnd.toLocaleString('vi-VN')} đ</div>
               </div>
               <div class="text-right">
                 <div class="text-[10px] font-mono uppercase text-slate-400">Thời gian xưởng</div>
                 <div id="fab-leadtime" class="text-sm font-bold text-amber-300 font-mono">${escapeHtml(est.leadDays)}</div>
-                <div class="text-[10px] font-mono text-slate-400">PCB: \$${est.pcbUsd} • SMT: \$${est.smtUsd}</div>
+                <div class="text-[10px] font-mono text-slate-400">PCB: ${est.pcbUsd} • SMT: ${est.smtUsd}</div>
               </div>
             </div>
             <div class="space-y-1.5">

@@ -143,6 +143,7 @@ export function drawPcb3D(ctx, cw, ch, state) {
     ctx.fill();
   }
   for (const padObj of getAllPads(components)) {
+    if (padObj.comp && padObj.comp.layer !== visibleLayer && padObj.comp.type !== 'CONN') continue;
     const p = proj(padObj.x, padObj.y, padZ);
     ctx.beginPath();
     ctx.ellipse(p.x, p.y, 6.5 * scale, 4 * scale, 0, 0, Math.PI * 2);
@@ -160,7 +161,7 @@ export function drawPcb3D(ctx, cw, ch, state) {
     .map(c => ({ comp: c, depth: proj(c.x, c.y, faceZ).depth }))
     .sort((a, b2) => a.depth - b2.depth);
 
-  const heightMap = { CONN: 28, IND: 26, LED: 22, IC: 18, XTAL: 14, CAP: 16, DIODE: 15, TVS: 14, RES: 12 };
+  const heightMap = { CONN: 28, ANT: 0.5, IND: 26, LED: 22, IC: 18, XTAL: 14, CAP: 16, DIODE: 15, TVS: 14, RES: 12 };
   const colorMap = {
     CONN: ['#94a3b8', '#64748b', '#cbd5e1'],
     IC:   ['#1e293b', '#0f172a', '#334155'],

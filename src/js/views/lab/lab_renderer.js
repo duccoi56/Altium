@@ -106,7 +106,7 @@ export function drawPcb(pcbCanvas, pcbCtx, pcb, getLevelObj, computeOrthogonal) 
   ctx.lineWidth = 2;
   ctx.strokeRect(BOARD_RECT.x, BOARD_RECT.y, BOARD_RECT.w, BOARD_RECT.h);
 
-  // Ghost Reference Solution Overlay (all 4 levels)
+  // Ghost Reference Solution Overlay (all 6 levels)
   if (pcb.showGhostGuide) {
     drawGhostGuide(ctx, lvl, pcb);
   }
@@ -280,7 +280,7 @@ export function drawPcb(pcbCanvas, pcbCtx, pcb, getLevelObj, computeOrthogonal) 
       }
     }
     for (const p of getAllPads(pcb.components)) {
-      if ((p.net || '').toUpperCase().includes(needle) || (p.compId || '').toUpperCase() === needle) {
+      if ((p.net || '').toUpperCase().includes(needle) || (p.comp?.id || '').toUpperCase() === needle) {
         ctx.strokeStyle = '#22d3ee';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
@@ -330,7 +330,7 @@ export function drawPcb(pcbCanvas, pcbCtx, pcb, getLevelObj, computeOrthogonal) 
     }
 
     for (const p of getAllPads(pcb.components)) {
-      ctx.fillStyle = p.layer === 'bot' ? '#60a5fa' : '#eab308';
+      ctx.fillStyle = p.comp?.layer === 'bot' ? '#60a5fa' : '#eab308';
       ctx.beginPath();
       ctx.arc(p.x, p.y, PAD_RADIUS, 0, Math.PI * 2);
       ctx.fill();
@@ -443,7 +443,7 @@ export function drawGhostGuide(ctx, lvl, pcb) {
     drawPath([[328, 218], [328, 315], [380, 315]], 3, 'rgba(56, 189, 248, 0.75)', 'FB (TRÁNH XA SW)');
     drawBanner('GỢI Ý MẪU BÀI 3: Gom CIN + U1 + L1 tạo Hot Loop nhỏ gọn, dây công suất ≥ 25 mil');
   } else if (lvl.id === 'lvl-4') {
-    drawPath([[133, 194], [220, 194], [260, 194], [286, 102], [358, 102], [408, 194], [451, 194]], 3.2, 'rgba(34, 211, 238, 0.75)', 'USB_DP (VÒNG LÊN TRÊN)');
+    drawPath([[133, 194], [220, 194], [260, 194], [286, 90], [358, 90], [408, 194], [451, 194]], 3.2, 'rgba(34, 211, 238, 0.75)', 'USB_DP (VÒNG LÊN TRÊN)');
     drawPath([[133, 226], [220, 226], [268, 226], [296, 118], [348, 118], [398, 226], [451, 226]], 3.2, 'rgba(56, 189, 248, 0.75)', 'USB_DM (SONG SONG)');
     drawBanner('GỢI Ý MẪU BÀI 4: Đi cặp USB D+/D− song song vòng LÊN TRÊN khe cắt cam (Y < 145) để ΔL ≤ 1.8 mm');
   } else if (lvl.id === 'lvl-5') {

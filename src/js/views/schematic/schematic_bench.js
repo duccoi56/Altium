@@ -48,14 +48,14 @@ export function bindBenchProtocolEvents(state, renderSchematicView) {
   const sec = document.getElementById('view-schematic');
   if (!sec) return;
   sec.querySelectorAll('.proto-kind-btn').forEach(b => {
-    b.addEventListener('click', () => { protoKind = b.dataset.proto; renderSchematicView(); });
+    b.addEventListener('click', () => { state.protoKind = b.dataset.proto; renderSchematicView(); });
   });
   sec.querySelector('#proto-char-in')?.addEventListener('input', e => {
     const v = e.target.value;
-    if (v && v.length > 0) { protoChar = v[0]; renderSchematicView(); }
+    if (typeof v === 'string') { state.protoChar = v[0]; renderSchematicView(); }
   });
   sec.querySelectorAll('.scope-sel-btn').forEach(b => {
-    b.addEventListener('click', () => { activeScopeId = b.dataset.scopeId; renderSchematicView(); });
+    b.addEventListener('click', () => { state.activeScopeId = b.dataset.scopeId; renderSchematicView(); });
   });
   sec.querySelector('#scope-bad-btn')?.addEventListener('click', () => { state.scopeShowBad = true; renderSchematicView(); });
   sec.querySelector('#scope-good-btn')?.addEventListener('click', () => { state.scopeShowBad = false; renderSchematicView(); });

@@ -164,18 +164,14 @@ export function computeConnectivityData(componentsList, tracesList, viasList, op
     const nP = netPads.length;
     if (nP < 2) { fullyRoutedNets++; continue; }
 
-    // If GND Polygon Pour is active on Bottom/Plane, all GND through-hole pads are stitched together
-    if (gndPourActive && netName === 'GND') {
-      fullyRoutedNets++;
-      continue;
-    }
-
     const netVias = vias.filter(v => v.net === netName);
     const netTraces = traces.filter(t => t.net === netName && t.points.length >= 2);
 
     const nV = netVias.length;
     const nT = netTraces.length;
-    const totalNodes = nP + nV + nT;
+    const hasBottomGndPour = Boolean(gndPourActive && netName === 'GND');
+    const pourNode = nP + nV + nT;
+    const totalNodes = pourNode + (hasBottomGndPour ? 1 : 0);
     const parent = Array.from({ length: totalNodes }, (_, i) => i);
     const find = i => (parent[i] === i ? i : (parent[i] = find(parent[i])));
     const union = (a, b) => {
@@ -186,35 +182,52 @@ export function computeConnectivityData(componentsList, tracesList, viasList, op
     const viaOffset = nP;
     const traceOffset = nP + nV;
 
-    // 1. Pads to same-net Vias
+    // 0. Bottom GND Copper Pour connects bottom-layer GND pads, THT/CONN GND pads, bottom GND traces, and GND vias
+    if (hasBottomGndPour) {
+      for (let i = 0; i < nP; i++) {
+        const pComp = netPads[i].comp;
+        if ((pComp?.layer || 'top') === 'bot' || pComp?.type === 'CONN' || netPads[i].tht) {
+          union(i, pourNode);
+        }
+      }
+      for (let v = 0; v < nV; v++) union(viaOffset + v, pourNode);
+      for (let t = 0; t < nT; t++) {
+        if (netTraces[t].layer === 'bot') union(traceOffset + t, pourNode);
+      }
+    }
+
+    // 1. Pads to same-net Vias (physical copper overlap <= +0.5px tolerance)
     for (let i = 0; i < nP; i++) {
       for (let v = 0; v < nV; v++) {
-        if (Math.hypot(netPads[i].x - netVias[v].x, netPads[i].y - netVias[v].y) <= PAD_RADIUS + VIA_RADIUS + 2) {
+        if (Math.hypot(netPads[i].x - netVias[v].x, netPads[i].y - netVias[v].y) <= PAD_RADIUS + VIA_RADIUS + 0.5) {
           union(i, viaOffset + v);
         }
       }
     }
 
-    // 2. Pads & same-net Vias to same-net Trace segments (T-junctions supported)
+    // 2. Pads & same-net Vias to same-net Trace segments (layer-checked for SMD pads)
     for (let t = 0; t < nT; t++) {
       const tr = netTraces[t];
       const halfW = traceWidthPx(tr.widthMil) / 2;
       for (let s = 0; s < tr.points.length - 1; s++) {
         const a = tr.points[s], b = tr.points[s + 1];
         for (let i = 0; i < nP; i++) {
-          if (distPtToSeg(netPads[i].x, netPads[i].y, a.x, a.y, b.x, b.y) <= PAD_RADIUS + halfW + 3) {
+          const pComp = netPads[i].comp;
+          const isTht = pComp?.type === 'CONN' || Boolean(netPads[i].tht);
+          if (!isTht && (pComp?.layer || 'top') !== tr.layer) continue;
+          if (distPtToSeg(netPads[i].x, netPads[i].y, a.x, a.y, b.x, b.y) <= PAD_RADIUS + halfW + 0.5) {
             union(i, traceOffset + t);
           }
         }
         for (let v = 0; v < nV; v++) {
-          if (distPtToSeg(netVias[v].x, netVias[v].y, a.x, a.y, b.x, b.y) <= VIA_RADIUS + halfW + 3) {
+          if (distPtToSeg(netVias[v].x, netVias[v].y, a.x, a.y, b.x, b.y) <= VIA_RADIUS + halfW + 0.5) {
             union(viaOffset + v, traceOffset + t);
           }
         }
       }
     }
 
-    // 3. Same-net Traces on SAME layer touching / branching / intersecting
+    // 3. Same-net Traces on SAME layer touching / branching / intersecting (<= +0.5px physical overlap)
     for (let t1 = 0; t1 < nT; t1++) {
       const tr1 = netTraces[t1];
       const hw1 = traceWidthPx(tr1.widthMil) / 2;
@@ -222,7 +235,7 @@ export function computeConnectivityData(componentsList, tracesList, viasList, op
         const tr2 = netTraces[t2];
         if (tr1.layer !== tr2.layer) continue;
         const hw2 = traceWidthPx(tr2.widthMil) / 2;
-        const tol = hw1 + hw2 + 3;
+        const tol = hw1 + hw2 + 0.5;
         let connected = false;
         for (let a = 0; a < tr1.points.length - 1 && !connected; a++) {
           for (let b = 0; b < tr2.points.length - 1 && !connected; b++) {

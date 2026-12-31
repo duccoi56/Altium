@@ -1,7 +1,7 @@
 import { scheduleFsrsCard, computeFsrsSummary } from './engine/fsrs_engine.js';
 import { idbGet, idbSet, idbDelete } from './storage_db.js';
 
-// Centralized Persistent Store, v1->v2 Migration, Inline Glossary Tooltip Engine, Toast, Theme & 7-Axis Skill Radar
+// Centralized Persistent Store, v1->v2 Migration, Inline Glossary Tooltip Engine, Toast, Theme & 6-Axis Skill Radar
 
 export const STORAGE_KEY = 'altiumlab_progress_v2';
 export const LEGACY_STORAGE_KEY = 'altiumlab_progress_v1';
@@ -175,11 +175,16 @@ export function detectSystemTheme() {
   return 'dark';
 }
 
+let localMutationVersion = 0;
+
 export async function hydrateFromIndexedDB(onHydrated) {
   try {
     const hasLocal = typeof localStorage !== 'undefined' && (localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY));
     if (hasLocal) return false;
+    const startVersion = localMutationVersion;
     const saved = await idbGet(STORAGE_KEY);
+    const hasLocalAfter = typeof localStorage !== 'undefined' && (localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY));
+    if (hasLocalAfter || localMutationVersion !== startVersion) return false;
     if (saved && typeof saved === 'object') {
       Object.assign(appState, createDefaultState(), saved);
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch { /* ignore */ }
@@ -258,6 +263,10 @@ function buildPersistPayload() {
     dailyRoutineDone: appState.dailyRoutineDone,
     studyStreakDays: appState.studyStreakDays,
     lastActiveDate: appState.lastActiveDate,
+    activeView: appState.activeView,
+    drillStreak: appState.drillStreak,
+    drillTotal: appState.drillTotal,
+    drillCorrect: appState.drillCorrect,
     theme: appState.theme,
     soundEnabled: appState.soundEnabled,
     edaMode: appState.edaMode
@@ -265,6 +274,7 @@ function buildPersistPayload() {
 }
 
 export function saveState() {
+  localMutationVersion += 1;
   touchStudyStreak();
   const payload = buildPersistPayload();
   try {
@@ -281,14 +291,56 @@ export function exportProgressJson() {
   return JSON.stringify(buildPersistPayload(), null, 2);
 }
 
+function sanitizePlainObject(obj, depth = 0) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj) || depth > 5) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+    if (v && typeof v === 'object' && !Array.isArray(v)) out[k] = sanitizePlainObject(v, depth + 1);
+    else if (Array.isArray(v)) out[k] = v.slice(0, 500);
+    else if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' || v === null) out[k] = v;
+  }
+  return out;
+}
+
+const VALID_VIEWS = new Set(['curriculum', 'schematic', 'lab', 'calculators', 'shortcuts', 'quiz']);
+const VALID_THEMES = new Set(['dark', 'light']);
+const VALID_EDA_MODES = new Set(['both', 'altium', 'kicad']);
+const VALID_USER_LEVELS = new Set(['zero', 'beginner', 'intermediate', 'advanced']);
+
 export function importProgressJson(rawJson) {
   try {
     const parsed = JSON.parse(String(rawJson || ''));
-    if (!parsed || typeof parsed !== 'object') return { ok: false, error: 'Định dạng JSON không hợp lệ.' };
-    const allowedKeys = Object.keys(createDefaultState());
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ok: false, error: 'Định dạng JSON không hợp lệ.' };
+    }
     const clean = createDefaultState();
+    const allowedKeys = Object.keys(clean);
+    const sv = parsed.schemaVersion;
+    const hasValidSchema = Number.isInteger(sv) && sv >= 1 && sv <= 9;
+    const hasKnownKey = allowedKeys.some(k => Object.prototype.hasOwnProperty.call(parsed, k));
+    if (!hasValidSchema && !hasKnownKey) {
+      return { ok: false, error: 'Tệp JSON không phải bản sao lưu hợp lệ của AltiumLab — hủy khôi phục để bảo vệ tiến độ hiện tại.' };
+    }
     for (const k of allowedKeys) {
-      if (parsed[k] !== undefined) clean[k] = parsed[k];
+      const val = parsed[k];
+      if (val === undefined) continue;
+      if (k === 'activeView' && !VALID_VIEWS.has(val)) continue;
+      if (k === 'theme' && !VALID_THEMES.has(val)) continue;
+      if (k === 'edaMode' && !VALID_EDA_MODES.has(val)) continue;
+      if (k === 'userLevel' && val !== null && !VALID_USER_LEVELS.has(val)) continue;
+      const def = clean[k];
+      if (def === null) {
+        if (val === null || typeof val === 'string') clean[k] = val;
+      } else if (typeof def === 'boolean') {
+        if (typeof val === 'boolean') clean[k] = val;
+      } else if (typeof def === 'number') {
+        if (typeof val === 'number' && Number.isFinite(val)) clean[k] = val;
+      } else if (typeof def === 'string') {
+        if (typeof val === 'string') clean[k] = val;
+      } else if (typeof def === 'object' && !Array.isArray(def)) {
+        if (val && typeof val === 'object' && !Array.isArray(val)) clean[k] = sanitizePlainObject(val);
+      }
     }
     Object.assign(appState, clean);
     saveState();
@@ -370,6 +422,7 @@ export function computeGlobalStats() {
 
 export function updateGlobalProgress() {
   if (typeof document === 'undefined') return;
+  if (typeof document === 'undefined') return;
   const { pct, xp } = computeGlobalStats();
   const txt = document.getElementById('header-progress-text');
   const bar = document.getElementById('header-progress-bar');
@@ -400,11 +453,9 @@ export function computeSkillRadar() {
     }
 
     const qStat = appState.quizAxisScores?.[ax.id];
+    maxPts += 40;
     if (qStat && qStat.total > 0) {
-      maxPts += 40;
       earned += Math.round((qStat.ok / qStat.total) * 40);
-    } else {
-      maxPts += 20;
     }
 
     if (ax.id === 'schematic_ds') {
@@ -433,9 +484,6 @@ export function computeSkillRadar() {
     return { ...ax, pct };
   });
 }
-
-// V6-V11: Leitner Spaced Repetition Intervals (days)
-const SRS_INTERVAL_DAYS = { 1: 0, 2: 1, 3: 3, 4: 7, 5: 14 };
 
 export function recordQuestionOutcome(qId, axis, isCorrect, now = Date.now()) {
   if (!appState.quizAxisScores) appState.quizAxisScores = {};
@@ -501,6 +549,7 @@ export function getTrackMasteryStatus(trackId, allStages = progressMeta.stages) 
 }
 
 export function showToast(msg, type = 'info') {
+  if (typeof document === 'undefined') return;
   const container = document.getElementById('toast-container');
   if (!container) return;
   while (container.children.length >= 2) {
@@ -523,6 +572,7 @@ export function showToast(msg, type = 'info') {
 }
 
 export function applyTheme(theme) {
+  if (typeof document === 'undefined') { appState.theme = theme; return; }
   const isLight = theme === 'light';
   const root = document.documentElement;
   root.classList.toggle('light', isLight);
@@ -559,6 +609,7 @@ export function switchView(viewName, subAction = null) {
   document.querySelectorAll('.tab-btn[data-view]').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.view === viewName);
   });
+  saveState();
   if (viewChangeCallback) viewChangeCallback(viewName, subAction);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -571,6 +622,7 @@ export function resetAllProgress() {
   try {
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(LEGACY_STORAGE_KEY);
+    idbDelete(STORAGE_KEY).catch(() => {});
   } catch (e) {}
   saveState();
   notifyStateChange('reset');

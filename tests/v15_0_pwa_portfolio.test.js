@@ -37,7 +37,7 @@ describe('v15.0 Stage 4: A4 Visual Engineer Portfolio & Smooth PWA Version Updat
     });
 
     expect(html).toContain('@page { size: A4');
-    expect(html).toContain('AltiumLab Academy v16.0');
+    expect(html).toContain('AltiumLab Academy v16.2');
     expect(html).toContain('<svg viewBox="0 0 300 246"');
     expect(html).toContain('6 Màn Phòng Lab PCB CAD');
     expect(html).toContain('6 Ca Chết mạch Thực tế');
@@ -59,7 +59,7 @@ describe('v15.0 Stage 4: A4 Visual Engineer Portfolio & Smooth PWA Version Updat
     expect(mn).toContain('visibilitychange');
 
     const vc = readFileSync(resolve(root, 'vite.config.js'), 'utf-8');
-    expect(vc).toContain('altiumlab-v16.0-');
+    expect(vc).toContain('altiumlab-v16.2-');
     expect(vc).toContain("event.data.type === 'SKIP_WAITING'");
   });
 });

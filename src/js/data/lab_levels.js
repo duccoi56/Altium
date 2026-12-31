@@ -1,4 +1,4 @@
-// Multi-Level PCB Lab Definitions (4 Progressive Levels) + 5 Interactive PCB Review Bug Hunts
+// Multi-Level PCB Lab Definitions (5 Progressive Levels + Sandbox) + 5 Interactive PCB Review Bug Hunts
 
 export const LAB_MISSIONS = [
   { id: 'm-rotate', text: 'Chọn một linh kiện và xoay 90° bằng phím Space (hoặc nút Xoay)' },
@@ -29,9 +29,9 @@ export const LAB_LEVELS = [
       {
         id: 'U1', name: 'AMS1117', type: 'IC', x: 280, y: 150, w: 76, h: 64, rot: 0, layer: 'top',
         pads: [
-          { id: 'U1-1', num: 'IN', dx: -30, dy: 16, net: '+5V' },
-          { id: 'U1-2', num: 'GND', dx: 0, dy: 16, net: 'GND' },
-          { id: 'U1-3', num: 'OUT', dx: 30, dy: 16, net: '+3V3' }
+          { id: 'U1-1', num: 'GND', dx: -30, dy: 16, net: 'GND' },
+          { id: 'U1-2', num: 'OUT', dx: 0, dy: 16, net: '+3V3' },
+          { id: 'U1-3', num: 'IN', dx: 30, dy: 16, net: '+5V' }
         ]
       },
       {
@@ -117,7 +117,7 @@ export const LAB_LEVELS = [
         ]
       },
       {
-        id: 'CIN', name: '22µF IN', type: 'CAP', x: 190, y: 95, w: 56, h: 34, rot: 0, layer: 'top',
+        id: 'CIN', name: '22µF IN', type: 'CAP', x: 150, y: 72, w: 56, h: 34, rot: 0, layer: 'top',
         pads: [
           { id: 'CIN-1', num: '+', dx: -18, dy: 0, net: '+12V' },
           { id: 'CIN-2', num: '-', dx: 18, dy: 0, net: 'GND' }
@@ -133,7 +133,7 @@ export const LAB_LEVELS = [
         ]
       },
       {
-        id: 'L1', name: '10µH 3A', type: 'IND', x: 465, y: 110, w: 66, h: 52, rot: 0, layer: 'top',
+        id: 'L1', name: '10µH 3A', type: 'IND', x: 510, y: 82, w: 66, h: 52, rot: 0, layer: 'top',
         pads: [
           { id: 'L1-1', num: '1', dx: -22, dy: 0, net: 'SW' },
           { id: 'L1-2', num: '2', dx: 22, dy: 0, net: '+5V' }
@@ -193,10 +193,10 @@ export const LAB_LEVELS = [
     num: 'BÀI 5',
     track: 'Track 4 • RF & Công nghiệp',
     title: 'RF Anten Keepout 2.4 GHz & Cổng RS-485 + TVS',
-    desc: 'Đi dây đường RF_ANT 50 Ω ngắn nhất ra Anten (tránh vùng Keepout cấm đi dây/phủ đồng khác!) và đặt Diode TVS SM712 NGAY SÁT đầu nối RS-485 trước khi vào chip thu phát U2!',
+    desc: 'Đi dây đường RF_50 (50 Ω) ngắn nhất ra Anten (tránh vùng Keepout cấm đi dây/phủ đồng khác!) và đặt Diode TVS SM712 NGAY SÁT đầu nối RS-485 trước khi vào chip thu phát U2!',
     is4Layer: true,
     defaultGndPour: true,
-    planeSplitSlot: { x1: 455, y1: 84, x2: 455, y2: 195, label: 'ANTENNA KEEPOUT (CẤM DÂY RS-485/ĐỒNG!)', subLabel: '(CẤM DÂY RS-485!)' },
+    planeSplitSlot: { x1: 455, y1: 84, x2: 455, y2: 195, keepoutRect: { x: 455, y: 84, w: 120, h: 111 }, label: 'ANTENNA KEEPOUT (CẤM DÂY RS-485/ĐỒNG!)', subLabel: '(CẤM DÂY RS-485!)' },
     createComponents: () => [
       {
         id: 'J1', name: 'RS-485', type: 'CONN', x: 110, y: 270, w: 54, h: 80, rot: 0, layer: 'top',
@@ -209,7 +209,8 @@ export const LAB_LEVELS = [
         id: 'D1', name: 'SM712 TVS', type: 'TVS', x: 265, y: 315, w: 48, h: 58, rot: 0, layer: 'top',
         pads: [
           { id: 'D1-A', num: 'A+', dx: 0, dy: -14, net: 'RS485_A' },
-          { id: 'D1-B', num: 'B-', dx: 0, dy: 14,  net: 'RS485_B' }
+          { id: 'D1-B', num: 'B-', dx: 0, dy: 14,  net: 'RS485_B' },
+          { id: 'D1-GND', num: 'GND', dx: 14, dy: 0, net: 'GND' }
         ]
       },
       {
@@ -226,7 +227,7 @@ export const LAB_LEVELS = [
         ]
       },
       {
-        id: 'ANT1', name: 'ANT 2.4G', type: 'CONN', x: 525, y: 125, w: 56, h: 64, rot: 0, layer: 'top',
+        id: 'ANT1', name: 'ANT 2.4G', type: 'ANT', x: 525, y: 125, w: 56, h: 64, rot: 0, layer: 'top',
         pads: [
           { id: 'ANT-1', num: '50Ω', dx: -18, dy: 0, net: 'RF_50' }
         ]
@@ -235,7 +236,7 @@ export const LAB_LEVELS = [
   },
   {
     id: 'lvl-sandbox',
-    num: 6,
+    num: 'BÀI 6',
     track: 'Free Sandbox Pro',
     title: 'Màn 6 (Sandbox): Tự do Thiết kế, Thêm Linh kiện & Xuất Gerber/BOM',
     desc: 'Phòng Lab mở tự do: thêm điện trở/tụ/LED/Header, tự đi dây Top/Bottom, thả Via, kiểm tra Acid Trap/DRC và xuất trọn bộ file sản xuất JLCPCB (BOM, CPL, Gerber, Drill).',
@@ -277,7 +278,7 @@ export const PCB_BUG_HUNTS = [
   },
   {
     id: 'pbug-3',
-    title: 'Lỗi #3: Dây nguồn 2A đi bản quá mảnh (6 mil)',
+    title: 'Lỗi #3: Dây nguồn 2.5A đi bản quá mảnh (6 mil)',
     level: 'Track 2',
     prompt: 'Mạch nguồn cấp dòng 2.5A cho động cơ bị sụt áp nặng và cháy đen lớp sơn xanh trên PCB. Hãy NHẤP VÀO đoạn mạch đang quá tải dòng!',
     hotspot: { x: 300, y: 155, r: 52 },

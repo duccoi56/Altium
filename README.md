@@ -1,22 +1,24 @@
-# AltiumLab Academy v11.0 — Precision Engineering Edition
+# AltiumLab Academy v16.2 — Verified Engineering Edition
 
-Phiên bản đã hoàn tất trọn bộ lộ trình nâng cấp **v7 → v11.0** và vượt qua **4 Cổng kiểm định QA (0 lỗi)**: chuẩn **Vite + Tailwind build-time + iOS Native-feel PWA + CAD Pro + FSRS + Precision Engineering UI**.
+Ứng dụng Web & iOS PWA học **Kỹ thuật Điện tử & Thiết kế Mạch PCB (Zero → Senior)** hoạt động 100% ngoại tuyến (Offline PWA), tích hợp lộ trình 5 cấp độ, phòng Lab CAD PCB tương tác, kiểm tra DRC 6 luật, mô phỏng mạch sống, bộ tính toán kỹ thuật, mô phỏng Debug phần cứng và xuất hồ sơ xưởng sản xuất chuẩn JLCPCB.
 
-## Nâng cấp mới trong v11.0 (Precision Engineering Edition)
-- **Bước 1 — Ngân hàng 105 Câu hỏi không thiên lệch:** Cân bằng phân bố đáp án tĩnh A/B/C/D (`27 / 26 / 26 / 26`), loại bỏ dấu hiệu lộ đáp án (`!`), xáo trộn ngẫu nhiên Fisher-Yates khi làm bài, đồng bộ nhãn `7 Trục Năng lực` và `v11.0`.
-- **Bước 2 — Nâng cấp Độ chính xác Vật lý & Sản xuất:**
-  - **EIA-96 1% SMD Decoder:** Hỗ trợ đủ bảng tra 96 mã chuẩn công nghiệp (`01`–`96`) trong `sandbox_sim.js`.
-  - **Buck Converter DCM & ESR Ripple:** Tính dòng ranh giới gián đoạn `I_crit`, cảnh báo chế độ DCM (`mode`), tách riêng gợn áp do tụ `V_ripple_cap` và nội trở `V_ripple_ESR`.
-  - **Microstrip Solder Mask Loading & IPC-2152:** Tính hằng số điện môi hiệu dụng có lớp phủ xanh (`erEffMasked`), trở kháng thực tế sau phủ mask (`z0WithMask`, sụt ~2–4 Ω) và ghi chú chuẩn IPC-2152.
-  - **Xuất gói Gerber 7 lớp `.zip` 1 chạm:** Xuất đủ `.gtl`, `.gbl`, `.gko`, `.gts`, `.gbs`, `.gto`, `.drl` đóng gói trực tiếp bằng bộ nén ZIP thuần JS (IEEE CRC-32) ngay trên trình duyệt, không cần server.
-- **Bước 3 — Giao diện Precision CAD (Loại bỏ AI Slop):** Gỡ bỏ toàn bộ 37 emoji trang trí khỏi UI, thay 95 viền neon phát sáng bằng hệ màu Graphite/Paper chuẩn công cụ CAD, chuẩn hóa bo góc `rounded-xl`, bật `tabular-nums` cho toàn bộ số liệu kỹ thuật.
-- **Bước 4 — Tối ưu Bundle & Trải nghiệm Nhập liệu:** Tách gói `manualChunks` trong Vite giúp entry chunk giảm từ **669.8 kB → 18.1 kB** (0 cảnh báo chunk lớn), tự động precache đủ 11 tệp assets vào `dist/sw.js`, thêm cơ chế giữ focus con trỏ (`preserveActiveInput`) khi nhập máy tính kỹ thuật.
-- **Bước 5 — Kiểm định 4 Cổng QA & Khắc phục Lỗi:** Tự động hóa kiểm thử nội dung, fuzz-test công thức & FSRS (sửa triệt để lỗi tự phục hồi khi thẻ FSRS bị hỏng `NaN`), rà soát UI & kiểm định gói build/SW (33/33 Unit Tests đạt).
+## Nội dung & Tính năng chính (v16.2)
+- **Lộ trình 5 Cấp • 30 Chặng (`src/js/data/roadmap.js`):** Từ nền tảng điện tử mất gốc (Breadboard, định luật Ohm, mã linh kiện) đến PCB 2 lớp, Analog/Buck, An toàn 220V AC, RS-485/CAN, Li-Ion Power-Path, PCB 4 lớp High-Speed 50Ω/90Ω, RF 2.4 GHz và EMC tiền kiểm định.
+- **Thư viện Lý thuyết, Sơ đồ & Atlas Kỹ thuật:** 16 chuyên đề nền tảng, 9 bài Datasheet Lab, 70 thuật ngữ Glossary, 6 trang Schematic tương tác, 8 ca Săn lỗi Schematic, 20 biểu đồ vector SVG và 6 ca Chết mạch thực tế (Post-Mortem).
+- **Phòng Lab PCB CAD (6 Màn + 3D + DRC + Xuất xưởng):** Hỗ trợ 2D/3D, 2-Tap Routing cho di động, 6 màn thực hành (từ LDO/LED 2 lớp đến USB 90Ω 4 lớp, RF Keepout và Free Sandbox), 5 ca Săn lỗi PCB, Checklist Pre-Fab 12 mục, Bộ ước tính chi phí xưởng JLCPCB và xuất trực tiếp **Gerber 7 lớp (.zip)** + **BOM (.csv)** + **CPL (.csv)**.
+- **Bộ Máy tính Kỹ thuật & 10 Thử thách Thiết kế:** IPC-2221/IPC-2152, Via Current, Nhiệt LDO/MOSFET ($\theta_{JA}$), Op-Amp E24, Buck Converter (CCM & DCM + ESR Ripple), Trở kháng Microstrip 50Ω/90Ω có tải điện môi Solder Mask, Tụ thạch anh, Quỹ công suất & Thời lượng Pin Li-Ion.
+- **Đánh giá Năng lực 6 Trục & FSRS:** Ngân hàng **150 câu hỏi duy nhất** phân bố cân bằng A/B/C/D (`38/38/37/37`), thuật toán ôn tập giãn cách FSRS, Micro-Drill 5 phút, Mock Interview 15 phút, 70 Flashcards và **5 ca Phỏng vấn Debug** với 4 thiết bị đo (VOM, Nguồn CC, Oscilloscope, Camera Nhiệt).
+
+## Cập nhật kiểm định sâu trong v16.2
+- **Giai đoạn 1 (Tính toán & Xuất xưởng):** Sửa lỗi `duty = 0%` bị ép thành `100%` trong `computeThermal`; bổ sung công thức vật lý chính xác cho chế độ Buck DCM và trả `cOutUsedUf`; hiệu chỉnh mô hình sụt trở kháng Solder Mask Microstrip (~3–3.8 Ω); đồng bộ đủ 9/9 linh kiện giữa BOM mẫu và CPL mẫu; gỡ dòng comment `#` ở hàng 1 BOM CSV, ánh xạ mã LCSC thông minh theo giá trị R/C, sinh khẩu độ dây động theo `widthMil`, xoay khung Silkscreen theo `c.rot` và xuất vùng phủ đồng GND (`G36*/G37*`).
+- **Giai đoạn 2 (Ngân hàng Đề & Chống lệch Đáp án):** Khử trùng toàn bộ 20 cặp câu hỏi trùng lặp trong `quiz_bank.js` bằng 20 câu kỹ thuật chuyên sâu mới (giữ 150 câu duy nhất, cân bằng `38/38/37/37`); sửa lời giải `q-ap10` (25°C → 65°C = `+15.4%`) và thuật ngữ `q-pcb2-2`; cân bằng đáp án tĩnh và bật xáo trộn Fisher-Yates khi chạy cho Debug Simulator và Post-Mortem.
+- **Giai đoạn 3 (Phím tắt, Công thức & Bảo mật):** Chuẩn hóa phím tắt Altium (`2`, `3`, `U + N`); bổ sung đơn vị rõ ràng cho công thức sạc `TP4056`; cách ly GitHub Personal Access Token trong `sessionStorage` (không lưu plaintext ở `localStorage`) kèm nút **Xóa Token**.
+- **Giai đoạn 4 (Đồng bộ & Kiểm thử):** Đồng bộ nhãn `v16.2` và `6 Trục Năng lực` trên toàn ứng dụng, cập nhật `README.md` và bổ sung bộ kiểm thử hồi quy `tests/v16_1_deep_audit_fixes.test.js` (tổng 28 tệp test).
 
 ## Chạy cục bộ & Triển khai
 ```bash
 npm install
-npm test        # Chạy toàn bộ 33 bài Unit Tests (Vitest)
+npm test        # Chạy toàn bộ 28 tệp Unit Tests (Vitest)
 npm run dev     # Chạy môi trường phát triển
-npm run build   # Biên dịch bản production ra dist/ (kèm dist/sw.js)
+npm run build   # Biên dịch bản production mới ra dist/ (kèm dist/sw.js)
 ```

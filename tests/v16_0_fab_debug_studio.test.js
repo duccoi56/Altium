@@ -89,7 +89,7 @@ describe('v16.0 — JLCPCB Real-Board Fab Studio & Live Bench Debug Simulator', 
     });
     expect(html).toContain('5 Ca Phỏng vấn Thực chiến Bench Debug');
     expect(html).toContain('CASE-01');
-    expect(html).toContain('AltiumLab Academy v16.0');
+    expect(html).toContain('AltiumLab Academy v16.2');
     appState.solvedDebugCases = {};
   });
 

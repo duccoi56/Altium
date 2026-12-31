@@ -85,8 +85,13 @@ export function scheduleFsrsCard(prevRaw, rating = 3, now = Date.now()) {
     const spacingBoost = 1 + (1 - r) * 0.9;
     if (card.reps === 0) {
       nextStability = rating === 4 ? 4.0 : rating === 2 ? 1.2 : 2.0;
+    } else if (elapsedDays < 0.5) {
+      // Same-day review: cap short-term growth so repeated clicks cannot inflate stability exponentially
+      const shortTermBoost = Math.min(0.15, (1 - r) * 0.5 + 0.05 * gradeMult);
+      nextStability = +(card.stability * (1 + shortTermBoost)).toFixed(2);
     } else {
-      nextStability = +(card.stability * (1 + diffFactor * gradeMult * spacingBoost)).toFixed(2);
+      const elapsedRatio = Math.min(1, elapsedDays / Math.max(1, card.stability));
+      nextStability = +(card.stability * (1 + diffFactor * gradeMult * spacingBoost * Math.max(0.25, elapsedRatio))).toFixed(2);
     }
     nextStability = Math.min(180, Math.max(1.0, nextStability));
     nextDifficulty = Math.max(1.5, Math.min(9.5, +(card.difficulty + (3 - rating) * 0.35).toFixed(2)));
@@ -159,7 +164,11 @@ export function buildDailyMicroDrill(allQuestions = [], srsCards = {}, count = 5
   const remaining = count - picked.length;
   if (remaining > 0) {
     const pool = fresh.length >= remaining ? fresh : allQuestions.filter((q) => !picked.includes(q));
-    const shuffled = pool.slice().sort(() => Math.random() - 0.5);
+    const shuffled = pool.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
     picked.push(...shuffled.slice(0, remaining));
   }
   return picked.slice(0, count);

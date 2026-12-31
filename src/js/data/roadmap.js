@@ -1,4 +1,4 @@
-// 5-Track Zero-to-Mastery Electronics & PCB Engineering Roadmap (24 Stages + Onboarding + 5 Capstones + Bench Companion)
+// 5-Track Zero-to-Mastery Electronics & PCB Engineering Roadmap (30 Stages + Onboarding + 5 Capstones + Bench Companion)
 
 export const TRACKS = [
   {
@@ -105,8 +105,13 @@ export const CURRICULUM_STAGES = [
     actionLink: { label: 'Mở Thí nghiệm Mạch Sống (LED + DMM)', view: 'schematic', sub: 'mode:sandbox' },
     check: {
       q: 'Bạn nối một bóng LED đỏ (áp mở 2V) vào nguồn 5V qua điện trở 300Ω. Dòng điện chạy qua bóng LED bằng bao nhiêu?',
-      options: ['50 mA (cháy LED)', '10 mA (sáng đẹp an toàn)', '0 mA (LED tắt)', '100 mA'],
-      answer: 1,
+      options: [
+        '10 mA — LED sáng ổn định, an toàn lâu dài',
+        '50 mA — vượt định mức dòng, dễ cháy LED nhanh',
+        '0 mA — điện áp nguồn không đủ ngưỡng mở LED',
+        '100 mA — quá tải điện trở hạn dòng 1/4W ngay'
+      ],
+      answer: 0,
       explain: 'Phần điện áp dư trên điện trở là 5V − 2V = 3V. Dòng điện I = 3V / 300Ω = 0.01A = 10 mA — mức lý tưởng cho LED!'
     }
   },
@@ -126,8 +131,13 @@ export const CURRICULUM_STAGES = [
     actionLink: { label: 'Mở Bộ Giải mã Vạch màu, Mã 103/104 & Đổi đơn vị', view: 'schematic', sub: 'sandbox:decoder' },
     check: {
       q: 'Trên thân một tụ gốm màu vàng có in mã "104" và một điện trở dán đen có in mã "472". Giá trị thực của chúng lần lượt là?',
-      options: ['104 pF và 472 Ω', '100 nF (0.1 µF) và 4.7 kΩ', '10 µF và 47 kΩ', '1 nF và 4.7 Ω'],
-      answer: 1,
+      options: [
+        '104 pF và 472 Ω (đọc thẳng số in)',
+        '10 µF (10000 nF) và 47 kΩ (47000 Ω)',
+        '100 nF (0.1 µF) và 4.7 kΩ (4700 Ω)',
+        '1 nF (1000 pF) và 4.7 Ω (4R7 chuẩn)'
+      ],
+      answer: 2,
       explain: 'Tụ 104 = 10 × 10⁴ pF = 100.000 pF = 100 nF = 0.1 µF. Trở 472 = 47 × 10² Ω = 4700 Ω = 4.7 kΩ.'
     }
   },
@@ -147,8 +157,13 @@ export const CURRICULUM_STAGES = [
     actionLink: { label: 'Thử Mô phỏng Nối tiếp/Song song, Tụ RC & Breadboard', view: 'schematic', sub: 'sandbox:series' },
     check: {
       q: 'Khi mắc SONG SONG hai điện trở R1 = 1 kΩ và R2 = 1 kΩ với nhau, điện trở tương đương của cụm này bằng bao nhiêu?',
-      options: ['2 kΩ', '1 kΩ', '500 Ω (0.5 kΩ)', '0 Ω'],
-      answer: 2,
+      options: [
+        '2 kΩ (tổng nối tiếp hai điện trở)',
+        '1 kΩ (bằng đúng một điện trở nhánh)',
+        '0 Ω (ngắn mạch hoàn toàn hai đầu)',
+        '500 Ω (bằng một nửa mỗi nhánh 1 kΩ)'
+      ],
+      answer: 3,
       explain: 'Mắc song song mở thêm đường cho dòng chảy nên điện trở giảm đi: R_tđ = (1000 × 1000) / (1000 + 1000) = 500 Ω.'
     }
   },
@@ -168,8 +183,13 @@ export const CURRICULUM_STAGES = [
     actionLink: { label: 'Thử ngay Nút nhấn Pull-up sống & Nhiễu thả nổi', view: 'schematic', sub: 'sandbox:pullup_div' },
     check: {
       q: 'Một nút nhấn nối chân GPIO của MCU xuống GND và có điện trở Pull-up 10kΩ nối từ chân GPIO đó lên +3.3V. Khi KHÔNG bấm nút, MCU đọc được mức logic nào?',
-      options: ['Mức 0 (LOW — 0V)', 'Mức 1 (HIGH — 3.3V ổn định)', 'Nhảy loạn xạ vì thả nổi', 'Chập mạch nguồn 3.3V'],
-      answer: 1,
+      options: [
+        'Mức 0 (LOW — 0V kéo cứng xuống GND)',
+        'Nhảy nhiễu loạn xạ do chân thả nổi',
+        'Chập mạch nguồn 3.3V gây sụt áp MCU',
+        'Mức 1 (HIGH — 3.3V ổn định qua trở)'
+      ],
+      answer: 3,
       explain: 'Khi nhả nút, mạch xuống GND hở; điện trở Pull-up 10kΩ nhẹ nhàng kéo điện áp chân GPIO lên +3.3V (HIGH). Khi bấm nút, chân nối xuống GND (LOW) và dòng qua trở chỉ 3.3V/10kΩ = 0.33 mA rất an toàn.'
     }
   },
@@ -191,8 +211,13 @@ export const CURRICULUM_STAGES = [
     actionLink: { label: 'Học Nền tảng & Thử Cầu phân áp / Pull-up', view: 'schematic', sub: 'sandbox:pullup_div' },
     check: {
       q: 'Trước khi đo điện trở (Ω) hoặc đo thông mạch (Continuity) giữa VCC và GND trên một bo mạch mới hàn, thao tác bắt buộc là gì?',
-      options: ['Cấp nguồn 5V vào mạch để đo chính xác hơn', 'Ngắt hoàn toàn nguồn điện và xả hết tụ điện lớn trên bo', 'Chuyển que đỏ sang lỗ 10A', 'Nối tắt chân Reset xuống GND'],
-      answer: 1,
+      options: [
+        'Ngắt hoàn toàn nguồn điện và xả hết tụ điện lớn',
+        'Cấp nguồn 5V ổn định để đồng hồ đo chính xác hơn',
+        'Chuyển que đo đỏ sang lỗ dòng lớn 10A trước khi đo',
+        'Nối tắt chân Reset của vi điều khiển xuống đường GND'
+      ],
+      answer: 0,
       explain: 'Thang đo Ω / thông mạch tự phát một nguồn dòng nhỏ từ pin DMM. Nếu mạch đang có điện sẽ làm sai kết quả hoặc hỏng đồng hồ.'
     }
   },
@@ -233,8 +258,13 @@ export const CURRICULUM_STAGES = [
     actionLink: { label: 'Thử Thử thách Chọn Linh kiện SMD & MLCC', view: 'calculators', sub: 'tab:design_labs' },
     check: {
       q: 'Tại sao kỹ sư thường chọn tụ gốm 10µF định mức 16V hoặc 25V (điện môi X5R/X7R) cho đường nguồn chỉ có 5V?',
-      options: ['Vì tụ 6.3V không bán trên thị trường', 'Để giảm suy giảm dung lượng do hiệu ứng DC Bias và đảm bảo độ bền biên an toàn điện áp', 'Để tăng điện trở nối tiếp ESR', 'Để tụ dẫn dòng DC tốt hơn'],
-      answer: 1,
+      options: [
+        'Vì tụ gốm định mức 6.3V không phổ biến ngoài thị trường',
+        'Để tăng điện trở nối tiếp ESR giúp ổn định vòng hồi tiếp',
+        'Để tụ gốm dẫn dòng một chiều DC qua tải tốt hơn khi nóng',
+        'Để giảm suy giảm dung lượng do DC Bias và giữ biên an toàn'
+      ],
+      answer: 3,
       explain: 'Tụ gốm Class II (X5R/X7R) bị giảm điện dung mạnh khi điện áp DC tiến gần V_rated. Chọn V_rated ≥ 2× V_mạch giúp giữ dung lượng thực gần đúng thiết kế.'
     }
   },
@@ -254,7 +284,12 @@ export const CURRICULUM_STAGES = [
     actionLink: { label: 'Thử Mô phỏng PWM + MOSFET & Công tắc Flyback', view: 'schematic', sub: 'sandbox:pwm_mosfet' },
     check: {
       q: 'Khi dùng GPIO 3.3V của STM32 điều khiển N-MOSFET đóng cắt cuộn dây Relay 12V, linh kiện nào bảo vệ MOSFET khỏi xung áp ngược hàng trăm Volt khi ngắt Relay?',
-      options: ['Tụ 100nF mắc nối tiếp cuộn dây', 'Diode Flyback mắc song song ngược chiều với cuộn dây Relay', 'Điện trở 10kΩ mắc nối tiếp nguồn 12V', 'Cầu chì nhiệt PTC'],
+      options: [
+        'Tụ gốm 100nF mắc nối tiếp trực tiếp với cuộn dây Relay',
+        'Diode Flyback mắc song song ngược cực cuộn dây Relay',
+        'Điện trở hạn dòng 10kΩ mắc nối tiếp đường nguồn 12V',
+        'Cầu chì nhiệt tự phục hồi PTC mắc nối tiếp chân Drain'
+      ],
       answer: 1,
       explain: 'Khi ngắt dòng qua cuộn cảm L, suất điện động cảm ứng V = L·(dI/dt) vọt lên rất cao. Diode Flyback tạo đường xả dòng khép kín an toàn bảo vệ cực Drain MOSFET.'
     }
@@ -319,8 +354,13 @@ export const CURRICULUM_STAGES = [
     actionLink: { label: 'Thử thách Săn lỗi Schematic (Bug Hunt)', view: 'schematic', sub: 'mode:bughunt' },
     check: {
       q: 'Sai lầm phổ biến nhất khiến mạch nhìn trên hình như đã nối dây nhưng sang PCB lại mất hoàn toàn kết nối là gì?',
-      options: ['Dùng Place Line thay vì Place Wire (P+W) hoặc gõ lệch chính tả Net Label', 'Dùng lưới grid 100 mil', 'Đặt Power Port +3V3 hướng lên trên', 'Chạy Annotate T+A+A'],
-      answer: 0,
+      options: [
+        'Đặt lưới vẽ Schematic Grid 100 mil thay vì 50 mil chuẩn',
+        'Đặt ký hiệu Power Port +3V3 hướng lên trên thay vì ngang',
+        'Dùng Place Line thay Place Wire (P+W) hoặc gõ sai Net Label',
+        'Chạy lệnh đánh số linh kiện tự động Annotate (T+A+A) sớm'
+      ],
+      answer: 2,
       explain: 'Place Line không mang thuộc tính điện, còn Net Label sai khác dù chỉ 1 ký tự (hoặc dấu cách thừa) sẽ tạo ra 2 Net hoàn toàn tách biệt.'
     }
   },
@@ -340,8 +380,13 @@ export const CURRICULUM_STAGES = [
     actionLink: { label: 'Xem Bảng Design Rules & Máy tính IPC-2221', view: 'calculators', sub: 'tab:ipc' },
     check: {
       q: 'Trong hộp thoại ECO (Design → Update PCB), nếu bước Validate Changes báo dấu X đỏ "Footprint Not Found", nguyên nhân là gì?',
-      options: ['Bo mạch chưa phủ đồng GND', 'Linh kiện trên Schematic chưa được gán tên Footprint khớp với thư viện .PcbLib đang mở', 'Chưa bật chế độ 3D', 'Độ rộng dây quá nhỏ'],
-      answer: 1,
+      options: [
+        'Bo mạch PCB chưa chạy lệnh phủ đồng mặt phẳng GND',
+        'Chưa bật chế độ xem 3D và gán mô hình STEP cho linh kiện',
+        'Độ rộng đường mạch mặc định nhỏ hơn quy tắc thiết kế DRC',
+        'Linh kiện chưa gán đúng Footprint khớp thư viện .PcbLib'
+      ],
+      answer: 3,
       explain: 'ECO cần tìm thấy đúng tên Footprint khai báo trong Properties linh kiện ở các thư viện đã nạp trong Project/Available Libraries.'
     }
   },
@@ -355,13 +400,18 @@ export const CURRICULUM_STAGES = [
     steps: [
       { id: 's8-1', text: 'Bật Cross Select Mode (Shift+Ctrl+X) để chọn từng khối trên Schematic và kéo gom nhóm linh kiện tương ứng trên PCB.', keys: ['Shift+Ctrl+X'] },
       { id: 's8-2', text: 'Khóa vị trí cơ khí trước (USB, Jack nguồn, nút nhấn, lỗ ốc ở viền bo), sau đó đặt tụ lọc 100nF sát từng cặp chân VDD/GND của IC (< 5 mm).', keys: ['Space', 'L'] },
-      { id: 's8-3', text: 'Đặt thạch anh (Y1) và cặp tụ tải sát chân OSC_IN/OUT của MCU; bật 3D (Ctrl+Alt+3) và lật bo (V+B) kiểm tra va chạm cơ khí.', keys: ['Ctrl+Alt+3', 'V', 'B'] }
+      { id: 's8-3', text: 'Đặt thạch anh (Y1) và cặp tụ tải sát chân OSC_IN/OUT của MCU; bật 3D (phím 3) và lật bo (V+B) kiểm tra va chạm cơ khí.', keys: ['3', 'V', 'B'] }
     ],
     tip: 'Trong lúc Placement, hãy quan sát các sợi Ratsnest: xoay linh kiện (Space) sao cho các đường Ratsnest song song nhau và ít bắt chéo nhất có thể — việc đi dây sau đó sẽ cực kỳ nhẹ nhàng.',
     actionLink: { label: 'Thực hành Lab PCB Bài 1 & Bài 2 (MCU/Decoupling)', view: 'lab', sub: 'level:lvl-2' },
     check: {
       q: 'Tại sao tụ lọc nhiễu cao tần 100nF (Decoupling Cap) phải được đặt càng sát chân VDD/GND của vi điều khiển càng tốt?',
-      options: ['Để dễ đọc chữ in lụa hơn', 'Để giảm tối đa điện cảm ký sinh (parasitic inductance) của đoạn dây nguồn và cấp xung dòng tức thời cho IC', 'Vì DRC bắt buộc khoảng cách < 2 mm', 'Để tăng nhiệt độ cho IC'],
+      options: [
+        'Để dễ đọc ký hiệu chữ in lụa Silkscreen khi kiểm tra bo',
+        'Giảm điện cảm ký sinh đường nguồn, cấp xung dòng tức thời',
+        'Vì luật DRC mặc định cấm đặt tụ lọc cách IC quá 2 mm',
+        'Để truyền nhiệt từ chân nguồn IC sang tụ gốm nhanh hơn'
+      ],
       answer: 1,
       explain: 'Mỗi mm dây đồng có khoảng ~0.8–1 nH điện cảm ký sinh. Đường dây dài chặn xung dòng cao tần khiến tụ 100nF mất tác dụng dập nhiễu.'
     }
@@ -382,8 +432,13 @@ export const CURRICULUM_STAGES = [
     actionLink: { label: 'Hoàn thành Lab PCB Bài 1 & Checklist Xuất xưởng', view: 'lab', sub: 'level:lvl-1' },
     check: {
       q: 'Bộ hai loại tệp tối thiểu bắt buộc phải có khi gửi đặt gia công bo mạch PCB trần (bare board) tại JLCPCB/PCBWay là gì?',
-      options: ['File .SchDoc và ảnh chụp 3D', 'Gerber Files (các lớp đồng/mask/silk/outline) và NC Drill Files (lỗ khoan)', 'Chỉ cần file .PrjPcb', 'File BOM và file PDF'],
-      answer: 1,
+      options: [
+        'Tệp sơ đồ nguyên lý .SchDoc và ảnh chụp phối cảnh 3D',
+        'Chỉ cần tệp quản lý dự án .PrjPcb kèm danh sách linh kiện',
+        'Gerber Files (đồng/mask/silk/outline) và NC Drill (khoan)',
+        'Tệp bảng kê vật tư BOM (.csv) và bản vẽ lắp ráp PDF 2D'
+      ],
+      answer: 2,
       explain: 'Xưởng gia công mạch trần cần Gerber Files để tạo film quang khắc từng lớp và NC Drill (Excellon) để điều khiển máy khoan CNC.'
     }
   },
@@ -398,7 +453,7 @@ export const CURRICULUM_STAGES = [
     summary: 'Bước vào thế giới tín hiệu tương tự: hiểu nguyên lý Virtual Short của Op-Amp, thiết kế mạch khuếch đại cảm biến/đo dòng Shunt, mạch lọc chống răng cưa và tránh sụt sai số khi đưa vào ADC.',
     steps: [
       { id: 's10-1', text: 'Nắm 4 cấu hình Op-Amp kinh điển: Voltage Follower (Buffer), Không đảo (Gain = 1 + R2/R1), Đảo (Gain = −R2/R1) và Comparator có trễ Hysteresis chống rung.', keys: [] },
-      { id: 's10-2', text: 'Chọn Op-Amp Rail-to-Rail Input/Output (RRIO) khi chạy nguồn đơn 3.3V/5V (vd: MCP6002, LMV358) thay vì LM358 cũ bị mất ~1.5V ở sát đỉnh dương.', keys: [] },
+      { id: 's10-2', text: 'Chọn Op-Amp Rail-to-Rail Input/Output (RRIO) khi chạy nguồn đơn 3.3V/5V (vd: MCP6002, TLV9002; lưu ý LMV358 chỉ là Rail-to-Rail Output với ngõ vào tối đa VCC − 1V) thay vì LM358 cũ bị mất ~1.5V ở sát đỉnh dương.', keys: [] },
       { id: 's10-3', text: 'Thiết kế tầng giao tiếp ADC chuẩn: trở kháng nguồn R_th ≤ 10kΩ, mắc tụ lọc RC sát chân ADC và diode Schottky kẹp áp bảo vệ không vượt VDD + 0.3V.', keys: [] }
     ],
     tip: 'Cạm bẫy LM358 chạy nguồn 3.3V: Ngõ ra tối đa của LM358 chỉ đạt khoảng VCC − 1.5V ≈ 1.8V! Nếu cần dải đo 0–3.3V cho ADC, bắt buộc chọn Op-Amp Rail-to-Rail.',
@@ -426,8 +481,13 @@ export const CURRICULUM_STAGES = [
     actionLink: { label: 'Thử thách Lab PCB Bài 3: Tối ưu Hot Loop Nguồn Buck', view: 'lab', sub: 'level:lvl-3' },
     check: {
       q: 'Trong mạch nguồn xung hạ áp (Buck Converter), tại sao vòng dòng đầu vào "Hot Loop" (C_in ↔ IC Buck) cần có diện tích nhỏ nhất có thể?',
-      options: ['Để tiết kiệm thiếc hàn', 'Vì dòng điện trong vòng này đóng cắt vuông góc với tốc độ dI/dt cực cao, vòng lớn sẽ tạo điện cảm ký sinh gây vọt áp chết IC và phát xạ nhiễu EMI mạnh', 'Để giảm điện áp đầu ra V_out', 'Để cuộn cảm L1 nguội hơn'],
-      answer: 1,
+      options: [
+        'Dòng đóng cắt dI/dt cực cao dễ gây vọt áp chết IC và EMI',
+        'Để tiết kiệm lượng thiếc hàn và diện tích phủ đồng mặt trên',
+        'Để hạ điện áp đầu ra V_out xuống sát mức tham chiếu V_ref',
+        'Để giảm dòng điện trung bình đi qua cuộn cảm công suất L1'
+      ],
+      answer: 0,
       explain: 'Từ trường bức xạ tỉ lệ trực tiếp với diện tích vòng lặp dòng cao tần (Loop Area) và tốc độ biến thiên dòng dI/dt.'
     }
   },
@@ -447,8 +507,13 @@ export const CURRICULUM_STAGES = [
     actionLink: { label: 'Mở Máy tính Nhiệt LDO / MOSFET (θ_JA)', view: 'calculators', sub: 'tab:thermal' },
     check: {
       q: 'Một IC ổn áp LDO hạ từ 12V xuống 3.3V cấp dòng 0.15A, có điện trở nhiệt θ_JA = 80 °C/W ở môi trường T_A = 30°C. Nhiệt độ bán dẫn T_J xấp xỉ bao nhiêu?',
-      options: ['45°C (rất mát)', '72°C (bình thường)', '134.4°C (QUÁ NHIỆT vượt ngưỡng 125°C!)', '30°C'],
-      answer: 2,
+      options: [
+        '45.0°C (rất mát, không cần tản nhiệt)',
+        '72.5°C (nóng nhẹ, trong ngưỡng an toàn)',
+        '30.0°C (gần bằng nhiệt độ môi trường)',
+        '134.4°C (quá nhiệt vượt ngưỡng 125°C)'
+      ],
+      answer: 3,
       explain: 'P = (12 − 3.3) × 0.15 = 1.305 W. Độ tăng nhiệt ΔT = 1.305 × 80 = 104.4°C → T_J = 30 + 104.4 = 134.4°C (nguy cơ ngắt nhiệt/cháy IC).'
     }
   },
@@ -468,8 +533,13 @@ export const CURRICULUM_STAGES = [
     actionLink: { label: 'Mở Thử thách #5: An toàn Cách ly Bo Relay 220V AC', view: 'calculators', sub: 'design:dc-creepy-220v' },
     check: {
       q: 'Vì sao khi thiết kế PCB có Relay đóng cắt 220V AC, kỹ sư thường khoét 1 rãnh hở xuyên bo (Air Slot) nằm giữa các chân 220V và chân cuộn dây 5V?',
-      options: ['Để làm nhẹ bo mạch hơn', 'Để cắt đứt đường dẫn bụi ẩm trên bề mặt nhựa FR-4, tăng khoảng cách Creepage và ngăn phóng điện cao áp sang vùng MCU 3.3V', 'Để dễ hàn chân Relay hơn', 'Để giảm điện áp 220V xuống 5V'],
-      answer: 1,
+      options: [
+        'Để giảm trọng lượng cơ khí cho bo mạch công suất 2 lớp',
+        'Để mỏ hàn dễ tiếp cận các chân xuyên lỗ của Relay hơn',
+        'Cắt đường bụi ẩm bề mặt FR-4, tăng Creepage chống phóng điện',
+        'Để hạ trực tiếp điện áp lưới 220V AC xuống mức logic 5V'
+      ],
+      answer: 2,
       explain: 'Rãnh Air Slot buộc tia lửa điện phải đi vòng qua không khí thay vì bò dọc mặt nhựa bám ẩm, nâng độ an toàn cách ly lên rất nhiều.'
     }
   },
@@ -489,7 +559,12 @@ export const CURRICULUM_STAGES = [
     actionLink: { label: 'Mở Thử thách #7: Bảo vệ Cổng RS-485 (SM712 & 120Ω)', view: 'calculators', sub: 'design:dc-rs485-tvs' },
     check: {
       q: 'Trong mạch Cầu H (H-Bridge) lái động cơ DC 24V bằng 4 MOSFET, hiện tượng "Shoot-Through" (chập xuyên nguồn) xảy ra khi nào và cách phòng tránh chuẩn là gì?',
-      options: ['Khi MOSFET trên và dưới cùng một nhánh mở đồng thời trong lúc chuyển trạng thái → phải chèn thời gian trễ Dead-Time giữa lệnh tắt con này và bật con kia', 'Khi động cơ quay quá chậm', 'Khi nguồn 24V tụt xuống 12V', 'Khi điện trở đầu cuối là 120 Ω'],
+      options: [
+        'MOSFET trên và dưới mở đồng thời — cần chèn thời gian Dead-Time',
+        'Động cơ quay ở tốc độ quá thấp làm dòng cảm ứng đổi chiều liên tục',
+        'Nguồn công suất 24V tụt xuống 12V khiến tụ Bootstrap không nạp đủ',
+        'Điện trở đầu cuối 120 Ω gây phản xạ xung PWM về chân kích Gate'
+      ],
       answer: 0,
       explain: 'MOSFET cần vài chục nano-giây mới tắt hẳn. Nếu bật con đối diện ngay lập tức sẽ nối tắt 24V thẳng xuống GND gây nổ MOSFET — chèn Dead-Time (bằng phần cứng trên Gate Driver hoặc Timer PWM) giải quyết triệt để.'
     }
@@ -510,8 +585,13 @@ export const CURRICULUM_STAGES = [
     actionLink: { label: 'Mở Phòng Lab Sóng Oscilloscope & Checklist Bring-up', view: 'schematic', sub: 'mode:bench' },
     check: {
       q: 'Khi soi bus I2C 400kHz bằng Oscilloscope, bạn thấy cạnh lên (rising edge) bị uốn cong chậm hình vây cá mập và không kịp lên mức 3.3V. Nguyên nhân phổ biến nhất là gì?',
-      options: ['Điện trở kéo lên Pull-up quá lớn (vd 47kΩ–100kΩ) kết hợp điện dung dây bus tạo hằng số thời gian τ = R·C quá dài', 'Nguồn 3.3V quá cao', 'Dây GND quá to', 'Tần số thạch anh quá thấp'],
-      answer: 0,
+      options: [
+        'Điện áp nguồn 3.3V cấp cho bus I2C vượt quá ngưỡng cho phép',
+        'Đường dây GND hồi tiếp vẽ quá to làm tăng điện dung ghép lớp',
+        'Tần số thạch anh ngoài của vi điều khiển thấp hơn chuẩn 8 MHz',
+        'Điện trở Pull-up quá lớn kết hợp điện dung bus tạo τ = R·C dài'
+      ],
+      answer: 3,
       explain: 'Vì I2C chỉ kéo lên bằng điện trở Pull-up, R càng lớn thì dòng nạp điện dung ký sinh của bus càng nhỏ → cạnh lên chậm. Giảm Pull-up xuống 2.2kΩ–4.7kΩ sẽ làm xung vuông sắc nét trở lại.'
     }
   },
@@ -531,7 +611,12 @@ export const CURRICULUM_STAGES = [
     actionLink: { label: 'Luyện Săn lỗi Schematic & PCB Review', view: 'lab', sub: 'mode:bughunt' },
     check: {
       q: 'Khi nạp code STM32 qua ST-Link báo lỗi "No Target Connected", thứ tự kiểm tra phần cứng nào hợp lý nhất?',
-      options: ['Thay cáp USB máy tính 10 lần', 'Đo điện áp VDD/VDDA (3.3V) & chân VCAP → kiểm tra mức áp chân nRST (phải ở HIGH 3.3V) & BOOT0 (LOW) → kiểm tra thông mạch SWDIO/SWCLK/GND', 'Tháo bỏ thạch anh ngoài ngay lập tức', 'Đổi sang nguồn 5V cho STM32'],
+      options: [
+        'Thay thử nhiều sợi cáp USB và đổi sang cổng USB khác trên PC',
+        'Đo VDD/VDDA/VCAP, kiểm tra nRST HIGH, BOOT0 LOW và dây SWD',
+        'Tháo bỏ thạch anh ngoài ngay để ép MCU chạy bằng mạch RC nội',
+        'Nâng nguồn cấp chân VDD lên 5V để mạch nạp dễ nhận diện chip'
+      ],
       answer: 1,
       explain: 'MCU chỉ phản hồi cổng nạp SWD khi có đủ nguồn VDD/VCAP ổn định, chân nRST không bị kẹt ở 0V và dây SWDIO/SWCLK/GND nối đúng.'
     }
@@ -545,15 +630,20 @@ export const CURRICULUM_STAGES = [
     summary: 'Hơn 80% thiết bị IoT/cầm tay chạy pin Li-ion. Nắm chắc chu trình sạc CC/CV, mạch bảo vệ BMS chống quá xả/chập và cách ghép 1 P-MOSFET + 1 Schottky tạo Power Path chuẩn an toàn.',
     steps: [
       { id: 's14b-1', text: 'Chọn điện trở R_PROG cài dòng sạc chuẩn cho TP4056/MCP73831 (thường ≤ 0.5C của dung lượng pin, vd pin 1000mAh sạc 500mA) và hiểu 2 pha sạc dòng hằng (CC) → áp hằng (CV 4.2V).', keys: [] },
-      { id: 's14b-2', text: 'Trang bị mạch bảo vệ BMS (DW01A + FS8205A) cắt pin khi điện áp < 2.8V, quá áp > 4.28V hoặc chập tải quá dòng; chọn LDO siêu tiết kiệm dòng tĩnh (Iq ≈ 1–2 µA, Dropout < 0.25V như AP2112K/XC6206).', keys: [] },
+      { id: 's14b-2', text: 'Trang bị mạch bảo vệ BMS (DW01A + FS8205A) cắt pin khi xả kiệt < 2.4V (±0.1V, hồi phục 3.0V), quá áp > 4.28V (±0.05V) hoặc chập tải quá dòng; chọn LDO siêu tiết kiệm dòng tĩnh (Iq ≈ 1–2 µA, Dropout < 0.25V như AP2112K/XC6206).', keys: [] },
       { id: 's14b-3', text: 'Thiết kế Power Path (1 P-MOSFET kênh P + 1 Diode Schottky + 1 trở Pull-down 100kΩ) để tránh sạc vô tận làm phồng pin khi vừa cắm sạc vừa chạy tải nặng.', keys: [] }
     ],
     tip: 'Đừng bao giờ dùng AMS1117 cho thiết bị chạy pin Li-ion 1S: vừa bị thiếu Dropout khi pin dưới 4.4V, vừa ngốn dòng tĩnh Iq tới 5 mA (hút cạn pin 2000 mAh chỉ sau 2 tuần dù MCU đang ngủ Deep Sleep!).',
     actionLink: { label: 'Mở Bộ tính Thời lượng Pin Li-ion & Quỹ Công suất', view: 'calculators', sub: 'tab:power_sys' },
     check: {
       q: 'Vai trò cốt lõi của mạch Power Path (P-MOSFET + Diode Schottky) trong thiết bị chạy pin Li-ion có cổng sạc USB là gì?',
-      options: ['Tăng điện áp pin từ 3.7V lên 12V', 'Tự động ngắt pin khỏi tải khi cắm USB để USB cấp thẳng cho bo mạch, giúp IC sạc phát hiện đúng điểm ngắt sạc đầy (C/10) không làm phồng pin', 'Giảm thời gian sạc xuống 1 phút', 'Thay thế hoàn toàn cầu chì'],
-      answer: 1,
+      options: [
+        'Tăng điện áp pin Li-Ion từ 3.7V lên 12V để nuôi tải công suất',
+        'Rút ngắn thời gian nạp đầy pin xuống còn vài phút bằng dòng lớn',
+        'Tách pin khỏi tải khi cắm USB để IC sạc ngắt đúng ngưỡng C/10',
+        'Thay thế hoàn toàn mạch bảo vệ quá dòng và cầu chì nhiệt PTC'
+      ],
+      answer: 2,
       explain: 'Không có Power Path, dòng tải gộp chung vào chân BAT khiến IC sạc tưởng pin chưa đầy và cứ ép 4.2V mãi mãi!'
     }
   },
@@ -575,8 +665,13 @@ export const CURRICULUM_STAGES = [
     actionLink: { label: 'Khám phá Stackup 7628 vs 3313 & Lab 4 Lớp', view: 'calculators', sub: 'tab:stackup' },
     check: {
       q: 'Ở tần số cao (> 1 MHz), dòng hồi tiếp (Return Current) của một đường tín hiệu trên lớp Top (L1) sẽ chạy theo đường nào trên mặt phẳng GND (L2)?',
-      options: ['Tản đều khắp toàn bộ diện tích bo mạch', 'Tập trung chạy sát ngay phía dưới đường dây tín hiệu L1 để tối thiểu hóa điện cảm vòng lặp', 'Chạy men theo viền ngoài của bo mạch', 'Chỉ đi qua chân âm của jack nguồn'],
-      answer: 1,
+      options: [
+        'Chạy tập trung ngay dưới dây tín hiệu L1 để giảm điện cảm vòng',
+        'Tản đều khắp toàn bộ diện tích mặt phẳng đồng của bo mạch',
+        'Chạy vòng men sát mép viền cắt ngoài cùng của bo mạch 4 lớp',
+        'Chỉ đi theo đường thẳng ngắn nhất về chân âm của jack nguồn'
+      ],
+      answer: 0,
       explain: 'Ở tần số cao, trở kháng đường hồi tiếp bị chi phối bởi cảm kháng Z ≈ jωL, nên dòng điện chọn đường ngay dưới dây tín hiệu để diện tích vòng từ trường (và độ tự cảm) nhỏ nhất.'
     }
   },
@@ -617,8 +712,13 @@ export const CURRICULUM_STAGES = [
     actionLink: { label: 'Thử thách Lab PCB Bài 5: RF Keepout & RS-485 TVS', view: 'lab', sub: 'level:lvl-5' },
     check: {
       q: 'Vì sao kỹ sư RF bắt buộc phải xóa sạch đồng trên TẤT CẢ các lớp PCB (Antenna Keepout) ngay bên dưới vùng anten PCB 2.4 GHz?',
-      options: ['Để bo mạch nhẹ hơn vài gam', 'Vì lớp đồng dưới anten làm chập từ trường bức xạ và lệch tần số cộng hưởng 2.4 GHz, khiến tầm phát sóng suy giảm nghiêm trọng', 'Để giảm giá đặt mạch', 'Để dễ in chữ Silkscreen hơn'],
-      answer: 1,
+      options: [
+        'Để giảm vài gam khối lượng đồng trên các thiết bị IoT cầm tay',
+        'Để hạ chi phí gia công lớp đồng phủ tại xưởng sản xuất PCB',
+        'Để chữ in lụa Silkscreen hiển thị tương phản rõ nét hơn trên bo',
+        'Đồng dưới anten làm lệch cộng hưởng 2.4 GHz và suy giảm tầm sóng'
+      ],
+      answer: 3,
       explain: 'Mặt phẳng đồng sát anten phản pha sóng bức xạ và thay đổi hằng số điện môi hiệu dụng, làm lệch tần số cộng hưởng và phá hỏng hệ số đứng sóng VSWR.'
     }
   },
@@ -638,7 +738,12 @@ export const CURRICULUM_STAGES = [
     actionLink: { label: 'Thử Bộ tính Trở kháng Microstrip 50Ω / 90Ω', view: 'calculators', sub: 'tab:impedance' },
     check: {
       q: 'Mục đích chính của hàng rào Via nối GND rải đều dọc theo chu vi mép bo mạch 4 lớp (Via Stitching / Ground Fence) là gì?',
-      options: ['Làm đẹp bo mạch khi soi 3D', 'Giảm trở kháng kết nối giữa các lớp GND và triệt tiêu bức xạ điện từ thoát ra ở mép bo (Edge Radiation)', 'Tăng độ dày bo mạch lên 2.0 mm', 'Thay thế hoàn toàn tụ lọc nguồn'],
+      options: [
+        'Tăng tính thẩm mỹ và độ cứng cơ học khi xem phối cảnh 3D',
+        'Giảm trở kháng liên kết lớp GND và chặn bức xạ mép bo (EMI)',
+        'Tăng độ dày tổng thể bo mạch lên 2.0 mm để chống cong vênh',
+        'Thay thế hoàn toàn hệ thống tụ lọc decoupling 100 nF quanh IC'
+      ],
       answer: 1,
       explain: 'Hàng rào Via khâu các mặt phẳng GND lại với nhau như một lồng Faraday phẳng, chặn sóng điện từ rò rỉ ra cạnh FR-4.'
     }
@@ -659,8 +764,13 @@ export const CURRICULUM_STAGES = [
     actionLink: { label: 'Mở Thử thách #9: Anten Wi-Fi 2.4G & Ferrite Bead', view: 'calculators', sub: 'design:dc-rf-emc' },
     check: {
       q: 'Điều gì xảy ra nếu bạn dùng một hạt lọc Ferrite Bead định mức 300 mA để lọc đường nguồn 3.3V cấp cho ESP32 phát xung đỉnh 400 mA?',
-      options: ['Khả năng lọc nhiễu tăng gấp đôi', 'Lõi từ bị bão hòa dòng DC làm trở kháng lọc cao tần sụt mất 60–80%, đồng thời gây sụt áp nhiệt trên đường nguồn', 'ESP32 chạy tiết kiệm pin hơn', 'Tần số cắt giảm về 0 Hz'],
-      answer: 1,
+      options: [
+        'Khả năng suy giảm nhiễu cao tần của hạt từ tăng lên gấp đôi',
+        'Vi điều khiển ESP32 tiêu thụ ít dòng hơn nhờ điện cảm lớn',
+        'Lõi từ bão hòa dòng DC làm trở kháng lọc sụt 60–80% và nóng',
+        'Tần số cắt của mạch lọc nguồn dịch về 0 Hz gây dao động áp'
+      ],
+      answer: 2,
       explain: 'Ferrite Bead chỉ giữ được đồ thị trở kháng (vd 600 Ω @ 100 MHz) khi dòng DC nhỏ hơn nhiều so với dòng định mức — luôn chọn I_rated ≥ 2× đến 3× dòng tải đỉnh!'
     }
   },
@@ -680,8 +790,13 @@ export const CURRICULUM_STAGES = [
     actionLink: { label: 'Mở Checklist Xuất xưởng Pre-Fab Sign-off', view: 'lab', sub: 'mode:prefab' },
     check: {
       q: 'Tại sao khi nối một chân tụ dán 0402/0603 vào mặt phẳng đồng lớn (Polygon Pour), kỹ sư cần bật chế độ kết nối Thermal Relief (chữ thập 4 cầu đồng mỏng)?',
-      options: ['Để tăng điện trở mạch lên nhiều lần', 'Để tránh mặt phẳng đồng hút nhiệt quá nhanh gây khó hàn tay hoặc hiện tượng dựng đứng linh kiện (Tombstoning) trong lò Reflow', 'Để giảm số lượng lỗ Via', 'Để làm mờ lớp Silkscreen'],
-      answer: 1,
+      options: [
+        'Tránh mặt phẳng đồng hút nhiệt gây khó hàn hoặc Tombstoning',
+        'Tăng điện trở nối tiếp của pad để hạn chế dòng ngắn mạch GND',
+        'Giảm tổng số lỗ khoan Via cần gia công trên bo mạch nhiều lớp',
+        'Tránh lớp sơn phủ xanh Solder Mask chảy tràn lên bề mặt pad'
+      ],
+      answer: 0,
       explain: 'Thermal Relief cân bằng tốc độ nóng chảy của thiếc ở 2 đầu pad, vừa giữ liên kết điện tốt vừa đảm bảo mối hàn ngấu đẹp.'
     }
   },
@@ -701,8 +816,13 @@ export const CURRICULUM_STAGES = [
     actionLink: { label: 'Lập Bảng Quỹ Công suất & Pin Li-ion ngay', view: 'calculators', sub: 'tab:power_sys' },
     check: {
       q: 'Khi chọn mã IC cho một sản phẩm chuẩn bị sản xuất thương mại lâu dài, trạng thái nào trên DigiKey/Mouser/hãng sản xuất là cảnh báo ĐỎ không nên dùng?',
-      options: ['Active (In Production)', 'NRND (Not Recommended for New Designs) hoặc EOL / Obsolete', 'RoHS Compliant', 'Tape & Reel'],
-      answer: 1,
+      options: [
+        'Active (In Production — đang sản xuất ổn định)',
+        'RoHS Compliant (đạt chuẩn không chì bảo vệ môi trường)',
+        'Tape & Reel (đóng gói cuộn băng cho máy gắn chip SMT)',
+        'NRND (không khuyến nghị thiết kế mới) hoặc EOL / Obsolete'
+      ],
+      answer: 3,
       explain: 'NRND/EOL nghĩa là hãng chuẩn bị ngừng sản xuất dòng chip đó — dễ đứt hàng và buộc phải thiết kế lại toàn bộ bo mạch!'
     }
   },
@@ -722,7 +842,12 @@ export const CURRICULUM_STAGES = [
     actionLink: { label: 'Mở Thử thách #10: Tổng hợp Kiến trúc Hệ thống từ Spec', view: 'calculators', sub: 'design:dc-sys-spec' },
     check: {
       q: 'Vì sao tiêu chuẩn USB quy định tổng điện dung nối trực tiếp trên đường VBUS không nên vượt quá 10 µF nếu không có mạch hạn dòng Soft-Start / Load Switch?',
-      options: ['Vì tụ > 10 µF không tồn tại ở điện áp 5V', 'Vì khi vừa cắm cáp, tụ trống hút dòng nạp tức thời (Inrush Current) cực lớn làm sụt áp cổng USB máy tính hoặc kích hoạt ngắt quá dòng', 'Vì tụ lớn làm đảo cực tính USB', 'Vì tụ lớn cản trở dữ liệu D+/D−'],
+      options: [
+        'Vì tụ dung lượng > 10 µF không sản xuất cho mức áp 5V DC',
+        'Tụ trống hút dòng nạp Inrush lớn làm sụt áp hoặc ngắt cổng USB',
+        'Vì tụ lọc đầu vào quá lớn gây đảo cực tính trên hai dây nguồn',
+        'Vì tụ dung lượng lớn làm méo biên độ tín hiệu vi sai D+/D−'
+      ],
       answer: 1,
       explain: 'I_inrush = C · dV/dt; tụ 100 µF nạp trực tiếp từ 5V tạo xung dòng hàng chục Ampe gây sụt VBUS và đánh lửa đầu cắm USB — IC Load Switch có Soft-Start mở dòng tăng êm trong vài ms sẽ xử lý gọn gàng.'
     }
@@ -858,7 +983,7 @@ export const STUDY_PLANS = {
     id: 'senior_12m',
     label: 'Chuyên sâu Senior 12 Tháng',
     effort: '1 giờ/ngày + 3 Dự án Phần cứng Thật (Rev A → Rev B)',
-    desc: 'Lộ trình rèn năng lực Senior thực chiến: kết hợp toàn bộ kiến thức v7 với 3 vòng lặp thiết kế – đặt bo – đo đạc – sửa lỗi thương mại.',
+    desc: 'Lộ trình rèn năng lực Senior thực chiến: kết hợp toàn bộ kiến thức từ nền tảng đến chuyên sâu với 3 vòng lặp thiết kế – đặt bo – đo đạc – sửa lỗi thương mại.',
     phases: [
       { weeks: 'Quý 1 (Tháng 1–3)', trackId: 'track-1', badge: 'Nền tảng + Bo 2L', title: 'Từ Mất gốc → Tự đặt & Hàn sống Bo 2 Lớp #1', goal: 'Hoàn thành Track 0–2 (bật chế độ Kỷ luật mở cấp), vượt qua Lab 1–2 và hàn sống bo STM32/ESP32 đầu tiên.' },
       { weeks: 'Quý 2 (Tháng 4–6)', trackId: 'track-3', badge: 'Analog + Power + Bo #2', title: 'Nguồn xung Buck, Pin Li-ion, Analog & Debug', goal: 'Hoàn thành Track 3, mô phỏng LTspice (.tran/.ac), đặt bo Buck + Li-ion + RS-485 thật và tự đo Ripple/I2C/RS-485.' },
@@ -874,7 +999,7 @@ export const PREFAB_CHECKLIST = [
   { id: 'pf-2', group: 'Schematic & ERC', text: 'Đã kiểm tra cực tính 100% linh kiện (USB-C CC 5.1kΩ, Diode, LED, Tụ hóa, Pinout chân 1-2-3 MOSFET/LDO).' },
   { id: 'pf-3', group: 'Schematic & ERC', text: 'Tụ gốm nguồn chọn đúng điện môi X5R/X7R với V_rated ≥ 2× V_mạch (chống DC Bias); LDO/MOSFET đã tính nhiệt T_J < 100°C.' },
   { id: 'pf-4', group: 'Footprint & 3D', text: 'Đã kiểm tra 100% Footprint theo Datasheet (đặc biệt USB, IC QFN/LQFP, Connector) & in tỉ lệ 1:1 ra giấy A4 ướm thử.' },
-  { id: 'pf-5', group: 'Footprint & 3D', text: 'Đã soi 3D (Ctrl+Alt+3 & V+B): không va chạm cơ khí với vỏ hộp, lỗ bắt ốc, đầu cắm USB không bị tụ cao chắn.' },
+  { id: 'pf-5', group: 'Footprint & 3D', text: 'Đã soi 3D (phím 3 & V+B): không va chạm cơ khí với vỏ hộp, lỗ bắt ốc, đầu cắm USB không bị tụ cao chắn.' },
   { id: 'pf-6', group: 'Footprint & 3D', text: 'Đã chia lưới cửa sổ Paste Mask (50–70%) cho Exposed Thermal Pad của IC QFN và đặt đủ mảng Thermal Via.' },
   { id: 'pf-7', group: 'Routing & SI/PI', text: 'Tụ Decoupling 100nF đặt sát chân VDD/GND (< 5 mm); Thạch anh đặt sát OSC_IN/OUT không có dây nguồn xung cắt ngang.' },
   { id: 'pf-8', group: 'Routing & SI/PI', text: 'Dây nguồn công suất đạt chuẩn bề rộng IPC-2221; vòng Hot Loop nguồn Buck thu gọn tối đa; mặt phẳng GND liền mạch.' },

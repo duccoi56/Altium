@@ -111,7 +111,8 @@ export function decodeResistorColor4({ b1 = 'brown', b2 = 'black', mult = 'red',
   const c2 = RESISTOR_COLORS.find(c => c.id === b2) || RESISTOR_COLORS[0];
   const cm = RESISTOR_COLORS.find(c => c.id === mult) || RESISTOR_COLORS[2];
   const ct = RESISTOR_COLORS.find(c => c.id === tol) || RESISTOR_COLORS[10];
-  const ohms = ((c1.digit ?? 1) * 10 + (c2.digit ?? 0)) * (cm.mult ?? 1);
+  if (cm.mult == null) return { valid: false, ohms: NaN, tolPct: ct.tol ?? 5, error: 'Màu vòng nhân không hợp lệ.' };
+  const ohms = ((c1.digit ?? 1) * 10 + (c2.digit ?? 0)) * cm.mult;
   return { ohms, tolPct: ct.tol ?? 5 };
 }
 
@@ -149,13 +150,13 @@ export function decodeSmdResistor(rawCode) {
     };
   }
 
-  // R-notation: e.g. 4R7 = 4.7 Ω, R10 = 0.10 Ω, 2K2 = 2.2 kΩ
-  const rMatch = code.match(/^(\d*)([RKM])(\d+)$/);
-  if (rMatch) {
-    const num = parseFloat(`${rMatch[1] || '0'}.${rMatch[3]}`);
+  // R-notation: e.g. 4R7 = 4.7 Ω, R10 = 0.10 Ω, 2K2 = 2.2 kΩ, 10R = 10 Ω, 1K = 1 kΩ
+  const rMatch = code.match(/^(\d*)([RKM])(\d*)$/);
+  if (rMatch && (rMatch[1] || rMatch[3])) {
+    const num = parseFloat(`${rMatch[1] || '0'}.${rMatch[3] || '0'}`);
     const scale = rMatch[2] === 'K' ? 1e3 : rMatch[2] === 'M' ? 1e6 : 1;
     const ohms = num * scale;
-    return { valid: true, ohms, explain: `Chữ "${rMatch[2]}" đóng vai trò dấu thập phân → ${num} ${rMatch[2] === 'R' ? 'Ω' : rMatch[2] + 'Ω'}.` };
+    return { valid: true, ohms, explain: `Chữ "${rMatch[2]}" đóng vai trò dấu thập phân/đơn vị → ${num} ${rMatch[2] === 'R' ? 'Ω' : rMatch[2] + 'Ω'}.` };
   }
   // 3-digit EIA: AB × 10^C
   if (/^\d{3}$/.test(code)) {
@@ -215,7 +216,8 @@ export function computeBatteryRuntime({ capacityMah = 2000, activeMa = 80, sleep
   const slp = Math.max(0, Number(sleepMa) || 0);
   const duty = Math.max(0, Math.min(100, Number(activeDutyPct) || 0)) / 100;
   const avgMa = act * duty + slp * (1 - duty);
-  const effectiveMah = cap * usableFactor;
+  const safeUsable = Math.max(0.1, Math.min(1, Number.isFinite(Number(usableFactor)) && Number(usableFactor) > 0 ? Number(usableFactor) : 0.85));
+  const effectiveMah = cap * safeUsable;
   const hours = avgMa > 0 ? effectiveMah / avgMa : 0;
   const days = hours / 24;
   return { avgMa, effectiveMah, hours, days };
@@ -250,7 +252,7 @@ export function simulatePwmMosfet({ vSupply = 12, dutyPct = 60, freqHz = 1000, h
   const rLoadOhm = 12; // 12V / 1A fan coil
   const rdsOn = mosfetType === 'logic' ? 0.05 : 10.5; // Logic-level AO3400A @ 3.3V vs IRF540N @ 3.3V linear overheat!
   const vAvg = v * (duty / 100);
-  const iPeakAmp = v / (rLoadOhm + rdsOn);
+  const iPeakAmp = duty <= 0 ? 0 : v / (rLoadOhm + rdsOn);
   const iAvgAmp = iPeakAmp * (duty / 100);
   const pMosW = (iPeakAmp * iPeakAmp) * rdsOn * (duty / 100);
   const periodMs = 1000 / f;
@@ -262,12 +264,12 @@ export function simulatePwmMosfet({ vSupply = 12, dutyPct = 60, freqHz = 1000, h
 
   let status = 'ok';
   let msg = '';
-  if (mosfetType !== 'logic' && duty > 10) {
+  if (mosfetType !== 'logic' && duty > 0 && pMosW > 0.25) {
     status = 'overheat';
-    msg = `NGUY HIỂM QUÁ NHIỆT! MOSFET chuẩn (IRF540N) chỉ mở nửa vời ở chân MCU 3.3V (R_DS ≈ ${rdsOn}Ω) → đốt ${pMosW.toFixed(2)}W làm bỏng tay & quạt quay yếu!`;
+    msg = `NGUY HIỂM QUÁ NHIỆT! MOSFET chuẩn (IRF540N) chỉ mở nửa vời ở chân MCU 3.3V (giả định minh họa R_DS ≈ ${rdsOn}Ω) → đốt ${pMosW.toFixed(2)}W làm bỏng tay & quạt quay yếu!`;
   } else if (isSwitching && !hasFlyback && vSpike > vDsMax) {
     status = 'breakdown';
-    msg = `CHẾT CHẬP MOSFET! Tắt Diode Flyback khiến cuộn dây quạt phóng gai áp ngược +${vSpike.toFixed(0)}V > ngưỡng V_DS(max) ${vDsMax}V của AO3400A!`;
+    msg = `CHẾT CHẬP MOSFET! Tắt Diode Flyback khiến cuộn dây quạt phóng gai áp ngược minh họa +${vSpike.toFixed(0)}V > ngưỡng V_DS(max) ${vDsMax}V của AO3400A!`;
   } else if (duty === 0) {
     status = 'off';
     msg = 'Duty = 0% (PWM luôn ở mức 0V) → MOSFET khóa hoàn toàn, quạt dừng, dòng tải = 0 mA.';
@@ -315,7 +317,7 @@ export function simulateDividerPullup({ mode = 'pullup', vcc = 3.3, r1K = 30, r2
   const r1 = Math.max(0.1, Number(r1K) || 30);
   const r2 = Math.max(0.1, Number(r2K) || 10);
   const rl = Math.max(1, Number(rLoadK) || 1000);
-  const vin = Math.max(1, Number(vcc) || 12);
+  const vin = (vcc !== '' && vcc !== null && vcc !== undefined && Number.isFinite(Number(vcc))) ? Math.max(0, Number(vcc)) : 12;
   const vIdeal = vin * (r2 / (r1 + r2));
   const r2Eff = (r2 * rl) / (r2 + rl);
   const vLoaded = vin * (r2Eff / (r1 + r2Eff));
@@ -367,7 +369,7 @@ export function generateProtocolWaveforms({ protocol = 'uart', byteVal = 0x41 })
     labels.push('', 'ACK', '', 'STOP');
     return {
       protocol: 'i2c', hex2, bin8, ascii,
-      title: `I2C (400 kHz) — 2 dây Open-Drain (SDA + SCL + Pull-up 4.7kΩ)`,
+      title: `I2C (400 kHz) — 2 dây Open-Drain (SDA + SCL + Pull-up 2.2kΩ–4.7kΩ)`,
       note: 'Điều kiện START: SDA tụt xuống LOW khi SCL đang HIGH. Sau mỗi 8 bit (gửi MSB trước), thiết bị nhận kéo SDA xuống 0 tạo xung ACK xác nhận!',
       tracks: [
         { name: 'SCL', color: '#818cf8', levels: scl },
@@ -382,10 +384,11 @@ export function generateProtocolWaveforms({ protocol = 'uart', byteVal = 0x41 })
   const sclk = [0, 0];
   const mosi = [0, 0];
   const labels = ['IDLE', 'CS↓'];
+  // Setup bit before SCLK rising edge (CPOL=0, CPHA=0)
   for (let i = 7; i >= 0; i--) {
     const bit = (b >> i) & 1;
     cs.push(0, 0);
-    sclk.push(1, 0);
+    sclk.push(0, 1);
     mosi.push(bit, bit);
     labels.push(`B${i}`, '');
   }
@@ -681,7 +684,7 @@ export function computeWorstCaseFeedback({ vRef = 0.8, vRefTolPct = 1.0, rTopK =
   const tRef = Math.max(0, Number(vRefTolPct) || 0) / 100;
   const rt = Math.max(0.1, Number(rTopK) || 31.6);
   const rb = Math.max(0.1, Number(rBotK) || 10.0);
-  const tR = Math.max(0, Number(rTolPct) || 0) / 100;
+  const tR = Math.max(0, Math.min(50, Number(rTolPct) || 0)) / 100;
   const tgt = Math.max(0.5, Number(targetV) || 3.3);
 
   const vNom = vr * (1 + rt / rb);

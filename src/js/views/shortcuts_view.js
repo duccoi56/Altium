@@ -55,9 +55,17 @@ export function renderShortcutsView() {
   if (!sec) return;
   if (!drillTarget) pickNextDrill();
 
+  const shuffleFY = (arr) => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
   const pool = getPool();
-  const distractors = pool.filter(s => s.keys !== drillTarget.keys).sort(() => Math.random() - 0.5).slice(0, 3);
-  const choices = [drillTarget, ...distractors].sort(() => Math.random() - 0.5);
+  const distractors = shuffleFY(pool.filter(s => s.keys !== drillTarget.keys)).slice(0, 3);
+  const choices = shuffleFY([drillTarget, ...distractors]);
 
   sec.innerHTML = `
     <div class="rounded-xl border border-cad-border bg-cad-panel p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"> <div class="space-y-1"> <span class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-cad-border"> <i data-lucide="keyboard" class="w-3.5 h-3.5"></i> 32 Phím tắt Altium (20 Cơ bản + 12 Kỹ sư Nâng cao)
@@ -92,7 +100,7 @@ function submitDrillAnswer(matched, pressedLabel = '') {
       fb.className = 'text-xs font-mono text-emerald-400 font-bold';
       fb.textContent = ` Chính xác (${drillTarget.keys})! ${drillTarget.tip}`;
     }
-    setTimeout(() => { pickNextDrill(); renderShortcutsView(); }, 700);
+    setTimeout(() => { if (appState.activeView !== 'shortcuts') return; pickNextDrill(); renderShortcutsView(); }, 700);
   } else {
     appState.drillStreak = 0;
     playFeedback('error', appState.soundEnabled !== false);

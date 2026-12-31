@@ -14,7 +14,7 @@ import { BASICS_TOPICS } from '../src/js/data/theory.js';
 describe('v12.0 Step 1: Technical Vector Diagrams & Visual Defect Atlas', () => {
   it('contains exactly 18 precision CAD vector SVG diagrams across 4 groups', () => {
     const all = Object.values(TECH_DIAGRAMS);
-    expect(all.length).toBe(18);
+    expect(all.length).toBe(20);
     expect(DIAGRAM_GROUPS.map(g => g.id)).toEqual(['all', 'basics', 'layout', 'defects', 'system']);
 
     const counts = { basics: 0, layout: 0, defects: 0, system: 0 };
@@ -29,7 +29,7 @@ describe('v12.0 Step 1: Technical Vector Diagrams & Visual Defect Atlas', () => 
       expect(d.svg).not.toContain('undefined');
       expect(d.svg).not.toContain('NaN');
     }
-    expect(counts).toEqual({ basics: 5, layout: 6, defects: 4, system: 3 });
+    expect(counts).toEqual({ basics: 7, layout: 6, defects: 4, system: 3 });
   });
 
   it('maps every one of the 30 curriculum stages to a valid diagram', () => {

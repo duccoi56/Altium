@@ -129,7 +129,7 @@ export const BASICS_TOPICS = [
     uses: [
       'Khuếch đại áp rơi nhỏ trên trở Shunt (vd 50mΩ) lên dải 0–3.3V để ADC vi điều khiển đo dòng chính xác.',
       'Mạch đệm Voltage Follower (Gain = 1) cách ly cảm biến trở kháng cao trước khi đưa vào ADC.',
-      'Khi dùng nguồn đơn 3.3V/5V, ưu tiên chọn Op-Amp Rail-to-Rail (RRIO) như MCP6002, LMV358.'
+      'Khi dùng nguồn đơn 3.3V/5V, ưu tiên chọn Op-Amp Rail-to-Rail Input/Output (RRIO) như MCP6002, TLV9002 (LMV358 chỉ là Rail-to-Rail Output, ngõ vào tối đa VCC − 1V).'
     ],
     formula: 'Không đảo: G = 1 + R2/R1  |  Đảo: G = −R2/R1  |  Buffer: V_out = V_in'
   },
@@ -187,11 +187,11 @@ export const BASICS_TOPICS = [
     analogy: 'Sạc pin Li-Ion giống rót bia vào ly: lúc đầu rót dòng mạnh cố định (CC), gần đầy phải giảm dần dòng giữ áp đúng 4.20V (CV) để không tràn bọt — nếu vẫn vừa sạc vừa rút tải trực tiếp từ ly, bộ sạc sẽ không biết khi nào đầy để ngắt!',
     physics: 'Cell Li-Ion/LiPo 1S có dải áp 3.0V (cạn) → 3.7V (danh định) → 4.20V ±1% (đầy). Chu trình sạc chuẩn gồm: Pre-charge (khi V_bat < 3.0V, dòng 0.1C) → Constant Current (CC, thường 0.5C–1C) → Constant Voltage (CV giữ 4.20V cho tới khi dòng tụt xuống 0.1C thì cắt sạc). Nếu hệ thống kéo tải thẳng từ chân pin trong lúc sạc (như mạch TP4056 trần), dòng tải trộn vào dòng sạc làm IC không bao giờ cắt sạc, gây chai/phồng pin. Giải pháp chuẩn là mạch Power-Path (MOSFET + Schottky hoặc IC BQ24075).',
     uses: [
-      'Luôn có mạch bảo vệ 1S (DW01A + dual N-MOS FS8205A hoặc IC tích hợp) chống quá áp (>4.25V), xả kiệt (<2.5V) và ngắn mạch.',
+      'Luôn có mạch bảo vệ 1S (DW01A + dual N-MOS FS8205A hoặc IC tích hợp) chống quá áp (>4.28V ±0.05V), xả kiệt (<2.4V ±0.1V, hồi phục 3.0V) và ngắn mạch.',
       'Nối cảm biến nhiệt NTC 10kΩ áp sát thân pin vào chân TEMP của IC sạc để tự ngắt sạc khi pin < 0°C hoặc > 45°C.',
       'Dùng Buck-Boost (vd TPS63020) nếu cần nguồn 3.30V ổn định khai thác 100% dải pin 4.2V → 3.0V.'
     ],
-    formula: 'Thời gian chạy (h) ≈ (Dung lượng mAh × η) / I_tải(mA)  |  TP4056: I_chg ≈ 1200 / R_prog'
+    formula: 'Thời gian chạy (h) ≈ (Dung lượng mAh × η) / I_tải(mA)  |  TP4056: I_chg (A) ≈ 1200 / R_prog (Ω) (vd 1.2 kΩ → 1 A)'
   },
   {
     id: 'adc_signal',
@@ -250,7 +250,7 @@ export const DATASHEET_LAB = [
       { symbol: 'V_IN(max)', key: 'Absolute Max Input Voltage', val: '15 V', level: 'danger', calcSub: 'tab:thermal', calcLabel: 'Tính nhiệt LDO', note: 'Ngưỡng phá hủy chip! Không bao giờ cấp sát 15V (nguồn 12V có thể vọt lên 14.5V khi khởi động).', practical: 'Luôn chừa biên an toàn ≥ 20% dưới Absolute Max; nếu nguồn vào 12V hãy ưu tiên Buck Converter (MP1584) thay vì LDO.' },
       { symbol: 'V_DO', key: 'Dropout Voltage (I = 800mA)', val: '1.1 V (typ) / 1.3 V (max)', level: 'warn', calcSub: 'tab:power_sys', calcLabel: 'Tính Power Budget', note: 'Để ra ổn định 3.3V, V_in bắt buộc ≥ 3.3 + 1.3 = 4.6V. Không dùng AMS1117 với pin Li-ion 3.7V!', practical: 'Với hệ chạy pin 1S (3.0–4.2V), chọn LDO siêu thấp áp rơi như AP2112K hoặc ME6211 (Dropout ≈ 250 mV).' },
       { symbol: 'θ_JA', key: 'Thermal Resistance θ_JA (SOT-223)', val: '≈ 90 °C/W (pad tiêu chuẩn)', level: 'danger', calcSub: 'tab:thermal', calcLabel: 'Tính nhiệt T_J', note: 'Mỗi 1 Watt đốt nhiệt làm chip nóng thêm 90°C! Nếu hạ 12V→3.3V ở 0.2A (P=1.74W) → T_J > 180°C → CHÁY!', practical: 'Kiểm tra ngay T_J = T_A + (V_in − V_out)×I_load×θ_JA < 110°C; đổ đồng tản nhiệt rộng nối vào Tab giữa.' },
-      { symbol: 'C_OUT', key: 'Output Capacitor Stability', val: '22 µF Tantalum / 10–22µF MLCC', level: 'ok', calcSub: 'tab:ipc', calcLabel: 'Tính dây IPC-2221', note: 'AMS1117 đời cũ nhạy với tụ quá thấp ESR; tụ gốm 10–22µF kèm 100nF đặt sát chân OUT giúp chống tự kích.', practical: 'Đặt tụ C_IN và C_OUT cách chân IC < 5 mm, đi dây nguồn ≥ 25 mil.' }
+      { symbol: 'C_OUT', key: 'Output Capacitor Stability', val: '22 µF Tantalum / 10–22µF MLCC', level: 'ok', calcSub: 'tab:ipc', calcLabel: 'Tính dây IPC-2221', note: 'AMS1117 đời cũ nhạy với tụ quá thấp ESR (< 0.1 Ω như MLCC dễ gây tự kích dao động); cần tụ Tantalum/hóa 22µF (ESR ~0.1–1 Ω), hoặc mắc nối tiếp trở 0.22–0.5 Ω với MLCC, hoặc đổi sang LDO ổn định với MLCC như AP2112K.', practical: 'Đặt tụ C_IN và C_OUT cách chân IC < 5 mm, đi dây nguồn ≥ 25 mil.' }
     ]
   },
   {
@@ -343,7 +343,7 @@ export const DATASHEET_LAB = [
     category: 'Quản lý Pin & Năng lượng',
     summary: 'Hiểu rõ giới hạn nhiệt của IC sạc tuyến tính và lý do sản phẩm thương mại luôn cần Power-Path + NTC.',
     rows: [
-      { symbol: 'R_PROG', key: 'R_PROG (Cài dòng sạc CC)', val: 'I_chg ≈ 1200 / R_prog (vd 2.4kΩ → 500 mA)', level: 'ok', calcSub: 'tab:power_sys', calcLabel: 'Tính Pin & Thời lượng', note: 'Không đặt dòng sạc vượt quá 0.5C–1C của cell pin (pin 500 mAh chỉ nên sạc 250–500 mA) để đảm bảo tuổi thọ.', practical: 'Chọn điện trở R_PROG sai số 1% để dòng sạc chính xác.' },
+      { symbol: 'R_PROG', key: 'R_PROG (Cài dòng sạc CC)', val: 'I_chg (A) ≈ 1200 / R_prog (Ω) (vd 2.4 kΩ = 2400 Ω → 500 mA)', level: 'ok', calcSub: 'tab:power_sys', calcLabel: 'Tính Pin & Thời lượng', note: 'Không đặt dòng sạc vượt quá 0.5C–1C của cell pin (pin 500 mAh chỉ nên sạc 250–500 mA) để đảm bảo tuổi thọ.', practical: 'Chọn điện trở R_PROG sai số 1% để dòng sạc chính xác.' },
       { symbol: 'P_DISS', key: 'Tổn hao nhiệt Sạc tuyến tính', val: 'P = (5V − 3.2V) × 1A = 1.8 W (rất nóng!)', level: 'danger', calcSub: 'tab:thermal', calcLabel: 'Tính nhiệt IC', note: 'Khi pin cạn 3.2V mà sạc 1A từ USB 5V, TP4056 phải đốt 1.8W nhiệt! Bắt buộc có mảng Thermal Via dưới Exposed Pad.', practical: 'Có thể thêm điện trở xả nhiệt nhỏ (0.4Ω / 1W) nối tiếp đường 5V vào TP4056 để chia bớt nhiệt ra khỏi chip.' },
       { symbol: 'NTC', key: 'Chân TEMP (NTC 10kΩ)', val: 'Ngắt sạc ngoài dải 0°C – 45°C', level: 'warn', calcSub: 'tab:analog', calcLabel: 'Tính cầu phân áp NTC', note: 'Pin Li-Ion sạc dưới 0°C sẽ tạo mạ kim loại Lithium gây chập cháy nội bộ; không nối tắt chân TEMP nếu làm sản phẩm thật.', practical: 'Dùng điện trở NTC 10kΩ B=3950 áp sát thân cell pin.' },
       { symbol: 'P-Path', key: 'Power-Path (Load Sharing)', val: 'TP4056: Không có • BQ24075: Tích hợp sẵn', level: 'ok', calcSub: 'tab:power_sys', calcLabel: 'Tính Power Budget', note: 'Power-Path tách riêng dòng nuôi hệ thống và dòng sạc pin, giúp IC ngắt sạc chính xác ở 4.20V.', practical: 'Nếu dùng TP4056 cho mạch vừa sạc vừa chạy, thêm 1 P-MOSFET + 1 Schottky tạo mạch chuyển nguồn tự động.' }
@@ -364,7 +364,7 @@ export const SCOPE_WAVEFORMS = [
   {
     id: 'wf-i2c',
     title: 'Bus I2C (SCL / SDA @ 400 kHz)',
-    goodLabel: 'Chuẩn (Pull-up 4.7kΩ)',
+    goodLabel: 'Chuẩn 400 kHz (Pull-up 2.2kΩ)',
     badLabel: 'Lỗi (Pull-up 100kΩ quá lớn)',
     goodDesc: 'Cạnh lên dốc sắc nét (t_r < 300 ns), đạt vững mức 3.3V trước khi MCU lấy mẫu dữ liệu — truyền thông ổn định 100%.',
     badDesc: 'Cạnh lên bị uốn cong chậm kiểu "vây cá mập" do τ = R_pullup × C_bus quá lớn → điện áp chưa kịp vượt ngưỡng V_IH → lỗi NACK/treo bus!',
@@ -534,7 +534,7 @@ export const STACKUP_PRESETS = {
     er: 4.05,
     tMm: 0.035,
     layers: [
-      { id: 'l1', name: 'L1 — Top Layer (High-Speed Signal)', thick: '0.035 mm (1 oz)', thickMm: 0.035, color: 'bg-red-500/80 border-red-400', role: 'Tối ưu cho USB 90Ω, RF 50Ω, QSPI với đường dây mảnh gọn hơn nhiều so với 7628.', altiumTip: 'Với Prepreg 3313 (H = 0.10 mm, Er = 4.05), dây 50Ω chỉ rộng ~0.16 mm (6.3 mil) — rất dễ đi vào chân QFN/BGA!' },
+      { id: 'l1', name: 'L1 — Top Layer (High-Speed Signal)', thick: '0.035 mm (1 oz)', thickMm: 0.035, color: 'bg-red-500/80 border-red-400', role: 'Tối ưu cho USB 90Ω, RF 50Ω, QSPI với đường dây mảnh gọn hơn nhiều so với 7628.', altiumTip: 'Với Prepreg 3313 (H = 0.10 mm, Er = 4.05), dây 50Ω chỉ rộng ~0.16 mm (6.3 mil, đã bù phủ sơn Solder Mask; dây trần ~0.18 mm) — rất dễ đi vào chân QFN/BGA!' },
       { id: 'p1', name: 'Prepreg 3313 (Mỏng, Er ≈ 4.05)', thick: '0.100 mm', thickMm: 0.100, color: 'bg-amber-900/70 border-amber-700', role: 'Khoảng cách L1–L2 chỉ 0.10 mm giúp giảm Crosstalk gấp ~4 lần so với lớp dày.', altiumTip: 'Lựa chọn số 1 khi thiết kế USB High-Speed, Wi-Fi/BLE 50Ω hoặc STM32/RP2040 mật độ cao.' },
       { id: 'l2', name: 'L2 — Internal Plane 1 (Solid GND)', thick: '0.0175 mm (0.5 oz)', thickMm: 0.0175, color: 'bg-emerald-600/80 border-emerald-400', role: 'Mặt phẳng tham chiếu GND liền mạch tuyệt đối cho toàn bộ tín hiệu trên L1.', altiumTip: 'Giữ nguyên vẹn 100% bên dưới cặp dây vi sai USB và mạch thạch anh.' },
       { id: 'core', name: 'Core FR-4 (Lõi chịu lực dày)', thick: '1.285 mm', thickMm: 1.285, color: 'bg-emerald-950 border-emerald-800', role: 'Lõi FR-4 dày bù phần Prepreg mỏng, giữ tổng độ dày bo đúng 1.60 mm.', altiumTip: 'Vì L2 và L3 cách xa nhau, đặt tụ Decoupling thật sát IC và cặp Via GND–Power gần nhau.' },

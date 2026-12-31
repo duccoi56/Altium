@@ -66,6 +66,7 @@ export function drawPcbBugCanvas(activePcbBugIdx) {
   canvas.width = Math.round(rect.width * dpr);
   canvas.height = Math.round(rect.height * dpr);
   const ctx = canvas.getContext('2d');
+  if (!ctx) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   const cw = rect.width, ch = rect.height;

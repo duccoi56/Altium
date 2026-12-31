@@ -1,11 +1,11 @@
 import '../styles/main.css';
 import './icons.js';
-import { requestPersistentStorage, loadGistConfig, pushProgressToGist, pullProgressFromGist } from './storage_db.js';
+import { requestPersistentStorage, loadGistConfig, clearGistToken, pushProgressToGist, pullProgressFromGist } from './storage_db.js';
 import { playFeedback } from './feedback.js';
 import { generatePortfolioHtml } from './engine/portfolio_export.js';
 import { computeFsrsSummary } from './engine/fsrs_engine.js';
 
-// AltiumLab v11.0 (Mất gốc -> Senior Hardware Engineer) Bootstrap, Global Search (Ctrl+K), Profile Dashboard, JSON Backup & Keyboard Orchestrator
+// AltiumLab v16.2 (Mất gốc -> Senior Hardware Engineer) Bootstrap, Global Search (Ctrl+K), Profile Dashboard, JSON Backup & Keyboard Orchestrator
 
 import { TRACKS, CURRICULUM_STAGES, CAPSTONE_PROJECTS, BENCH_COMPANION, PREFAB_CHECKLIST } from './data/roadmap.js';
 import { SCHEMATIC_SHEETS, SCH_BUG_HUNTS } from './data/schematics.js';
@@ -14,6 +14,9 @@ import { SHORTCUTS_DATA } from './data/shortcuts.js';
 import { GLOSSARY_TERMS, BASICS_TOPICS } from './data/theory.js';
 import { TECH_DIAGRAMS, openDiagramLightbox } from './components/tech_diagrams.js';
 import { QUIZ_QUESTIONS } from './data/quiz_bank.js';
+import { POSTMORTEM_CASES } from './data/postmortem_paths.js';
+import { CAPSTONE_FLOW, getCapstoneFlowStatus } from './data/capstone_flow.js';
+import { DEBUG_BENCH_CASES } from './data/debug_simulator.js';
 import * as calculators from './engine/calculators.js';
 import * as sandboxSim from './engine/sandbox_sim.js';
 import * as cadGeometry from './engine/cad_geometry.js';
@@ -74,6 +77,8 @@ progressMeta.schBugsCount = SCH_BUG_HUNTS.length;
 progressMeta.labMissionsCount = LAB_MISSIONS.length;
 progressMeta.labLevelsCount = LAB_LEVELS.length;
 progressMeta.pcbBugsCount = PCB_BUG_HUNTS.length;
+progressMeta.postMortemsCount = POSTMORTEM_CASES.length;
+progressMeta.debugCasesCount = DEBUG_BENCH_CASES.length;
 progressMeta.quizQuestions = QUIZ_QUESTIONS;
 
 // Inline Glossary Tooltip Popover Controller
@@ -243,6 +248,7 @@ function handleGlobalKeydown(e) {
     document.getElementById('backup-modal')?.classList.add('hidden');
     document.getElementById('profile-modal')?.classList.add('hidden');
     document.getElementById('reset-modal')?.classList.add('hidden');
+    document.getElementById('ios-quick-settings-sheet')?.classList.add('hidden');
   }
   const tag = (e.target?.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
@@ -285,7 +291,7 @@ function handleGlobalKeydown(e) {
 function rerenderAllViews() {
   applyTheme(appState.theme || 'dark');
   updateGlobalProgress();
-  loadLevel('lvl-1', true);
+  loadLevel(pcb?.levelId || 'lvl-1', true);
   renderRoadmapView();
   renderSchematicView();
   renderLabView();
@@ -420,7 +426,7 @@ function boot() {
     const stats = computeGlobalStats();
     const radar = computeSkillRadar();
     const lines = [
-      `# Hồ sơ Năng lực Kỹ sư — AltiumLab Academy v16.0`,
+      `# Hồ sơ Năng lực Kỹ sư — AltiumLab Academy v16.2`,
       `- **Danh hiệu hiện tại:** ${stats.rankTitle}`,
       `- **Tổng tiến độ:** ${stats.pct}% (${stats.xp} XP) • Chuỗi học: ${appState.studyStreakDays || 1} ngày`,
       `- **Chặng hoàn thành (tự kiểm):** ${Object.values(appState.solvedStageChecks || {}).filter(Boolean).length}/${CURRICULUM_STAGES.length}`,
@@ -432,7 +438,7 @@ function boot() {
       `- **Pre-Fab Sign-off:** ${Object.values(appState.prefabChecks || {}).filter(Boolean).length}/${PREFAB_CHECKLIST.length}`,
       `- **Kỷ lục Quiz:** ${appState.quizBest} • **SRS Nhớ vững (Hộp 3–5):** ${Object.values(appState.srsCards || {}).filter(c => c && c.box >= 3).length}`,
       ``,
-      `## 7 Trục Năng lực Kỹ sư`,
+      `## 6 Trục Năng lực Kỹ sư`,
       ...radar.map(r => `- **${r.label}:** ${r.pct}%`)
     ];
     return lines.join('\n');
@@ -571,7 +577,7 @@ function boot() {
 
   // Expose testable engine handle for QA automation
   window.__AltiumLabEngine = {
-    version: '15.5.0',
+    version: '16.2.0',
     calculators,
     sandboxSim,
     cadGeometry,
@@ -729,6 +735,13 @@ function boot() {
       playFeedback('error', appState.soundEnabled !== false);
       showToast(res.error, 'error');
     }
+  });
+
+  document.getElementById('btn-gist-clear')?.addEventListener('click', () => {
+    clearGistToken();
+    if (tokenEl) tokenEl.value = '';
+    playFeedback('tap', appState.soundEnabled !== false);
+    showToast('Đã xóa GitHub Token khỏi bộ nhớ phiên trình duyệt.', 'info');
   });
 
   document.getElementById('btn-gist-pull')?.addEventListener('click', async () => {
